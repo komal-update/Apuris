@@ -1,0 +1,5 @@
+packages:
+  - console
+  - portal
+  - packages/*
+  - e2e

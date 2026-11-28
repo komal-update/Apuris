@@ -1,0 +1,21 @@
+{
+  "name": "@relay/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../docs/openapi.json -o src/schema.d.ts && prettier --write src/schema.d.ts --ignore-path /dev/null --log-level warn",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.4"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.4",
+    "vitest": "^3.0.0"
+  }
+}
