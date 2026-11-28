@@ -1,2 +1,94 @@
-# Apuris
-Agentic customer support intelligence platform
+# Relay
+
+Multi-tenant customer-support platform. Companies (tenants) onboard their support
+history, departments and SLA targets; their customers use a branded help portal.
+
+This repository is a monorepo:
+
+| Path            | What it is                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| `backend/`      | FastAPI API, RQ worker, SQLAlchemy models, Alembic migrations      |
+| `console/`      | Web app for company staff (React + Vite)                           |
+| `portal/`       | Web app for end customers, served per tenant at `<slug>.localhost` |
+| `packages/ui`   | Design tokens and shared React components                          |
+| `packages/api-client` | TypeScript client generated from the OpenAPI schema          |
+| `ml/`           | Placeholder for later ML work                                      |
+| `infra/`        | Compose file, Dockerfiles, Postgres init, seed data                |
+| `docs/`         | Architecture, API notes, ADRs, `openapi.json`                      |
+
+## Quick start (about 10 minutes)
+
+You need **Docker** with Compose v2.24 or newer, and `make`. Nothing else.
+
+```sh
+git clone <this repo> relay && cd relay
+make dev          # copies .env.example to .env, builds images, starts everything
+```
+
+The first build downloads images and dependencies and takes a few minutes. Once the
+logs settle:
+
+| URL                            | Service                                   |
+| ------------------------------ | ----------------------------------------- |
+| http://localhost:5173          | Console (company staff)                   |
+| http://tunewave.localhost:5174 | Portal for the "tunewave" tenant          |
+| http://localhost:8000/docs     | API reference (Swagger UI)                |
+| http://localhost:8000/readyz   | Readiness: database, Redis, object storage |
+| http://localhost:9001          | MinIO console (user `relay`, password from `.env`) |
+
+`*.localhost` resolves to your machine in every modern browser, so no `/etc/hosts`
+changes are needed.
+
+In a second terminal, load the demo data:
+
+```sh
+make seed
+```
+
+## Everyday commands
+
+```sh
+make help          # list every target
+make up / down     # start in the background / stop (data is kept)
+make logs          # follow all logs
+make migrate       # apply database migrations
+make seed          # load the demo tenants
+make test          # backend (pytest, with coverage) and frontend (Vitest) tests
+make lint          # ruff, black, mypy, eslint, prettier, tsc
+make openapi       # re-export docs/openapi.json and regenerate the TS client
+make clean         # stop and delete the database and object-storage volumes
+```
+
+Install the git hooks once with `uvx pre-commit install`.
+
+## Running without Docker
+
+Useful for faster test loops. You still need Postgres 16, Redis 7 and an
+S3-compatible store reachable at the addresses in `.env`, with roles created by
+`infra/postgres/init/01-roles.sh`.
+
+```sh
+# Backend (Python 3.12 via uv)
+cd backend
+uv sync
+uv run python scripts/bootstrap.py     # bucket + migrations
+uv run uvicorn app.main:app --reload
+uv run pytest --cov                    # add -m "not services" if Redis/MinIO aren't running
+
+# Frontend (Node 22, pnpm 9)
+corepack enable
+pnpm install
+pnpm --filter @relay/console dev
+pnpm test
+```
+
+## Configuration
+
+All settings are environment variables, documented in [`.env.example`](.env.example).
+Never commit `.env`.
+
+## Further reading
+
+- [docs/architecture.md](docs/architecture.md): components, data model, tenancy
+- [docs/api.md](docs/api.md): API conventions and endpoints
+- [docs/decisions/](docs/decisions/): architecture decision records

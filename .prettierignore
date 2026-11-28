@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+backend
+docs/openapi.json
+packages/api-client/src/schema.d.ts
+playwright-report
+test-results
+*.md
