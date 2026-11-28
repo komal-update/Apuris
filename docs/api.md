@@ -212,6 +212,21 @@ every save.
 | GET / PATCH / DELETE | `/api/v1/kb-articles/{article_id}` | Read, edit, delete |
 | POST | `/api/v1/kb-articles/{article_id}/publish` · `/unpublish` | Change status |
 
+### Help centre (M5, public)
+
+No authentication: the tenant is the portal subdomain's slug. Unknown tenants are 404.
+Only the published tree's visible nodes and published articles are returned.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/portal/tenants/{slug}/help` | `{has_tree, categories[{slug, title, description, issue_count, top_issues}]}` |
+| GET | `/api/v1/portal/tenants/{slug}/help/tree` | Every visible category › group › issue (for pickers) |
+| GET | `/api/v1/portal/tenants/{slug}/help/categories/{category_slug}` | Groups with their issues |
+| GET | `/api/v1/portal/tenants/{slug}/help/issues/{issue_slug}` | Title, description, breadcrumbs, steps (with published article links), related articles |
+| GET | `/api/v1/portal/tenants/{slug}/help/articles/{article_slug}` | Markdown body and related issues |
+| GET | `/api/v1/portal/tenants/{slug}/help/search?q=&limit=5` | `{issues[], articles[]}` with `title, slug, context, excerpt, score`; `q` 1-200 chars |
+| POST | `/api/v1/portal/tenants/{slug}/help/events` | `202`. `{type: issue_view, step_helped or step_not_helped, issue_id, step_no?, session_id?}`; a customer token, if sent, attributes the event |
+
 ## TypeScript client
 
 ```ts

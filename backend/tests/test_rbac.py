@@ -20,6 +20,14 @@ PUBLIC = {
     "verify_customer_otp",
     "customer_refresh",
     "customer_logout",
+    # M5: the help centre is public by design (tenant from the slug, RLS-bound).
+    "get_help_home",
+    "get_help_tree",
+    "get_help_category",
+    "get_help_issue",
+    "get_help_article",
+    "search_help",
+    "record_help_event",
 }
 
 
