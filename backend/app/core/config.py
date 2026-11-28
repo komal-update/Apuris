@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,51 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=list)
     readiness_timeout_seconds: float = 2.0
 
+    # --- Auth -------------------------------------------------------------------
+    jwt_secret: SecretStr = SecretStr("dev-only-change-me-0123456789abcdef")
+    access_token_ttl_seconds: int = 15 * 60
+    refresh_token_ttl_days: int = 30
+    # Browsers treat http://localhost and *.localhost as secure contexts, so Secure
+    # cookies work in development too.
+    cookie_secure: bool = True
+    # Use the first X-Forwarded-For hop as the client IP. Enable only behind a proxy
+    # you control (docker compose sets it for the Vite dev proxy).
+    trust_forwarded_for: bool = False
+    invitation_ttl_hours: int = 72
+    password_reset_ttl_minutes: int = 60
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+    login_rate_limit_per_email: int = 10
+    login_rate_limit_per_ip: int = 50
+    login_rate_limit_window_seconds: int = 15 * 60
+
+    # --- Links in emails --------------------------------------------------------
+    console_base_url: str = "http://localhost:5173"
+    # The portal for tenant <slug> is served at {portal_scheme}://<slug>.{portal_base_domain}
+    portal_base_domain: str = "localhost:5174"
+    portal_scheme: str = "http"
+
+    # --- Email --------------------------------------------------------------------
+    # "console" logs emails (development); "smtp" sends them; "memory" is for tests.
+    email_backend: Literal["console", "smtp", "memory"] = "console"
+    email_from: str = "Relay <no-reply@relay.local>"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
+
+    # --- Background jobs and uploads ----------------------------------------------
+    # When false, jobs run in-process right after the request commits (tests).
+    jobs_async: bool = True
+    upload_max_bytes: int = 100 * 1024 * 1024
+    import_batch_size: int = 5000
+
+    @property
+    def sync_database_url(self) -> str:
+        """The app-role URL with the psycopg driver, for RQ jobs (which are synchronous)."""
+        return self.database_url.replace("+asyncpg", "+psycopg", 1)
+
     @field_validator("app_db_role")
     @classmethod
     def _safe_identifier(cls, value: str) -> str:
@@ -46,6 +91,19 @@ class Settings(BaseSettings):
         if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", value):
             raise ValueError("app_db_role must be a lowercase SQL identifier")
         return value
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _long_secret(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("jwt_secret must be at least 32 characters")
+        return value
+
+    @model_validator(mode="after")
+    def _no_dev_secret_in_prod(self) -> "Settings":
+        if self.env == "prod" and self.jwt_secret.get_secret_value().startswith("dev-only"):
+            raise ValueError("Set JWT_SECRET in production")
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod
