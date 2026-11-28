@@ -49,6 +49,7 @@ x-web: &web
     - /repo/portal/node_modules
     - /repo/packages/ui/node_modules
     - /repo/packages/api-client/node_modules
+    - /repo/e2e/node_modules
 
 services:
   postgres:

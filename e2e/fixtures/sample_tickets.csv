@@ -1,0 +1,62 @@
+Ticket ID,Subject,Description,Team,Priority,Created,Resolved,Channel
+S-1000,Refund request,Fictional sample ticket 0: refund request on my account.,billing,High,2025-01-10 08:15,,email
+S-1001,Can't log in,Fictional sample ticket 1: can't log in on my account.,Accounts,High,2025-02-11 09:15,,chat
+S-1002,App crashes,Fictional sample ticket 2: app crashes on my account.,Mobile,P1,2025-03-12 10:15,,email
+S-1003,Song won't play,Fictional sample ticket 3: song won't play on my account.,Playback,P3,2025-04-13 11:15,,email
+S-1004,Refund request,Fictional sample ticket 4: refund request on my account.,billing,P4,2025-05-14 12:15,,chat
+S-1005,Song won't play,Fictional sample ticket 5: song won't play on my account.,Playback,P2,2025-06-15 13:15,,email
+S-1006,Refund request,Fictional sample ticket 6: refund request on my account.,billing,High,2025-07-16 14:15,,chat
+S-1007,Charged twice,,Billing,P1,2025-08-17 15:15,,email
+S-1008,App crashes,Fictional sample ticket 8: app crashes on my account.,Mobile,P1,2025-09-18 16:15,,chat
+S-1009,Charged twice,Fictional sample ticket 9: charged twice on my account.,Billing,P3,2025-01-19 17:15,,chat
+S-1010,App crashes,Fictional sample ticket 10: app crashes on my account.,Mobile,P4,2025-02-20 08:15,,chat
+S-1011,Song won't play,Fictional sample ticket 11: song won't play on my account.,Playback,High,not a date,,chat
+S-1012,Refund request,Fictional sample ticket 12: refund request on my account.,billing,P3,2025-04-22 10:15,,email
+S-1013,Charged twice,Fictional sample ticket 13: charged twice on my account.,Billing,P2,2025-05-23 11:15,,chat
+S-1014,Refund request,Fictional sample ticket 14: refund request on my account.,billing,P3,2025-06-24 12:15,,chat
+S-1015,Can't log in,Fictional sample ticket 15: can't log in on my account.,Accounts,P4,2025-07-25 13:15,,chat
+S-1016,App crashes,Fictional sample ticket 16: app crashes on my account.,Mobile,P3,2025-08-26 14:15,,chat
+S-1017,App crashes,Fictional sample ticket 17: app crashes on my account.,Mobile,P2,2025-09-27 15:15,,chat
+S-1018,Charged twice,Fictional sample ticket 18: charged twice on my account.,Billing,P3,2025-01-10 16:15,,email
+S-1019,Can't log in,Fictional sample ticket 19: can't log in on my account.,Accounts,High,2025-02-11 17:15,,email
+S-1020,Refund request,Fictional sample ticket 20: refund request on my account.,billing,High,2025-03-12 08:15,,chat
+S-1021,Can't log in,Fictional sample ticket 21: can't log in on my account.,Accounts,P1,2025-04-13 09:15,,email
+S-1022,Song won't play,Fictional sample ticket 22: song won't play on my account.,Playback,P4,2025-05-14 10:15,,email
+S-1023,Can't log in,Fictional sample ticket 23: can't log in on my account.,Accounts,P1,2025-06-15 11:15,,chat
+S-1024,Refund request,Fictional sample ticket 24: refund request on my account.,billing,P1,2025-07-16 12:15,,chat
+S-1025,Song won't play,Fictional sample ticket 25: song won't play on my account.,Playback,P4,2025-08-17 13:15,,email
+S-1026,Charged twice,Fictional sample ticket 26: charged twice on my account.,Billing,High,2025-09-18 14:15,,email
+S-1027,Song won't play,Fictional sample ticket 27: song won't play on my account.,Playback,High,2025-01-19 15:15,,chat
+S-1028,App crashes,Fictional sample ticket 28: app crashes on my account.,Mobile,P3,2025-02-20 16:15,,email
+S-1029,Charged twice,Fictional sample ticket 29: charged twice on my account.,Billing,P3,2025-03-21 17:15,,email
+S-1030,Charged twice,Fictional sample ticket 30: charged twice on my account.,Billing,P1,2025-04-22 08:15,,email
+S-1031,Refund request,Fictional sample ticket 31: refund request on my account.,billing,P4,2025-05-23 09:15,,chat
+S-1032,App crashes,Fictional sample ticket 32: app crashes on my account.,Mobile,P3,2025-06-24 10:15,,email
+S-1033,Charged twice,Fictional sample ticket 33: charged twice on my account.,Billing,P3,2025-07-25 11:15,,chat
+S-1034,Can't log in,Fictional sample ticket 34: can't log in on my account.,Accounts,P2,2025-08-26 12:15,,chat
+S-1035,Song won't play,Fictional sample ticket 35: song won't play on my account.,Playback,P4,2025-09-27 13:15,,chat
+S-1036,App crashes,Fictional sample ticket 36: app crashes on my account.,Mobile,High,2025-01-10 14:15,,email
+S-1037,App crashes,Fictional sample ticket 37: app crashes on my account.,Mobile,High,2025-02-11 15:15,,chat
+S-1038,Song won't play,Fictional sample ticket 38: song won't play on my account.,Playback,P2,2025-03-12 16:15,,chat
+S-1039,Song won't play,Fictional sample ticket 39: song won't play on my account.,Playback,P3,2025-04-13 17:15,,chat
+S-1040,App crashes,Fictional sample ticket 40: app crashes on my account.,Mobile,P3,2025-05-14 08:15,,email
+S-1041,Song won't play,Fictional sample ticket 41: song won't play on my account.,Playback,High,2025-06-15 09:15,,chat
+S-1042,Charged twice,Fictional sample ticket 42: charged twice on my account.,Billing,P4,2025-07-16 10:15,,email
+S-1043,Charged twice,Fictional sample ticket 43: charged twice on my account.,Billing,P3,2025-08-17 11:15,,chat
+S-1044,Can't log in,Fictional sample ticket 44: can't log in on my account.,Accounts,P3,2025-09-18 12:15,,chat
+S-1045,Song won't play,Fictional sample ticket 45: song won't play on my account.,Playback,P1,2025-01-19 13:15,,email
+S-1046,Charged twice,Fictional sample ticket 46: charged twice on my account.,Billing,P3,2025-02-20 14:15,,chat
+S-1047,Song won't play,Fictional sample ticket 47: song won't play on my account.,Playback,P3,2025-03-21 15:15,,chat
+S-1048,Refund request,Fictional sample ticket 48: refund request on my account.,billing,P3,2025-04-22 16:15,,email
+S-1049,Can't log in,Fictional sample ticket 49: can't log in on my account.,Accounts,P3,2025-05-23 17:15,,chat
+S-1050,Can't log in,Fictional sample ticket 50: can't log in on my account.,Accounts,P4,2025-06-24 08:15,,email
+S-1051,Charged twice,Fictional sample ticket 51: charged twice on my account.,Billing,High,2025-07-25 09:15,,email
+S-1052,Can't log in,Fictional sample ticket 52: can't log in on my account.,Accounts,High,2025-08-26 10:15,,email
+S-1053,Can't log in,Fictional sample ticket 53: can't log in on my account.,Accounts,P2,2025-09-27 11:15,,chat
+S-1054,Refund request,Fictional sample ticket 54: refund request on my account.,billing,P4,2025-01-10 12:15,,email
+S-1055,Charged twice,Fictional sample ticket 55: charged twice on my account.,Billing,High,2025-02-11 13:15,,chat
+S-1056,Can't log in,Fictional sample ticket 56: can't log in on my account.,Accounts,P2,2025-03-12 14:15,,chat
+S-1057,Refund request,Fictional sample ticket 57: refund request on my account.,billing,P1,2025-04-13 15:15,,chat
+S-1058,Refund request,Fictional sample ticket 58: refund request on my account.,billing,High,2025-05-14 16:15,,chat
+S-1059,Can't log in,Fictional sample ticket 59: can't log in on my account.,Accounts,P2,2025-06-15 17:15,,email
+S-1000,Charged twice,Fictional sample ticket 0: charged twice on my account.,Billing,P1,2025-01-10 08:15,,email
