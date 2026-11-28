@@ -119,6 +119,9 @@ services:
   backend:
     <<: *backend
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    environment:
+      <<: *backend-env
+      WARM_EMBEDDINGS: "true"
     ports:
       # Loopback only: the API trusts X-Forwarded-For from the Vite proxies, so it
       # mustn't be reachable directly from other machines.

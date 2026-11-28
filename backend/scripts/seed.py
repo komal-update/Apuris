@@ -51,7 +51,7 @@ from app.models import (
     User,
 )
 from app.seed import tunewave
-from app.services import auth, departments, issue_tree, kb, onboarding, tenants
+from app.services import auth, departments, help_centre, issue_tree, kb, onboarding, tenants
 from app.services.audit import Actor
 from app.services.auth import ClientInfo, SignupInput
 
@@ -376,6 +376,19 @@ async def seed_brightcart_tree(tenant_id: uuid.UUID) -> None:
     logger.info("seed_brightcart_tree_published")
 
 
+async def reindex(tenant_id: uuid.UUID) -> None:
+    """Rebuild the help-centre search index (idempotent; also fixes databases seeded
+    before M5 added the index)."""
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        issues = await help_centre.rebuild_issue_index(db, tenant_id)
+        articles = await kb.list_articles(db, "published")
+        for article in articles:
+            await help_centre.index_article(db, tenant_id, article, article.id)
+        await db.commit()
+    logger.info("seed_search_indexed", extra={"issues": issues, "articles": len(articles)})
+
+
 async def seed() -> None:
     for demo in (TUNEWAVE, BRIGHTCART):
         tenant_id, created = await ensure_tenant(demo)
@@ -389,6 +402,7 @@ async def seed() -> None:
         else:
             await seed_brightcart(tenant_id)
             await seed_brightcart_tree(tenant_id)
+        await reindex(tenant_id)
     await get_engine().dispose()
     get_sync_engine().dispose()
 

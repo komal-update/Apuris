@@ -416,6 +416,10 @@ async def publish(
         ),
         {"v": version.id},
     )
+    # The help centre searches the published tree.
+    from app.services.help_centre import rebuild_issue_index
+
+    await rebuild_issue_index(db, tenant_id)
     record(
         db,
         tenant_id=tenant_id,
