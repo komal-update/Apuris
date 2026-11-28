@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test, type APIRequestContext } from "@playwright/test";
 
 import { signUpViaApi, uniqueSlug } from "./helpers";
 
@@ -8,7 +8,7 @@ const PORTAL = (slug: string) => `http://${slug}.localhost:5174`;
 test.use({ ...devices["Pixel 7"] });
 
 /** A tenant with the e-commerce starter tree published and one KB article. */
-async function publishedShop(request: import("@playwright/test").APIRequestContext) {
+async function publishedShop(request: APIRequestContext) {
   const slug = uniqueSlug("e2e-help");
   const token = await signUpViaApi(request, slug);
   const headers = { Authorization: `Bearer ${token}` };
