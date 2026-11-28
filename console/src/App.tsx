@@ -3,9 +3,20 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
-import { makeQueryClient } from "./queryClient";
-import { HomePage } from "./pages/HomePage";
+import { AuthProvider } from "./auth/AuthProvider";
+import { PublicOnly, RequireAuth } from "./auth/guards";
+import { AppShell } from "./layout/AppShell";
+import { AcceptInvitePage } from "./pages/auth/AcceptInvitePage";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
+import { SignupPage } from "./pages/auth/SignupPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { TeamPage } from "./pages/TeamPage";
+import { makeQueryClient } from "./queryClient";
 
 // Component gallery for checking tokens, focus states and both themes; dev builds only.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("./pages/UiGallery")) : null;
@@ -13,7 +24,51 @@ const UiGallery = import.meta.env.DEV ? lazy(() => import("./pages/UiGallery")) 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnly>
+            <LoginPage />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <PublicOnly>
+            <SignupPage />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <PublicOnly>
+            <ForgotPasswordPage />
+          </PublicOnly>
+        }
+      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route
+        path="/accept-invite"
+        element={
+          <PublicOnly>
+            <AcceptInvitePage />
+          </PublicOnly>
+        }
+      />
+      <Route
+        element={
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="onboarding/*" element={<OnboardingPage />} />
+        <Route path="team" element={<TeamPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
       {UiGallery && (
         <Route
           path="/dev/ui"
@@ -34,9 +89,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>
   );
