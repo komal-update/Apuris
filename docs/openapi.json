@@ -30,6 +30,18 @@
         "title": "AcceptInvitationRequest",
         "type": "object"
       },
+      "Accepted": {
+        "properties": {
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "Accepted",
+        "type": "object"
+      },
       "AcceptedResponse": {
         "description": "Returned by endpoints that never reveal whether an account exists.",
         "properties": {
@@ -58,6 +70,61 @@
           "state"
         ],
         "title": "ApplyTemplateResponse",
+        "type": "object"
+      },
+      "ArticlePage": {
+        "properties": {
+          "body_md": {
+            "title": "Body Md",
+            "type": "string"
+          },
+          "related_issues": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedIssue"
+            },
+            "title": "Related Issues",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "body_md",
+          "updated_at",
+          "related_issues"
+        ],
+        "title": "ArticlePage",
+        "type": "object"
+      },
+      "ArticleRef": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "ArticleRef",
         "type": "object"
       },
       "AuditEntryOut": {
@@ -313,6 +380,98 @@
           "id"
         ],
         "title": "BusinessHoursOut",
+        "type": "object"
+      },
+      "CategoryCard": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_count": {
+            "title": "Issue Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "top_issues": {
+            "description": "The category's first three issues",
+            "items": {
+              "$ref": "#/components/schemas/IssueLink"
+            },
+            "title": "Top Issues",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "icon",
+          "issue_count",
+          "top_issues"
+        ],
+        "title": "CategoryCard",
+        "type": "object"
+      },
+      "CategoryPage": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupSection"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "groups"
+        ],
+        "title": "CategoryPage",
         "type": "object"
       },
       "ChangeRoleRequest": {
@@ -738,6 +897,38 @@
         "title": "GenerateResponse",
         "type": "object"
       },
+      "GroupSection": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueLink"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "issues"
+        ],
+        "title": "GroupSection",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -748,6 +939,77 @@
           }
         },
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "HelpEventIn": {
+        "properties": {
+          "issue_id": {
+            "format": "uuid",
+            "title": "Issue Id",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{8,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "step_no": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step No"
+          },
+          "type": {
+            "enum": [
+              "issue_view",
+              "step_helped",
+              "step_not_helped"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "issue_id"
+        ],
+        "title": "HelpEventIn",
+        "type": "object"
+      },
+      "HelpHome": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryCard"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "has_tree": {
+            "description": "False until the company publishes a tree",
+            "title": "Has Tree",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "has_tree",
+          "categories"
+        ],
+        "title": "HelpHome",
         "type": "object"
       },
       "Holiday": {
@@ -879,6 +1141,88 @@
           "role"
         ],
         "title": "InviteRequest",
+        "type": "object"
+      },
+      "IssueLink": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title"
+        ],
+        "title": "IssueLink",
+        "type": "object"
+      },
+      "IssuePage": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/NodeRef"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/NodeRef"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "related_articles": {
+            "items": {
+              "$ref": "#/components/schemas/ArticleRef"
+            },
+            "title": "Related Articles",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PublicStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "category",
+          "group",
+          "steps",
+          "related_articles"
+        ],
+        "title": "IssuePage",
         "type": "object"
       },
       "JobOut": {
@@ -1602,6 +1946,24 @@
         "title": "NodeOut",
         "type": "object"
       },
+      "NodeRef": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "NodeRef",
+        "type": "object"
+      },
       "NodeReorderRequest": {
         "properties": {
           "ordered_ids": {
@@ -2106,6 +2468,51 @@
         "title": "ProblemOut",
         "type": "object"
       },
+      "PublicStep": {
+        "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArticleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instruction_md": {
+            "title": "Instruction Md",
+            "type": "string"
+          },
+          "step_no": {
+            "title": "Step No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step_no",
+          "instruction_md",
+          "article"
+        ],
+        "title": "PublicStep",
+        "type": "object"
+      },
+      "PublicTree": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/TreeCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "title": "PublicTree",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "checks": {
@@ -2155,6 +2562,29 @@
           "original_name"
         ],
         "title": "RegisterUploadRequest",
+        "type": "object"
+      },
+      "RelatedIssue": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "context"
+        ],
+        "title": "RelatedIssue",
         "type": "object"
       },
       "ResetPasswordRequest": {
@@ -2274,6 +2704,69 @@
           "items"
         ],
         "title": "SampleTicketList",
+        "type": "object"
+      },
+      "SearchResult": {
+        "properties": {
+          "context": {
+            "description": "Issues: 'Category \u203a Group'",
+            "title": "Context",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "context",
+          "excerpt",
+          "score"
+        ],
+        "title": "SearchResult",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "articles": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "title": "Articles",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "issues",
+          "articles"
+        ],
+        "title": "SearchResults",
         "type": "object"
       },
       "SignupRequest": {
@@ -2821,6 +3314,94 @@
           "expires_in"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "TreeCategory": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TreeGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "groups"
+        ],
+        "title": "TreeCategory",
+        "type": "object"
+      },
+      "TreeGroup": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/TreeIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "issues"
+        ],
+        "title": "TreeGroup",
+        "type": "object"
+      },
+      "TreeIssue": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title"
+        ],
+        "title": "TreeIssue",
         "type": "object"
       },
       "UploadDetail": {
@@ -3433,7 +4014,6 @@
     },
     "securitySchemes": {
       "HTTPBearer": {
-        "description": "Access token from /auth/login",
         "scheme": "bearer",
         "type": "http"
       }
@@ -6801,6 +7381,435 @@
         "summary": "Public branding for a tenant's portal (name, colour, logo)",
         "tags": [
           "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help": {
+      "get": {
+        "operationId": "get_help_home",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpHome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Help centre home: topic cards",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/articles/{article_slug}": {
+      "get": {
+        "operationId": "get_help_article",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "article_slug",
+            "required": true,
+            "schema": {
+              "title": "Article Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "A published KB article",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/categories/{category_slug}": {
+      "get": {
+        "operationId": "get_help_category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "category_slug",
+            "required": true,
+            "schema": {
+              "title": "Category Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "A category with its groups and issues",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/events": {
+      "post": {
+        "operationId": "record_help_event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record an issue view or step feedback (anonymous or signed in)",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/issues/{issue_slug}": {
+      "get": {
+        "operationId": "get_help_issue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "issue_slug",
+            "required": true,
+            "schema": {
+              "title": "Issue Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "An issue with its fix steps",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/search": {
+      "get": {
+        "operationId": "search_help",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Hybrid search over issues and articles",
+        "tags": [
+          "help-centre"
+        ]
+      }
+    },
+    "/api/v1/portal/tenants/{slug}/help/tree": {
+      "get": {
+        "operationId": "get_help_tree",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "The whole published tree (for pickers)",
+        "tags": [
+          "help-centre"
         ]
       }
     },
