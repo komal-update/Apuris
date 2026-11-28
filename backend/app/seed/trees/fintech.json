@@ -1,0 +1,112 @@
+{
+  "key": "fintech",
+  "categories": [
+    {
+      "title": "Cards",
+      "description": "Card payments, limits and lost cards",
+      "icon": "card",
+      "groups": [
+        {
+          "title": "Using your card",
+          "issues": [
+            {
+              "title": "My card payment was declined",
+              "description": "A card payment didn't go through.",
+              "department": "Cards",
+              "priority": "P2",
+              "steps": [
+                "Check your balance and your card limits in **Cards > Limits**.",
+                "Online payments need 3-D Secure: approve the payment in the app when asked."
+              ]
+            },
+            {
+              "title": "I lost my card",
+              "description": "Freeze or replace a lost or stolen card.",
+              "department": "Cards",
+              "priority": "P1",
+              "steps": [
+                "Freeze the card straight away in **Cards > Freeze**.",
+                "Order a replacement from the same screen; your old card is cancelled when the new one is activated."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Transfers",
+      "description": "Sending and receiving money",
+      "icon": "transfer",
+      "groups": [
+        {
+          "title": "Transfers",
+          "issues": [
+            {
+              "title": "My transfer hasn't arrived",
+              "description": "Money you sent hasn't reached the recipient.",
+              "department": "Transfers & Payments",
+              "priority": "P2",
+              "steps": [
+                "Check the transfer status in **Activity**. Bank transfers can take up to 1 working day.",
+                "If it shows completed, ask the recipient to check with their bank using the reference."
+              ]
+            },
+            {
+              "title": "I sent money to the wrong person",
+              "description": "A transfer went to the wrong account.",
+              "department": "Transfers & Payments",
+              "priority": "P1",
+              "steps": [
+                "Raise a ticket immediately with the transfer reference so we can request a recall."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Verification",
+      "description": "Identity checks and documents",
+      "icon": "shield",
+      "groups": [
+        {
+          "title": "KYC",
+          "issues": [
+            {
+              "title": "My verification is stuck",
+              "description": "Identity verification hasn't finished.",
+              "department": "Verification (KYC)",
+              "priority": "P3",
+              "steps": [
+                "Verification usually takes up to 24 hours. Make sure your document photo isn't blurry or cropped.",
+                "If it's been longer, re-upload the document from **Profile > Verification**."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Disputes & fraud",
+      "description": "Unrecognised payments and disputes",
+      "icon": "alert",
+      "groups": [
+        {
+          "title": "Disputes",
+          "issues": [
+            {
+              "title": "I don't recognise a payment",
+              "description": "A transaction you didn't make.",
+              "department": "Disputes & Fraud",
+              "priority": "P1",
+              "steps": [
+                "Freeze your card in **Cards > Freeze**.",
+                "Open the transaction and choose **I don't recognise this** to start a dispute."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

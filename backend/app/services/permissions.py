@@ -12,9 +12,13 @@ PERMISSIONS: dict[str, str] = {
     "audit:read": "View the audit log",
     "onboarding:read": "View onboarding data: uploads, departments, SLA targets",
     "onboarding:write": "Change onboarding data",
+    "issue_tree:read": "View the issue tree, its versions and sample tickets",
+    "issue_tree:write": "Generate, edit and publish the issue tree",
+    "kb:read": "View knowledge-base articles",
+    "kb:write": "Create, edit and publish knowledge-base articles",
 }
 
-_READ = ["tenant:read", "team:read", "onboarding:read"]
+_READ = ["tenant:read", "team:read", "onboarding:read", "issue_tree:read", "kb:read"]
 
 DEFAULT_ROLES: dict[str, list[str]] = {
     "owner": list(PERMISSIONS),

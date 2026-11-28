@@ -1,0 +1,145 @@
+{
+  "key": "saas",
+  "categories": [
+    {
+      "title": "Billing & plans",
+      "description": "Invoices, upgrades and charges",
+      "icon": "card",
+      "groups": [
+        {
+          "title": "Invoices",
+          "issues": [
+            {
+              "title": "I need an invoice",
+              "description": "Download or update invoices.",
+              "department": "Billing & Plans",
+              "priority": "P4",
+              "steps": [
+                "Go to **Settings > Billing > Invoices** to download any invoice as PDF.",
+                "To add a tax ID or company address, edit **Billing details**; it applies to future invoices."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Plans",
+          "issues": [
+            {
+              "title": "I want to change my plan",
+              "description": "Upgrade, downgrade or cancel.",
+              "department": "Billing & Plans",
+              "priority": "P3",
+              "steps": [
+                "Go to **Settings > Billing > Plan** and choose a new plan. Upgrades apply immediately and are prorated."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Using the product",
+      "description": "Errors, performance and features",
+      "icon": "tool",
+      "groups": [
+        {
+          "title": "Problems",
+          "issues": [
+            {
+              "title": "Something isn't working",
+              "description": "An error message or a feature that doesn't load.",
+              "department": "Technical Support",
+              "priority": "P2",
+              "steps": [
+                "Refresh the page and try a private browser window to rule out extensions.",
+                "Check our status page for ongoing incidents."
+              ]
+            },
+            {
+              "title": "The app is slow",
+              "description": "Pages take a long time to load.",
+              "department": "Technical Support",
+              "priority": "P3",
+              "steps": [
+                "Clear your browser cache and close unused tabs.",
+                "If it's slow for your whole team, raise a ticket with the time it started."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Integrations & API",
+      "description": "Connecting other tools",
+      "icon": "plug",
+      "groups": [
+        {
+          "title": "Integrations",
+          "issues": [
+            {
+              "title": "An integration stopped syncing",
+              "description": "Data from a connected app isn't updating.",
+              "department": "Integrations & API",
+              "priority": "P2",
+              "steps": [
+                "Go to **Settings > Integrations**, disconnect the app and connect it again to refresh its access.",
+                "Check the integration's sync log for the last error message."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "API",
+          "issues": [
+            {
+              "title": "My API key doesn't work",
+              "description": "Requests are rejected with 401 or 403.",
+              "department": "Integrations & API",
+              "priority": "P3",
+              "steps": [
+                "Check the key hasn't been revoked in **Settings > API keys** and that it has the scopes you need."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your account",
+      "description": "Users, sign-in and security",
+      "icon": "user",
+      "groups": [
+        {
+          "title": "Team",
+          "issues": [
+            {
+              "title": "I need to add or remove a user",
+              "description": "Manage who has access.",
+              "department": "Account Administration",
+              "priority": "P4",
+              "steps": [
+                "Admins can invite or remove people in **Settings > Team**."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Signing in",
+          "issues": [
+            {
+              "title": "I can't sign in",
+              "description": "Password or single sign-on problems.",
+              "department": "Account Administration",
+              "priority": "P3",
+              "steps": [
+                "Use **Forgot password** on the sign-in page.",
+                "If your company uses single sign-on, sign in through your identity provider instead."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

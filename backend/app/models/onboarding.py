@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -122,6 +123,7 @@ class HistoricalTicket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
         Index("ix_historical_ticket_tenant_upload", "tenant_id", "upload_id"),
         Index("ix_historical_ticket_tenant_department", "tenant_id", "department_id"),
         Index("ix_historical_ticket_tenant_department_key", "tenant_id", "department_key"),
+        Index("ix_historical_ticket_tenant_issue_node", "tenant_id", "issue_node_id"),
         CheckConstraint("priority IN ('P1', 'P2', 'P3', 'P4')", name="priority"),
     )
 
@@ -142,6 +144,11 @@ class HistoricalTicket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     channel: Mapped[str | None] = mapped_column(String(60))
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # M4: the leaf this ticket belongs to in the published issue tree, and its embedding.
+    issue_node_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("issue_node.id", ondelete="SET NULL")
+    )
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384))
 
 
 class OnboardingState(Timestamps, TenantScoped, Base):

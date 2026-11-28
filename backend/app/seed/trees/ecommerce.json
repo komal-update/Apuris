@@ -1,0 +1,250 @@
+{
+  "key": "ecommerce",
+  "categories": [
+    {
+      "title": "Orders",
+      "description": "Placing, changing and cancelling orders",
+      "icon": "bag",
+      "groups": [
+        {
+          "title": "Changing an order",
+          "issues": [
+            {
+              "title": "I want to cancel my order",
+              "description": "Cancel an order before it ships.",
+              "department": "Orders",
+              "priority": "P3",
+              "steps": [
+                "Go to **My orders**, open the order and choose **Cancel order**. This works until the order is packed.",
+                "If the button is missing, the order is already packed. You can refuse the delivery or start a return once it arrives."
+              ]
+            },
+            {
+              "title": "I need to change my delivery address",
+              "description": "Update where an order is sent.",
+              "department": "Shipping & Delivery",
+              "priority": "P2",
+              "steps": [
+                "Open the order in **My orders** and choose **Change address**. You can do this until the order ships.",
+                "If it has already shipped, use the courier's tracking link to request a redirect."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Order problems",
+          "issues": [
+            {
+              "title": "I didn't get an order confirmation",
+              "description": "Payment went through but no confirmation email arrived.",
+              "department": "Orders",
+              "priority": "P3",
+              "steps": [
+                "Check your spam or promotions folder for an email from Brightcart.",
+                "Open **My orders**: if the order is listed, it was placed successfully and you can download the confirmation there."
+              ]
+            },
+            {
+              "title": "An item is missing from my order",
+              "description": "The parcel arrived without everything you ordered.",
+              "department": "Returns & Refunds",
+              "priority": "P2",
+              "steps": [
+                "Check the packing slip: some items ship separately and have their own tracking link.",
+                "If an item is still missing after all parcels arrive, raise a ticket with a photo of the package and packing slip."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Delivery",
+      "description": "Tracking, delays and couriers",
+      "icon": "truck",
+      "groups": [
+        {
+          "title": "Tracking",
+          "issues": [
+            {
+              "title": "Where is my order?",
+              "description": "Find out where your parcel is.",
+              "department": "Shipping & Delivery",
+              "priority": "P3",
+              "steps": [
+                "Open **My orders** and choose **Track** to see the latest courier update.",
+                "Tracking can take up to 24 hours to show the first scan after the order ships."
+              ]
+            },
+            {
+              "title": "My tracking hasn't updated",
+              "description": "The tracking page shows no new scans for days.",
+              "department": "Shipping & Delivery",
+              "priority": "P3",
+              "steps": [
+                "Couriers sometimes skip scans between hubs. Wait 48 hours after the last update.",
+                "If there's still no update after 3 working days, raise a ticket and we'll chase the courier."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Delivery problems",
+          "issues": [
+            {
+              "title": "My parcel is marked delivered but I didn't get it",
+              "description": "Tracking says delivered but nothing arrived.",
+              "department": "Shipping & Delivery",
+              "priority": "P1",
+              "steps": [
+                "Check with neighbours, building reception and any safe place you've told the courier about.",
+                "Wait until the end of the day: couriers sometimes mark parcels delivered early.",
+                "If it still hasn't turned up, raise a ticket within 7 days so we can open a courier investigation."
+              ]
+            },
+            {
+              "title": "My order is late",
+              "description": "The delivery date has passed.",
+              "department": "Shipping & Delivery",
+              "priority": "P2",
+              "steps": [
+                "Check the latest estimate on the tracking page; it may have been updated.",
+                "If the order is more than 5 days late, raise a ticket and we'll offer a refund or replacement."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Returns & refunds",
+      "description": "Sending items back and getting your money",
+      "icon": "return",
+      "groups": [
+        {
+          "title": "Returns",
+          "issues": [
+            {
+              "title": "How do I return an item?",
+              "description": "Start a return within 30 days of delivery.",
+              "department": "Returns & Refunds",
+              "priority": "P4",
+              "steps": [
+                "Go to **My orders**, choose the item and select **Return**.",
+                "Print the label (or show the QR code at a drop-off point) and send the item back in its original packaging."
+              ]
+            },
+            {
+              "title": "I received a damaged or wrong item",
+              "description": "Something arrived broken or isn't what you ordered.",
+              "department": "Returns & Refunds",
+              "priority": "P2",
+              "steps": [
+                "Take photos of the item and the packaging.",
+                "Start a return from **My orders** and choose **Damaged** or **Wrong item**; return shipping is free."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Refunds",
+          "issues": [
+            {
+              "title": "Where is my refund?",
+              "description": "You returned an item and are waiting for the money.",
+              "department": "Returns & Refunds",
+              "priority": "P3",
+              "steps": [
+                "Refunds are issued within 2 days of the return reaching our warehouse. Check the return status in **My orders**.",
+                "Banks take 5-7 working days to show the refund; UPI and wallets are usually faster."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Payments",
+      "description": "Charges, payment methods and coupons",
+      "icon": "card",
+      "groups": [
+        {
+          "title": "Charges",
+          "issues": [
+            {
+              "title": "I was charged twice",
+              "description": "Two payments for one order.",
+              "department": "Payments",
+              "priority": "P2",
+              "steps": [
+                "Check **My orders**: if there's only one order, the second charge is a temporary hold that your bank releases within 7 days.",
+                "If both charges are still there after 7 days, raise a ticket with a screenshot of your bank statement."
+              ]
+            },
+            {
+              "title": "My payment failed but money was deducted",
+              "description": "The order didn't go through but your account was debited.",
+              "department": "Payments",
+              "priority": "P2",
+              "steps": [
+                "Failed payments are reversed automatically, usually within 3-5 working days.",
+                "If you still see the debit after 5 days, raise a ticket with the transaction reference."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Coupons",
+          "issues": [
+            {
+              "title": "My coupon code doesn't work",
+              "description": "A discount code was rejected at checkout.",
+              "department": "Payments",
+              "priority": "P4",
+              "steps": [
+                "Check the expiry date and the minimum order value in the coupon terms.",
+                "Some coupons don't apply to sale items or certain brands; remove those items and try again."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your account",
+      "description": "Signing in and account settings",
+      "icon": "user",
+      "groups": [
+        {
+          "title": "Signing in",
+          "issues": [
+            {
+              "title": "I can't sign in",
+              "description": "You forgot your password or sign-in fails.",
+              "department": "Account Help",
+              "priority": "P3",
+              "steps": [
+                "Choose **Forgot password** on the sign-in page and follow the link we email you.",
+                "If the email doesn't arrive within 10 minutes, check spam and make sure you're using the address you signed up with."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Account settings",
+          "issues": [
+            {
+              "title": "I want to close my account",
+              "description": "Delete your Brightcart account and data.",
+              "department": "Account Help",
+              "priority": "P4",
+              "steps": [
+                "Go to **Account > Privacy** and choose **Close account**. Open orders must be delivered or cancelled first."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

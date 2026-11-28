@@ -443,7 +443,16 @@ ISSUES: list[Issue] = [
 
 # Tickets that fit no issue: too vague, or one-offs. Built from fragments so they don't
 # repeat, and should end up as noise rather than a cluster of their own.
-VAGUE_SUBJECTS = ["Help", "Question", "Feedback", "Not working", "Urgent!!", "Complaint", "Hello", ""]
+VAGUE_SUBJECTS = [
+    "Help",
+    "Question",
+    "Feedback",
+    "Not working",
+    "Urgent!!",
+    "Complaint",
+    "Hello",
+    "",
+]
 VAGUE_OPENERS = [
     "I have a problem",
     "Something is wrong",

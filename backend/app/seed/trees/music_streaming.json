@@ -1,0 +1,136 @@
+{
+  "key": "music_streaming",
+  "categories": [
+    {
+      "title": "Billing",
+      "description": "Charges, refunds and plans",
+      "icon": "card",
+      "groups": [
+        {
+          "title": "Charges",
+          "issues": [
+            {
+              "title": "I was charged twice",
+              "description": "Two payments for one subscription period.",
+              "department": "Billing",
+              "priority": "P2",
+              "steps": [
+                "Check **Account > Payments**: a second pending charge is usually a hold your bank releases within 7 days.",
+                "If both payments are still there after 7 days, raise a ticket and we'll refund the extra one."
+              ]
+            },
+            {
+              "title": "I want a refund",
+              "description": "You were charged after cancelling.",
+              "department": "Billing",
+              "priority": "P3",
+              "steps": [
+                "Check **Account > Plan** to confirm the cancellation date.",
+                "If you cancelled before the renewal date, raise a ticket and we'll refund the renewal."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Plans",
+          "issues": [
+            {
+              "title": "My student discount isn't applied",
+              "description": "You verified as a student but pay full price.",
+              "department": "Billing",
+              "priority": "P3",
+              "steps": [
+                "Re-verify from **Account > Plan > Student** with your university email.",
+                "The discount starts from the next billing date after verification."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Account & sign-in",
+      "description": "Passwords, security and your data",
+      "icon": "user",
+      "groups": [
+        {
+          "title": "Signing in",
+          "issues": [
+            {
+              "title": "I can't log in",
+              "description": "Your password doesn't work or the reset link expired.",
+              "department": "Accounts & Security",
+              "priority": "P3",
+              "steps": [
+                "Request a new reset link from the sign-in page and use it within 1 hour.",
+                "Make sure you're signing in with the same method you signed up with (email, Google or Apple)."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Security",
+          "issues": [
+            {
+              "title": "Someone else is using my account",
+              "description": "Unknown logins or changed details.",
+              "department": "Accounts & Security",
+              "priority": "P1",
+              "steps": [
+                "Go to **Account > Security** and choose **Sign out everywhere**, then change your password.",
+                "If your email was changed, raise a ticket right away so we can restore it."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Playback & devices",
+      "description": "Songs, podcasts, apps and speakers",
+      "icon": "play",
+      "groups": [
+        {
+          "title": "Playback",
+          "issues": [
+            {
+              "title": "Songs keep skipping or stopping",
+              "description": "Playback stops, skips or only plays previews.",
+              "department": "Playback Engineering",
+              "priority": "P3",
+              "steps": [
+                "Check you're signed in to your Premium account (previews mean you're on the free plan).",
+                "Turn off battery saver for the app, then restart it."
+              ]
+            },
+            {
+              "title": "Offline downloads disappeared",
+              "description": "Downloaded music won't play offline.",
+              "department": "Mobile & Devices",
+              "priority": "P3",
+              "steps": [
+                "Open the app online at least once every 30 days to keep downloads active.",
+                "Check you haven't reached the 5-device download limit in **Account > Devices**."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Devices",
+          "issues": [
+            {
+              "title": "I can't connect to my speaker or TV",
+              "description": "Your device doesn't show up.",
+              "department": "Mobile & Devices",
+              "priority": "P3",
+              "steps": [
+                "Make sure your phone and the device are on the same Wi-Fi network.",
+                "Restart the device and update the app on both."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
