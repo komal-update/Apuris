@@ -458,8 +458,14 @@ async def apply_template(
     by_name = {d.name.casefold(): d for d in (await db.execute(select(Department))).scalars()}
     aliased = set((await db.execute(select(DepartmentAlias.raw_value))).scalars())
     created = 0
+    reactivated = 0
     for item in template["departments"]:
         department = by_name.get(item["name"].casefold())
+        if department is not None and not department.is_active:
+            # Choosing a template that lists this department means the tenant wants it
+            # back; leaving it inactive would leave the departments step uncompletable.
+            department.is_active = True
+            reactivated += 1
         if department is None:
             department = Department(
                 id=uuid.uuid4(),
@@ -496,7 +502,11 @@ async def apply_template(
         action="onboarding.template_applied",
         entity="onboarding_state",
         entity_id=tenant_id,
-        diff={"template": key, "departments_created": created},
+        diff={
+            "template": key,
+            "departments_created": created,
+            "departments_reactivated": reactivated,
+        },
     )
     await db.flush()
     return state, created

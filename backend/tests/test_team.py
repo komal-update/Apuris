@@ -227,25 +227,51 @@ async def test_owner_role_is_always_held_by_someone(client, outbox):
     assert resp.json()["error"]["code"] == "owner_required"
 
 
-async def test_last_owner_guard_in_service(client, outbox):
-    """Defence in depth: the service refuses to leave a workspace without an owner."""
-    from app.core.db import get_sessionmaker
-    from app.core.errors import ConflictError
-    from app.core.tenancy import bind_tenant
-    from app.models import User
-    from app.services import auth as auth_service
+async def test_two_owners_removing_each_other_at_once_leaves_one(client, outbox, monkeypatch):
+    """The owner count and the write happen under a per-tenant lock, so concurrent
+    requests can't both pass the last-owner check."""
+    import asyncio
+
     from app.services import team
 
     ws = await signup(client)
+    other = await add_member(client, ws, "owner", outbox)
+
+    # Widen the race window: pause between counting owners and writing.
+    real_count = team._active_owner_count
+
+    async def slow_count(db):
+        count = await real_count(db)
+        await asyncio.sleep(0.3)
+        return count
+
+    monkeypatch.setattr(team, "_active_owner_count", slow_count)
+    a, b = await asyncio.gather(
+        client.post(f"/api/v1/team/members/{other.id}/deactivate", headers=ws.headers),
+        client.post(f"/api/v1/team/members/{ws.owner_id}/deactivate", headers=other.headers),
+    )
+    assert sorted([a.status_code, b.status_code])[0] == 200
+    assert sorted([a.status_code, b.status_code])[1] in (401, 409)
+    members = (
+        await client.get(
+            "/api/v1/team/members", headers=(ws if a.status_code == 200 else other).headers
+        )
+    ).json()["items"]
+    assert [m["is_active"] for m in members if m["role"] == "owner"].count(True) == 1
+
+
+async def test_demoted_actor_is_rechecked_under_the_lock(client, outbox):
+    ws = await signup(client)
     admin = await add_member(client, ws, "admin", outbox)
-    async with get_sessionmaker()() as db:
-        await bind_tenant(db, ws.tenant_id)
-        actor = await auth_service.load_identity(db, await db.get(User, admin.id))
-        actor.roles = ["owner"]  # pretend a concurrent change made the admin an owner
-        with pytest.raises(ConflictError):
-            await team.set_active(db, actor, ws.owner_id, False, None)
-        with pytest.raises(ConflictError):
-            await team.change_role(db, actor, ws.owner_id, "viewer", None)
+    agent = await add_member(client, ws, "agent", outbox)
+    # The admin's token still carries a live session, but they are now a viewer.
+    await client.patch(
+        f"/api/v1/team/members/{admin.id}", json={"role": "viewer"}, headers=ws.headers
+    )
+    resp = await client.patch(
+        f"/api/v1/team/members/{agent.id}", json={"role": "viewer"}, headers=admin.headers
+    )
+    assert resp.status_code == 403
 
 
 async def test_deactivate_and_reactivate(client, outbox):

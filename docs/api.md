@@ -85,7 +85,7 @@ httpOnly refresh cookie.
 | Method | Path | Permission | Description |
 | --- | --- | --- | --- |
 | GET | `/team/members` | `team:read` | Members with their role and status. |
-| PATCH | `/team/members/{id}` | `team:write` | `{role}`. `403 cannot_change_self`, `403 owner_required`, `409 last_owner`. |
+| PATCH | `/team/members/{id}` | `team:write` | `{role}`. `403 cannot_change_self`, `403 owner_required`, `409 last_owner`. Role and status changes in a workspace run one at a time, so the last-owner rule holds under concurrent requests. |
 | POST | `/team/members/{id}/deactivate` | `team:write` | Deactivate and sign out everywhere. |
 | POST | `/team/members/{id}/reactivate` | `team:write` | |
 | GET | `/team/invitations` | `team:read` | Pending invitations. |
@@ -98,7 +98,7 @@ httpOnly refresh cookie.
 | --- | --- | --- | --- |
 | GET | `/tenant` | `tenant:read` | The current workspace. |
 | PATCH | `/tenant` | `tenant:write` | Name, industry, size tier, brand colour, logo URL. |
-| GET | `/audit-log` | `audit:read` | Newest first; `?action=`, `?before=`, `?limit=` (≤ 200). |
+| GET | `/audit-log` | `audit:read` | Newest first; `?action=`, `?limit=` (≤ 200). The response's `next_cursor` goes back as `?cursor=` for the next page (`null` on the last). `400 invalid_cursor`. |
 
 #### Portal (`/api/v1/portal`)
 
@@ -173,7 +173,7 @@ Every route is tenant-scoped. Reads need `onboarding:read` (every role); changes
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/starter-templates` | `music_streaming`, `ecommerce`, `fintech`, `saas`, each with departments and descriptions. |
-| POST | `/starter-templates/{key}/apply` | Creates the template's departments (skips existing names), marks the upload/map/validate steps complete and returns the new state. |
+| POST | `/starter-templates/{key}/apply` | Creates the template's departments (existing names are kept, and reactivated if inactive), marks the upload/map/validate steps complete and returns the new state. |
 
 ## TypeScript client
 

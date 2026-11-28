@@ -823,3 +823,49 @@ async def test_department_patch_can_clear_email_alias(client):
     )
     assert resp.status_code == 200
     assert resp.json()["email_alias"] is None
+
+
+async def test_template_reactivates_matching_inactive_departments(client):
+    ws = await signup(client)
+    dept = (
+        await client.post(
+            "/api/v1/departments",
+            json={"name": "billing & plans", "description": "Our own wording."},
+            headers=ws.headers,
+        )
+    ).json()
+    await client.patch(
+        f"/api/v1/departments/{dept['id']}", json={"is_active": False}, headers=ws.headers
+    )
+    resp = await client.post("/api/v1/starter-templates/saas/apply", headers=ws.headers)
+    assert resp.status_code == 200
+    assert resp.json()["departments_created"] == 4  # five in the template, one existed
+    depts = {
+        d["name"]: d
+        for d in (await client.get("/api/v1/departments", headers=ws.headers)).json()["items"]
+    }
+    assert depts["billing & plans"]["is_active"] is True
+    assert depts["billing & plans"]["description"] == "Our own wording."  # kept
+    assert (await complete(client, ws, "departments")).json()["current_step"] == "sla"
+
+
+async def test_template_with_only_inactive_matches_can_still_finish(client):
+    ws = await signup(client)
+    ids = []
+    for item in (await client.get("/api/v1/starter-templates", headers=ws.headers)).json()["items"]:
+        if item["key"] == "fintech":
+            for d in item["departments"]:
+                created = await client.post(
+                    "/api/v1/departments",
+                    json={"name": d["name"], "description": d["description"]},
+                    headers=ws.headers,
+                )
+                ids.append(created.json()["id"])
+    for ident in ids:
+        await client.patch(
+            f"/api/v1/departments/{ident}", json={"is_active": False}, headers=ws.headers
+        )
+    resp = await client.post("/api/v1/starter-templates/fintech/apply", headers=ws.headers)
+    assert resp.json()["departments_created"] == 0
+    assert resp.json()["state"]["summary"]["departments"] == len(ids)
+    assert (await complete(client, ws, "departments")).status_code == 200

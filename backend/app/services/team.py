@@ -3,18 +3,18 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.email import Email, send_email
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import CompositeToken, hash_token, new_secret
 from app.models import Invitation, Role, Tenant, User, UserRole
 from app.services import audit
 from app.services.audit import Actor
 from app.services.auth import StaffIdentity, revoke_all_sessions
-from app.services.permissions import ROLE_ORDER
+from app.services.permissions import DEFAULT_ROLES, ROLE_ORDER
 
 
 async def _roles_by_name(db: AsyncSession) -> dict[str, Role]:
@@ -77,11 +77,38 @@ def _require_owner_for(actor: StaffIdentity, *roles: str | None) -> None:
         )
 
 
+async def _lock_membership(db: AsyncSession, actor: StaffIdentity) -> None:
+    """Serialise role and status changes within one tenant.
+
+    The last-owner rule counts owners and then writes, so two owners demoting or
+    deactivating each other at the same moment could both pass the check. A
+    transaction-scoped advisory lock per tenant makes the second request wait for the
+    first to commit and then see its effect. The actor is re-checked under the lock in
+    case the other request just removed their access.
+    """
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"relay:membership:{actor.tenant.id}"},
+    )
+    await db.refresh(actor.user, ["is_active"])
+    if not actor.user.is_active:
+        raise UnauthorizedError("Your session has ended. Sign in again.", code="session_expired")
+    current = await _member(db, actor.user.id)
+    actor.roles = sorted(current[1])
+    if not any("team:write" in DEFAULT_ROLES.get(role, []) for role in actor.roles):
+        raise ForbiddenError(
+            "You don't have permission to do this.",
+            code="permission_denied",
+            details={"permission": "team:write"},
+        )
+
+
 async def change_role(
     db: AsyncSession, actor: StaffIdentity, member_id: uuid.UUID, role_name: str, ip: str | None
 ) -> tuple[User, str]:
     if member_id == actor.user.id:
         raise ForbiddenError("You can't change your own role.", code="cannot_change_self")
+    await _lock_membership(db, actor)
     user, current = await _member(db, member_id)
     previous = current[0] if current else None
     _require_owner_for(actor, previous, role_name)
@@ -110,6 +137,7 @@ async def set_active(
 ) -> tuple[User, str | None]:
     if member_id == actor.user.id:
         raise ForbiddenError("You can't deactivate yourself.", code="cannot_change_self")
+    await _lock_membership(db, actor)
     user, current = await _member(db, member_id)
     role = current[0] if current else None
     _require_owner_for(actor, role)

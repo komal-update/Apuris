@@ -71,3 +71,6 @@ class AuditEntryOut(BaseModel):
 
 class AuditList(BaseModel):
     items: list[AuditEntryOut]
+    next_cursor: str | None = Field(
+        default=None, description="Pass as `cursor` to get the next page; null on the last page."
+    )

@@ -11,7 +11,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Recent audit entries, newest first */
+    /** Audit entries, newest first; pass next_cursor back as cursor for the next page */
     get: operations["list_audit_log"];
     put?: never;
     post?: never;
@@ -773,6 +773,11 @@ export interface components {
     AuditList: {
       /** Items */
       items: components["schemas"]["AuditEntryOut"][];
+      /**
+       * Next Cursor
+       * @description Pass as `cursor` to get the next page; null on the last page.
+       */
+      next_cursor?: string | null;
     };
     /** AuthResponse */
     AuthResponse: {
@@ -1575,7 +1580,7 @@ export interface operations {
     parameters: {
       query?: {
         action?: string | null;
-        before?: string | null;
+        cursor?: string | null;
         limit?: number;
       };
       header?: never;

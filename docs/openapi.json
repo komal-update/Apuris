@@ -154,6 +154,18 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` to get the next page; null on the last page.",
+            "title": "Next Cursor"
           }
         },
         "required": [
@@ -2272,19 +2284,19 @@
           },
           {
             "in": "query",
-            "name": "before",
+            "name": "cursor",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "format": "date-time",
+                  "maxLength": 200,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Before"
+              "title": "Cursor"
             }
           },
           {
@@ -2337,7 +2349,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Recent audit entries, newest first",
+        "summary": "Audit entries, newest first; pass next_cursor back as cursor for the next page",
         "tags": [
           "workspace"
         ]
