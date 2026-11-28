@@ -19,6 +19,7 @@ export default async function globalSetup(config: FullConfig) {
       });
       await page.goto(url);
       await page.waitForLoadState("networkidle");
+      console.log(`warm-up ${url} attempt ${attempt + 1}: ${failed ? "504, retrying" : "ok"}`);
       if (!failed) break;
     }
   }

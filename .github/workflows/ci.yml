@@ -181,7 +181,7 @@ jobs:
 
       - name: Service logs
         if: failure()
-        run: docker compose logs backend worker console
+        run: docker compose logs backend worker console portal
 
       - uses: actions/upload-artifact@v4
         if: failure()
