@@ -18,6 +18,9 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Fetch server-generated values (created_at, updated_at on UPDATE) with RETURNING,
+    # so they never need a lazy load, which async sessions can't do.
+    __mapper_args__ = {"eager_defaults": True}
 
 
 class UUIDPrimaryKey:

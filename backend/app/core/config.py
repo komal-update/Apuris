@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr = SecretStr("relay-dev-secret")
     s3_bucket: str = "relay-uploads"
     s3_region: str = "us-east-1"
+    # "memory" keeps objects in-process; only for tests.
+    storage_backend: Literal["s3", "memory"] = "s3"
 
     cors_origins: list[str] = Field(default_factory=list)
     readiness_timeout_seconds: float = 2.0

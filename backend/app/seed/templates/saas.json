@@ -1,0 +1,12 @@
+{
+  "key": "saas",
+  "name": "SaaS",
+  "description": "For B2B software: billing, technical issues, integrations and account administration.",
+  "departments": [
+    {"name": "Billing & Plans", "description": "Invoices, plan upgrades or downgrades, seats, refunds and payment methods.", "aliases": ["billing", "plans"]},
+    {"name": "Technical Support", "description": "Bugs, errors, performance problems and features not working as documented.", "aliases": ["technical", "tech support", "bugs"]},
+    {"name": "Integrations & API", "description": "API keys, webhooks, rate limits and connecting third-party tools.", "aliases": ["api", "integrations"]},
+    {"name": "Account Administration", "description": "SSO, user management, permissions, workspace settings and data export or deletion.", "aliases": ["admin", "account", "sso"]},
+    {"name": "Onboarding & Training", "description": "Getting started, setup help, best practices and training sessions.", "aliases": ["onboarding", "training", "how-to"]}
+  ]
+}

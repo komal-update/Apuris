@@ -12,7 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
 from app.core.db import get_engine
-from tests.helpers import add_member, create_customer, signup
+from tests.helpers import add_member, create_customer, signup, upload_file
+from tests.isolation.extra_tables import TABLES as ONBOARDING_TABLES
 
 # Every tenant-owned table, so a new table without a policy fails this suite.
 TENANT_TABLES = [
@@ -41,7 +42,23 @@ async def two_tenants(client, outbox):
     )
     await create_customer(a.tenant_id, "cust@a.test")
     await create_customer(b.tenant_id, "cust@b.test")
+    for ws in (a, b):
+        upload = await upload_file(client, ws, "t.csv", CSV)
+        await client.post(f"/api/v1/onboarding/uploads/{upload['id']}/import", headers=ws.headers)
+        await client.post(
+            "/api/v1/departments/prefill", json={"upload_id": upload["id"]}, headers=ws.headers
+        )
+        ws.users["upload_id"] = upload["id"]  # type: ignore[assignment]
     return a, b
+
+
+CSV = (
+    b"Subject,Body,Team,Created\n"
+    b"Refund,Please refund,Billing,2024-01-01\n"
+    b"Empty,,Billing,2024-01-01\n"
+    b"Crash,App crashes,Mobile,2024-01-02\n"
+)
+ALL_TABLES = [*TENANT_TABLES, *ONBOARDING_TABLES]
 
 
 # --- Layer 1: endpoints -------------------------------------------------------------------
@@ -135,7 +152,7 @@ async def test_app_role_is_not_owner_and_cannot_bypass_rls():
     assert owners == [(0,)]
 
 
-@pytest.mark.parametrize("table", ["tenant", *TENANT_TABLES])
+@pytest.mark.parametrize("table", ["tenant", *TENANT_TABLES, *ONBOARDING_TABLES])
 async def test_every_tenant_table_has_rls_enabled(table):
     rows = await _as_app(
         None,
@@ -159,12 +176,12 @@ async def test_all_public_tables_are_covered_by_this_suite():
     assert {r[0] for r in rows} == {"tenant", *TENANT_TABLES, *extra_tables.TABLES}
 
 
-@pytest.mark.parametrize("table", ["tenant", *TENANT_TABLES])
+@pytest.mark.parametrize("table", ["tenant", *TENANT_TABLES, *ONBOARDING_TABLES])
 async def test_no_tenant_context_sees_nothing(two_tenants, table):
     assert await _as_app(None, f'SELECT count(*) FROM "{table}"') == [(0,)]
 
 
-@pytest.mark.parametrize("table", TENANT_TABLES)
+@pytest.mark.parametrize("table", [*TENANT_TABLES, *ONBOARDING_TABLES])
 async def test_raw_reads_are_scoped(two_tenants, table):
     a, b = two_tenants
     rows = await _as_app(a.tenant_id, f'SELECT DISTINCT tenant_id FROM "{table}"')
@@ -189,6 +206,13 @@ async def test_raw_tenant_row_is_scoped(two_tenants):
         ("role", "name", "'pwned'"),
         ("auth_session", "revoked_at", "now()"),
         ("tenant", "name", "'pwned'"),
+        ("department", "description", "'pwned'"),
+        ("department_alias", "raw_value", "'pwned'"),
+        ("sla_policy", "first_response_mins", "1"),
+        ("business_hours", "timezone", "'UTC'"),
+        ("dataset_upload", "status", "'failed'"),
+        ("historical_ticket", "body", "'pwned'"),
+        ("onboarding_state", "current_step", "'done'"),
     ],
 )
 async def test_raw_updates_and_deletes_cannot_touch_other_tenant(two_tenants, table, column, value):
@@ -256,3 +280,68 @@ async def test_customer_ids_are_scoped(two_tenants):
     assert len(a_ids) == 1
     assert len(b_ids) == 1
     assert set(a_ids).isdisjoint(b_ids)
+
+
+# --- Onboarding endpoints -----------------------------------------------------------------
+
+
+async def test_cannot_open_another_tenants_upload_by_url(client, two_tenants):
+    a, b = two_tenants
+    b_upload = b.users["upload_id"]
+    for method, path in [
+        ("GET", f"/api/v1/onboarding/uploads/{b_upload}"),
+        ("GET", f"/api/v1/onboarding/uploads/{b_upload}/rejected.csv"),
+        ("POST", f"/api/v1/onboarding/uploads/{b_upload}/import"),
+    ]:
+        resp = await client.request(method, path, headers=a.headers)
+        assert resp.status_code == 404, (path, resp.text)
+    resp = await client.post(
+        f"/api/v1/onboarding/uploads/{b_upload}/mapping",
+        json={"mapping": {"Body": "text", "Created": "created_at"}},
+        headers=a.headers,
+    )
+    assert resp.status_code == 404
+    resp = await client.post(
+        "/api/v1/departments/prefill", json={"upload_id": b_upload}, headers=a.headers
+    )
+    assert resp.status_code == 404
+    listing = (await client.get("/api/v1/onboarding/uploads", headers=a.headers)).json()["items"]
+    assert [u["id"] for u in listing] == [a.users["upload_id"]]
+
+
+async def test_cannot_touch_another_tenants_departments(client, two_tenants):
+    a, b = two_tenants
+    b_depts = (await client.get("/api/v1/departments", headers=b.headers)).json()["items"]
+    a_depts = (await client.get("/api/v1/departments", headers=a.headers)).json()["items"]
+    assert {d["id"] for d in a_depts}.isdisjoint({d["id"] for d in b_depts})
+    target = b_depts[0]["id"]
+    resp = await client.patch(
+        f"/api/v1/departments/{target}", json={"name": "pwned"}, headers=a.headers
+    )
+    assert resp.status_code == 404
+    assert (
+        await client.delete(f"/api/v1/departments/{target}", headers=a.headers)
+    ).status_code == 404
+    resp = await client.post(
+        "/api/v1/departments/merge",
+        json={"source_id": target, "target_id": a_depts[0]["id"]},
+        headers=a.headers,
+    )
+    assert resp.status_code == 404
+    after = (await client.get("/api/v1/departments", headers=b.headers)).json()["items"]
+    assert after == b_depts
+
+
+async def test_onboarding_state_and_sla_are_per_tenant(client, two_tenants):
+    a, b = two_tenants
+    policies = [
+        {"priority": p, "first_response_mins": 5, "resolution_mins": 10}
+        for p in ("P1", "P2", "P3", "P4")
+    ]
+    await client.put("/api/v1/sla-policies", json={"items": policies}, headers=a.headers)
+    b_sla = (await client.get("/api/v1/sla-policies", headers=b.headers)).json()["items"]
+    assert b_sla[0]["first_response_mins"] == 60
+    a_state = (await client.get("/api/v1/onboarding/state", headers=a.headers)).json()
+    b_state = (await client.get("/api/v1/onboarding/state", headers=b.headers)).json()
+    assert a_state["active_upload_id"] != b_state["active_upload_id"]
+    assert a_state["summary"]["tickets_imported"] == 2

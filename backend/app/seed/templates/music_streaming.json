@@ -1,0 +1,13 @@
+{
+  "key": "music_streaming",
+  "name": "Music streaming",
+  "description": "For subscription audio services: billing, accounts, playback and catalogue questions.",
+  "departments": [
+    {"name": "Billing", "description": "Subscription charges, refunds, failed payments, plan changes and invoices.", "aliases": ["payments", "subscriptions"]},
+    {"name": "Accounts & Security", "description": "Sign-in problems, password resets, hacked accounts, email changes and account deletion.", "aliases": ["accounts", "account security"]},
+    {"name": "Playback Engineering", "description": "Songs or podcasts that won't play, skip, buffer or sound wrong on any device.", "aliases": ["playback", "streaming"]},
+    {"name": "Mobile & Devices", "description": "The iOS and Android apps, smart speakers, cars, TVs and offline downloads.", "aliases": ["mobile", "devices"]},
+    {"name": "Content & Licensing", "description": "Missing or greyed-out tracks, regional availability, lyrics and artist profile requests.", "aliases": ["content", "licensing", "catalogue"]},
+    {"name": "Trust & Safety", "description": "Reports of abusive content, impersonation, copyright complaints and policy violations.", "aliases": ["trust and safety", "t&s", "abuse"]}
+  ]
+}

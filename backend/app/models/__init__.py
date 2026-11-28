@@ -14,17 +14,33 @@ from app.models.identity import (
     User,
     UserRole,
 )
+from app.models.onboarding import (
+    BusinessHours,
+    DatasetUpload,
+    Department,
+    DepartmentAlias,
+    HistoricalTicket,
+    OnboardingState,
+    SlaPolicy,
+)
 
 __all__ = [
     "ApiKey",
     "AuditLog",
     "AuthSession",
     "Base",
+    "BusinessHours",
     "Customer",
+    "DatasetUpload",
+    "Department",
+    "DepartmentAlias",
+    "HistoricalTicket",
     "Invitation",
+    "OnboardingState",
     "Permission",
     "Role",
     "RolePermission",
+    "SlaPolicy",
     "Tenant",
     "TenantScoped",
     "User",

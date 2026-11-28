@@ -1,0 +1,12 @@
+{
+  "key": "fintech",
+  "name": "Fintech",
+  "description": "For payment and banking apps: cards, transfers, verification and disputes.",
+  "departments": [
+    {"name": "Cards", "description": "Card activation, declined card payments, lost or stolen cards and card limits.", "aliases": ["card"]},
+    {"name": "Transfers & Payments", "description": "Bank transfers, UPI and wallet payments that are pending, failed or sent to the wrong person.", "aliases": ["transfers", "payments"]},
+    {"name": "Verification (KYC)", "description": "Identity checks, document uploads, address proof and account verification status.", "aliases": ["kyc", "verification", "onboarding"]},
+    {"name": "Disputes & Fraud", "description": "Unrecognised transactions, chargebacks, scams and suspected account takeover.", "aliases": ["fraud", "disputes"]},
+    {"name": "Account & App", "description": "Signing in, app errors, statements, fees and closing an account.", "aliases": ["account", "app"]}
+  ]
+}

@@ -119,3 +119,28 @@ async def customer_ids(tenant_id: uuid.UUID) -> list[uuid.UUID]:
     async with get_sessionmaker()() as db:
         await bind_tenant(db, tenant_id)
         return list((await db.execute(select(Customer.id))).scalars())
+
+
+async def upload_file(client: AsyncClient, ws: Workspace, name: str, data: bytes) -> dict:  # type: ignore[type-arg]
+    """Presign, 'upload' to the in-memory store, register. Returns the upload after the
+    profiling job (which runs inline in tests)."""
+    from app.core.storage import MemoryObjectStore, get_object_store
+
+    resp = await client.post(
+        "/api/v1/onboarding/uploads/presign",
+        json={"filename": name, "size_bytes": len(data)},
+        headers=ws.headers,
+    )
+    assert resp.status_code == 200, resp.text
+    key = resp.json()["file_key"]
+    store = get_object_store()
+    assert isinstance(store, MemoryObjectStore)
+    store.put(key, data)
+    resp = await client.post(
+        "/api/v1/onboarding/uploads",
+        json={"file_key": key, "original_name": name},
+        headers=ws.headers,
+    )
+    assert resp.status_code == 201, resp.text
+    detail = await client.get(f"/api/v1/onboarding/uploads/{resp.json()['id']}", headers=ws.headers)
+    return detail.json()

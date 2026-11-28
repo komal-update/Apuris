@@ -16,6 +16,7 @@ os.environ.setdefault("LOG_JSON", "true")
 os.environ["EMAIL_BACKEND"] = "memory"
 # Jobs run in-process right after the request commits, so tests see their results.
 os.environ["JOBS_ASYNC"] = "false"
+os.environ["STORAGE_BACKEND"] = "memory"
 
 _BASE_APP_URL = os.environ.get(
     "DATABASE_URL", "postgresql+asyncpg://relay_app:relay_app@localhost:5432/relay"
@@ -77,7 +78,9 @@ def database() -> Iterator[str]:
 @pytest.fixture(scope="session", autouse=True)
 async def _engine_lifecycle(database: str) -> AsyncIterator[None]:
     yield
+    # Every app-role connection must close before the owner can drop the database.
     await core_db.get_engine().dispose()
+    core_db.get_sync_engine().dispose()
 
 
 @pytest.fixture(scope="session")

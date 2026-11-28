@@ -174,6 +174,215 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/business-hours": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Business hours */
+    get: operations["get_business_hours"];
+    /** Replace business hours */
+    put: operations["replace_business_hours"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/departments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Departments */
+    get: operations["list_departments"];
+    put?: never;
+    /** Add a department */
+    post: operations["create_department"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/departments/merge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Merge one department into another */
+    post: operations["merge_departments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/departments/prefill": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create departments from the distinct values found in an import */
+    post: operations["prefill_departments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/departments/{department_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a department; its tickets become unassigned */
+    delete: operations["delete_department"];
+    options?: never;
+    head?: never;
+    /** Rename or edit a department, or change which raw values map to it */
+    patch: operations["update_department"];
+    trace?: never;
+  };
+  "/api/v1/onboarding/state": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Wizard progress */
+    get: operations["get_onboarding_state"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Complete a step or move between reached steps */
+    patch: operations["update_onboarding_state"];
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Uploads, newest first */
+    get: operations["list_uploads"];
+    put?: never;
+    /** Register an uploaded file and start reading it */
+    post: operations["register_upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Get a presigned POST for uploading a CSV or XLSX (up to 100 MB) to storage */
+    post: operations["presign_upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads/{upload_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One upload with its status, profile, mapping and validation report */
+    get: operations["get_upload"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads/{upload_id}/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Validate and import (or re-import) the upload's tickets */
+    post: operations["start_upload_import"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads/{upload_id}/mapping": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Save the column mapping */
+    post: operations["save_upload_mapping"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/uploads/{upload_id}/rejected.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download rejected rows as CSV, optionally for one reason */
+    get: operations["download_rejected_rows"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/portal/auth/login": {
     parameters: {
       query?: never;
@@ -287,6 +496,58 @@ export interface paths {
     get: operations["get_portal_branding"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sla-policies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** SLA targets for P1-P4 */
+    get: operations["list_sla_policies"];
+    /** Replace all SLA targets */
+    put: operations["replace_sla_policies"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/starter-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Industry starter templates */
+    get: operations["list_starter_templates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/starter-templates/{key}/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip the upload: create a template's departments and jump to that step */
+    post: operations["apply_starter_template"];
     delete?: never;
     options?: never;
     head?: never;
@@ -473,6 +734,12 @@ export interface components {
        */
       status: "accepted";
     };
+    /** ApplyTemplateResponse */
+    ApplyTemplateResponse: {
+      /** Departments Created */
+      departments_created: number;
+      state: components["schemas"]["OnboardingStateOut"];
+    };
     /** AuditEntryOut */
     AuditEntryOut: {
       /** Action */
@@ -529,6 +796,39 @@ export interface components {
       token_type: "bearer";
       user: components["schemas"]["UserOut"];
     };
+    /** BusinessHoursIn */
+    BusinessHoursIn: {
+      /** Holidays */
+      holidays?: components["schemas"]["Holiday"][];
+      /**
+       * Timezone
+       * @default Asia/Kolkata
+       */
+      timezone: string;
+      /** Weekly Schedule */
+      weekly_schedule: {
+        [key: string]: components["schemas"]["TimeRange"][];
+      };
+    };
+    /** BusinessHoursOut */
+    BusinessHoursOut: {
+      /** Holidays */
+      holidays?: components["schemas"]["Holiday"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Timezone
+       * @default Asia/Kolkata
+       */
+      timezone: string;
+      /** Weekly Schedule */
+      weekly_schedule: {
+        [key: string]: components["schemas"]["TimeRange"][];
+      };
+    };
     /** ChangeRoleRequest */
     ChangeRoleRequest: {
       /**
@@ -536,6 +836,13 @@ export interface components {
        * @enum {string}
        */
       role: "owner" | "admin" | "agent" | "viewer";
+    };
+    /** ColumnProfile */
+    ColumnProfile: {
+      /** Examples */
+      examples: string[];
+      /** Name */
+      name: string;
     };
     /** CustomerAuthResponse */
     CustomerAuthResponse: {
@@ -583,6 +890,58 @@ export interface components {
       /** Tier */
       tier: string | null;
     };
+    /** DepartmentCreate */
+    DepartmentCreate: {
+      /** Aliases */
+      aliases?: string[];
+      /** Description */
+      description: string;
+      /** Email Alias */
+      email_alias?: string | null;
+      /** Name */
+      name: string;
+    };
+    /** DepartmentList */
+    DepartmentList: {
+      /** Items */
+      items: components["schemas"]["DepartmentOut"][];
+    };
+    /** DepartmentOut */
+    DepartmentOut: {
+      /**
+       * Aliases
+       * @description Raw department values from uploads mapped here.
+       */
+      aliases: string[];
+      /** Description */
+      description: string;
+      /** Email Alias */
+      email_alias: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Name */
+      name: string;
+      /** Ticket Count */
+      ticket_count: number;
+    };
+    /** DepartmentUpdate */
+    DepartmentUpdate: {
+      /** Aliases */
+      aliases?: string[] | null;
+      /** Description */
+      description?: string | null;
+      /** Email Alias */
+      email_alias?: string | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Name */
+      name?: string | null;
+    };
     /** ErrorBody */
     ErrorBody: {
       /**
@@ -619,6 +978,19 @@ export interface components {
        * @constant
        */
       status: "ok";
+    };
+    /** Holiday */
+    Holiday: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /**
+       * Name
+       * @default
+       */
+      name: string;
     };
     /** InvitationList */
     InvitationList: {
@@ -688,6 +1060,25 @@ export interface components {
       /** Workspace */
       workspace: string;
     };
+    /** MappingRequest */
+    MappingRequest: {
+      /**
+       * Mapping
+       * @description Source column name to target field. Unlisted columns are ignored.
+       */
+      mapping: {
+        [key: string]:
+          | "title"
+          | "text"
+          | "department"
+          | "priority"
+          | "created_at"
+          | "resolved_at"
+          | "channel"
+          | "external_id"
+          | "ignore";
+      };
+    };
     /** MeResponse */
     MeResponse: {
       /** Permissions */
@@ -725,6 +1116,57 @@ export interface components {
       /** Role */
       role: string | null;
     };
+    /** MergeRequest */
+    MergeRequest: {
+      /**
+       * Source Id
+       * Format: uuid
+       * @description Department to fold in; it is deleted.
+       */
+      source_id: string;
+      /**
+       * Target Id
+       * Format: uuid
+       * @description Department that remains.
+       */
+      target_id: string;
+    };
+    /** OnboardingStateOut */
+    OnboardingStateOut: {
+      /** Active Upload Id */
+      active_upload_id: string | null;
+      /** Completed Steps */
+      completed_steps: ("upload" | "map" | "validate" | "departments" | "sla")[];
+      /** Current Step */
+      current_step: ("upload" | "map" | "validate" | "departments" | "sla") | "done";
+      /** Starter Template Key */
+      starter_template_key: string | null;
+      summary: components["schemas"]["OnboardingSummary"];
+      /** Used Starter Template */
+      used_starter_template: boolean;
+    };
+    /** OnboardingStatePatch */
+    OnboardingStatePatch: {
+      /**
+       * Complete Step
+       * @description Mark a step complete (validated) and move to the next one.
+       */
+      complete_step?: ("upload" | "map" | "validate" | "departments" | "sla") | null;
+      /**
+       * Current Step
+       * @description Move to a step you have reached.
+       */
+      current_step?: ("upload" | "map" | "validate" | "departments" | "sla") | "done" | null;
+    };
+    /** OnboardingSummary */
+    OnboardingSummary: {
+      /** Departments */
+      departments: number;
+      /** Sla Policies */
+      sla_policies: number;
+      /** Tickets Imported */
+      tickets_imported: number;
+    };
     /** OtpRequest */
     OtpRequest: {
       /**
@@ -758,6 +1200,47 @@ export interface components {
       /** Slug */
       slug: string;
     };
+    /** PrefillRequest */
+    PrefillRequest: {
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** PrefillResponse */
+    PrefillResponse: {
+      /** Created */
+      created: number;
+      /** Items */
+      items: components["schemas"]["DepartmentOut"][];
+    };
+    /** PresignRequest */
+    PresignRequest: {
+      /** Filename */
+      filename: string;
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /** PresignResponse */
+    PresignResponse: {
+      /** Expires In */
+      expires_in: number;
+      /**
+       * Fields
+       * @description Form fields to send before the file field.
+       */
+      fields: {
+        [key: string]: string;
+      };
+      /** File Key */
+      file_key: string;
+      /**
+       * Url
+       * @description POST the file here as multipart/form-data.
+       */
+      url: string;
+    };
     /** ReadinessResponse */
     ReadinessResponse: {
       /** Checks */
@@ -769,6 +1252,13 @@ export interface components {
        * @enum {string}
        */
       status: "ok" | "fail";
+    };
+    /** RegisterUploadRequest */
+    RegisterUploadRequest: {
+      /** File Key */
+      file_key: string;
+      /** Original Name */
+      original_name: string;
     };
     /** ResetPasswordRequest */
     ResetPasswordRequest: {
@@ -799,6 +1289,78 @@ export interface components {
        * @description Workspace name; becomes the portal subdomain.
        */
       slug: string;
+    };
+    /** SlaPolicyIn */
+    SlaPolicyIn: {
+      /**
+       * Business Hours Only
+       * @default true
+       */
+      business_hours_only: boolean;
+      /** First Response Mins */
+      first_response_mins: number;
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "P1" | "P2" | "P3" | "P4";
+      /** Resolution Mins */
+      resolution_mins: number;
+    };
+    /** SlaPolicyList */
+    SlaPolicyList: {
+      /** Items */
+      items: components["schemas"]["SlaPolicyOut"][];
+    };
+    /** SlaPolicyOut */
+    SlaPolicyOut: {
+      /**
+       * Business Hours Only
+       * @default true
+       */
+      business_hours_only: boolean;
+      /** First Response Mins */
+      first_response_mins: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "P1" | "P2" | "P3" | "P4";
+      /** Resolution Mins */
+      resolution_mins: number;
+    };
+    /** SlaPolicyReplace */
+    SlaPolicyReplace: {
+      /** Items */
+      items: components["schemas"]["SlaPolicyIn"][];
+    };
+    /** StarterTemplate */
+    StarterTemplate: {
+      /** Departments */
+      departments: components["schemas"]["TemplateDepartment"][];
+      /** Description */
+      description: string;
+      /** Key */
+      key: string;
+      /** Name */
+      name: string;
+    };
+    /** StarterTemplateList */
+    StarterTemplateList: {
+      /** Items */
+      items: components["schemas"]["StarterTemplate"][];
+    };
+    /** TemplateDepartment */
+    TemplateDepartment: {
+      /** Description */
+      description: string;
+      /** Name */
+      name: string;
     };
     /** TenantOut */
     TenantOut: {
@@ -835,6 +1397,13 @@ export interface components {
       /** Size Tier */
       size_tier?: ("1-10" | "11-50" | "51-200" | "201-1000" | "1000+") | null;
     };
+    /** TimeRange */
+    TimeRange: {
+      /** End */
+      end: string;
+      /** Start */
+      start: string;
+    };
     /** TokenResponse */
     TokenResponse: {
       /** Access Token */
@@ -847,6 +1416,135 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /** UploadDetail */
+    UploadDetail: {
+      /** Column Mapping */
+      column_mapping: {
+        [key: string]:
+          | "title"
+          | "text"
+          | "department"
+          | "priority"
+          | "created_at"
+          | "resolved_at"
+          | "channel"
+          | "external_id"
+          | "ignore";
+      } | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Original Name */
+      original_name: string;
+      profile: components["schemas"]["UploadProfile"] | null;
+      /** Row Count */
+      row_count: number | null;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "uploaded" | "validating" | "needs_mapping" | "ready" | "failed";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Validation Report */
+      validation_report: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** UploadList */
+    UploadList: {
+      /** Items */
+      items: components["schemas"]["UploadOut"][];
+    };
+    /** UploadOut */
+    UploadOut: {
+      /** Column Mapping */
+      column_mapping: {
+        [key: string]:
+          | "title"
+          | "text"
+          | "department"
+          | "priority"
+          | "created_at"
+          | "resolved_at"
+          | "channel"
+          | "external_id"
+          | "ignore";
+      } | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Original Name */
+      original_name: string;
+      /** Row Count */
+      row_count: number | null;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "uploaded" | "validating" | "needs_mapping" | "ready" | "failed";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Validation Report */
+      validation_report: {
+        [key: string]: unknown;
+      } | null;
+    };
+    /** UploadProfile */
+    UploadProfile: {
+      /** Columns */
+      columns: components["schemas"]["ColumnProfile"][];
+      /** Delimiter */
+      delimiter: string | null;
+      /** Encoding */
+      encoding: string | null;
+      /**
+       * File Type
+       * @enum {string}
+       */
+      file_type: "csv" | "xlsx";
+      /** Row Count */
+      row_count: number;
+      /** Sample Rows */
+      sample_rows: string[][];
+      /** Suggested Mapping */
+      suggested_mapping: {
+        [key: string]:
+          | "title"
+          | "text"
+          | "department"
+          | "priority"
+          | "created_at"
+          | "resolved_at"
+          | "channel"
+          | "external_id"
+          | "ignore";
+      };
     };
     /** UserOut */
     UserOut: {
@@ -1279,6 +1977,700 @@ export interface operations {
       };
     };
   };
+  get_business_hours: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessHoursOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  replace_business_hours: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BusinessHoursIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessHoursOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_departments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DepartmentList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_department: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DepartmentCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DepartmentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  merge_departments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MergeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DepartmentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  prefill_departments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrefillRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrefillResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_department: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        department_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_department: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        department_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DepartmentUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DepartmentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_onboarding_state: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStateOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_onboarding_state: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OnboardingStatePatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStateOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_uploads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  register_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  presign_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PresignRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresignResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_upload_import: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_upload_mapping: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MappingRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  download_rejected_rows: {
+    parameters: {
+      query?: {
+        reason?: ("empty_text" | "unparseable_date" | "duplicate") | null;
+      };
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Rejected rows */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": unknown;
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   customer_login: {
     parameters: {
       query?: never;
@@ -1539,6 +2931,164 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PortalBranding"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_sla_policies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlaPolicyList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  replace_sla_policies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SlaPolicyReplace"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlaPolicyList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_starter_templates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StarterTemplateList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  apply_starter_template: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApplyTemplateResponse"];
         };
       };
       /** @description Client error */

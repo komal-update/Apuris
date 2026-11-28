@@ -1,0 +1,13 @@
+{
+  "key": "ecommerce",
+  "name": "E-commerce",
+  "description": "For online shops: orders, delivery, returns, payments and product questions.",
+  "departments": [
+    {"name": "Orders", "description": "Placing, changing or cancelling an order and order confirmation problems.", "aliases": ["order"]},
+    {"name": "Shipping & Delivery", "description": "Where is my order, delayed or lost parcels, courier issues and delivery addresses.", "aliases": ["shipping", "delivery", "logistics"]},
+    {"name": "Returns & Refunds", "description": "Returning items, exchanges, refund status and damaged or wrong items.", "aliases": ["returns", "refunds"]},
+    {"name": "Payments", "description": "Failed or double charges, payment methods, coupons and invoices.", "aliases": ["billing", "payment"]},
+    {"name": "Product Questions", "description": "Sizes, specifications, stock availability and product recommendations before buying.", "aliases": ["product", "pre-sales"]},
+    {"name": "Account Help", "description": "Signing in, passwords, saved addresses and closing an account.", "aliases": ["account", "accounts"]}
+  ]
+}

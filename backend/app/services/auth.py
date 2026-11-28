@@ -50,7 +50,7 @@ from app.models import (
     User,
     UserRole,
 )
-from app.services import audit, tenants
+from app.services import audit, onboarding, tenants
 from app.services.audit import Actor
 from app.services.permissions import DEFAULT_ROLES, PERMISSIONS
 
@@ -320,6 +320,7 @@ async def signup(
     db.add(user)
     await db.flush()
     db.add(UserRole(tenant_id=tenant_id, user_id=user.id, role_id=roles["owner"].id))
+    await onboarding.initialise_tenant(db, tenant_id)
 
     actor = Actor("user", user.id, client.ip)
     audit.record(
