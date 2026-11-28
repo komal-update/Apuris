@@ -124,6 +124,23 @@
   border: 1px solid transparent;
 }
 
+.depth3 {
+  /* Issues carry more metadata: title and actions on top, badges and defaults below. */
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  row-gap: 0;
+}
+
+.depth3 .meta {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  padding-left: var(--space-1);
+}
+
+.depth3 .count {
+  min-width: 0;
+  text-align: left;
+}
+
 .treeRow:hover {
   background: var(--color-surface-2);
 }

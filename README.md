@@ -12,7 +12,7 @@ This repository is a monorepo:
 | `portal/`       | Web app for end customers, served per tenant at `<slug>.localhost` |
 | `packages/ui`   | Design tokens and shared React components                          |
 | `packages/api-client` | TypeScript client generated from the OpenAPI schema          |
-| `ml/`           | Placeholder for later ML work                                      |
+| `ml/`           | `relay_ml`: text cleaning, embeddings, clustering, issue-tree generator |
 | `e2e/`          | Playwright end-to-end tests                                        |
 | `infra/`        | Compose file, Dockerfiles, Postgres init, seed data                |
 | `docs/`         | Architecture, API notes, ADRs, `openapi.json`                      |
@@ -45,6 +45,21 @@ In a second terminal, load the demo data:
 ```sh
 make seed
 ```
+
+The seed imports Tunewave's ~18k fictional tickets, generates its issue tree with the
+real pipeline (the first run downloads the ~470 MB embedding model into the `hfcache`
+volume) and publishes it, plus Brightcart's starter tree. Demo logins (password
+`Passw0rd!`): `owner@tunewave.test` and `owner@brightcart.test` in the console, and
+`aarav@tunewave.test` in the Tunewave portal.
+
+> **Upgrading from Stage A:** Postgres now runs on the pgvector image with a new data
+> volume (`pgvector-data`), so run `make seed` again after `make up`. The old `pgdata`
+> volume is left untouched; delete it with `docker volume rm apuris_pgdata` when you
+> no longer need it.
+
+Evaluate the generated tree with
+`docker compose run --rm backend python /ml/eval_tree.py --tenant tunewave`
+(results for the seed are in [docs/eval/stage-b-tree.md](docs/eval/stage-b-tree.md)).
 
 ### Demo accounts
 
