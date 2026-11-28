@@ -1,6 +1,6 @@
 import { ToastProvider } from "@relay/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { PortalAuthProvider } from "./auth/PortalAuthProvider";
@@ -12,9 +12,13 @@ import { NotFound } from "./help/NotFound";
 import { SearchPage } from "./help/SearchPage";
 import { TenantLayout } from "./help/TenantLayout";
 import { RequireCustomer } from "./pages/RequireCustomer";
-import { SignInPage } from "./pages/SignInPage";
 import { TicketsPlaceholder } from "./pages/TicketsPlaceholder";
 import { makeQueryClient } from "./queryClient";
+
+// Sign-in pulls in the form libraries; most visitors never need them.
+const SignInPage = lazy(() =>
+  import("./pages/SignInPage").then((m) => ({ default: m.SignInPage })),
+);
 
 export function AppRoutes({ hostname }: { hostname?: string }) {
   return (
@@ -25,7 +29,14 @@ export function AppRoutes({ hostname }: { hostname?: string }) {
         <Route path="i/:issueSlug" element={<IssuePage />} />
         <Route path="a/:articleSlug" element={<ArticlePage />} />
         <Route path="search" element={<SearchPage />} />
-        <Route path="login" element={<SignInPage />} />
+        <Route
+          path="login"
+          element={
+            <Suspense fallback={<p role="status">Loading…</p>}>
+              <SignInPage />
+            </Suspense>
+          }
+        />
         <Route
           path="tickets/*"
           element={

@@ -45,14 +45,9 @@ export function TenantLayout({ hostname = window.location.hostname }: { hostname
       </main>
     );
   }
-  if (branding.isPending) {
-    return (
-      <main className={styles.standalone} role="status">
-        Loading…
-      </main>
-    );
-  }
-  const tenant = branding.data;
+  // Pages only need the slug to start loading, so they render while the branding
+  // request is still in flight (one round trip less on slow networks).
+  const tenant = branding.data ?? { name: "", slug, brand_color: null, logo_url: null };
   return (
     <TenantContext.Provider value={tenant}>
       <div className={styles.shell} style={brandStyle(tenant.brand_color)}>

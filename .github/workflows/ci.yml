@@ -155,6 +155,8 @@ jobs:
       - name: Start the stack
         run: |
           cp .env.example .env
+          # Deterministic stand-in for the embedding model: no 470 MB download in CI.
+          echo "EMBEDDING_MODEL=hashing" >> .env
           docker compose up -d --build
           for i in $(seq 1 150); do
             if curl -sf http://localhost:8000/readyz >/dev/null && curl -sf http://localhost:5173 >/dev/null; then
