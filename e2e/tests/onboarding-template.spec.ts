@@ -11,7 +11,7 @@ test("a startup onboards with an industry template", async ({ page }) => {
   await page.getByRole("radio", { name: /E-commerce/ }).check();
   await page.getByRole("button", { name: "Use this template" }).click();
 
-  await expect(page.getByRole("heading", { name: "Departments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Departments", exact: true })).toBeVisible();
   await expect(page.getByRole("form", { name: "Department Orders" })).toBeVisible();
   await page.getByRole("button", { name: "Continue to SLA targets" }).click();
 
