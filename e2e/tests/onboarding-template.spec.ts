@@ -5,7 +5,7 @@ import { signUpInBrowser, uniqueSlug } from "./helpers";
 test("a startup onboards with an industry template", async ({ page }) => {
   const slug = uniqueSlug("e2e-tpl");
   await signUpInBrowser(page, "E2E Shop", slug);
-  await page.getByRole("link", { name: "Onboarding" }).click();
+  await page.getByRole("link", { name: "Onboarding", exact: true }).click();
 
   await page.getByRole("button", { name: "Skip: I'm a startup" }).click();
   await page.getByRole("radio", { name: /E-commerce/ }).check();

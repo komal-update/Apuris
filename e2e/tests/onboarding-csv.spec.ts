@@ -15,7 +15,7 @@ const SAMPLE = path.join(
 test("sign up and finish the onboarding wizard with the sample CSV", async ({ page }) => {
   const slug = uniqueSlug("e2e-csv");
   await signUpInBrowser(page, "E2E Music", slug);
-  await page.getByRole("link", { name: "Onboarding" }).click();
+  await page.getByRole("link", { name: "Onboarding", exact: true }).click();
 
   // 1. Upload: straight to object storage with a presigned POST, then read by the worker.
   await page.locator('input[type="file"]').setInputFiles(SAMPLE);

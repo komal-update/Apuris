@@ -55,15 +55,15 @@ def test_s3_presigned_post_round_trip():
     store = S3ObjectStore()
     key = f"tests/{uuid.uuid4().hex}/t.csv"
     post = store.presign_post(key, "text/csv", 1024, 60)
-    resp = httpx.post(
-        post.url, data=post.fields, files={"file": ("t.csv", b"a,b\n1,2\n", "text/csv")}
-    )
+    # The URL names the browser-facing host; inside docker compose MinIO is only
+    # reachable at the internal endpoint. A POST policy's signature doesn't cover the host.
+    settings = get_settings()
+    url = post.url.replace(settings.s3_public_endpoint_url, settings.s3_endpoint_url, 1)
+    resp = httpx.post(url, data=post.fields, files={"file": ("t.csv", b"a,b\n1,2\n", "text/csv")})
     assert resp.status_code in (200, 204), resp.text
     assert store.size(key) == 8
     assert b"".join(store.open(key)) == b"a,b\n1,2\n"
-    too_big = httpx.post(
-        post.url, data=post.fields, files={"file": ("t.csv", b"x" * 2048, "text/csv")}
-    )
+    too_big = httpx.post(url, data=post.fields, files={"file": ("t.csv", b"x" * 2048, "text/csv")})
     assert too_big.status_code == 400  # the policy's content-length-range
     store.delete(key)
     assert store.size(key) is None
