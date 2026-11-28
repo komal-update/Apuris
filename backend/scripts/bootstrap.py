@@ -34,7 +34,9 @@ def main() -> None:
     _with_retries("bucket", ensure_bucket)
     backend_dir = Path(__file__).resolve().parents[1]
     subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=backend_dir, check=True
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=backend_dir,
+        check=True,
     )
     logger.info("bootstrap_complete")
 

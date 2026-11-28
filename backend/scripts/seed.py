@@ -74,9 +74,7 @@ class DemoTenant:
 TUNEWAVE = DemoTenant(
     "Tunewave", "tunewave", "music_streaming", "201-1000", "Maya Fernandes", "#7c3aed"
 )
-BRIGHTCART = DemoTenant(
-    "Brightcart", "brightcart", "ecommerce", "1-10", "Arjun Rao", "#ea580c"
-)
+BRIGHTCART = DemoTenant("Brightcart", "brightcart", "ecommerce", "1-10", "Arjun Rao", "#ea580c")
 
 
 async def ensure_tenant(demo: DemoTenant) -> tuple[uuid.UUID, bool]:
@@ -112,9 +110,7 @@ async def ensure_customer(
     email = email or f"customer@{slug}.test"
     async with get_sessionmaker()() as db:
         await bind_tenant(db, tenant_id)
-        found = (
-            await db.execute(select(Customer).where(Customer.email == email))
-        ).first()
+        found = (await db.execute(select(Customer).where(Customer.email == email))).first()
         if found:
             return
         db.add(
@@ -211,22 +207,16 @@ async def seed_tunewave(tenant_id: uuid.UUID) -> None:
                     "name": item["name"],
                     "description": item["description"],
                     "email_alias": f"{item['name'].split()[0].lower()}@tunewave.test",
-                    "aliases": tunewave.DEPARTMENTS[item["name"]]
-                    + item.get("aliases", []),
+                    "aliases": tunewave.DEPARTMENTS[item["name"]] + item.get("aliases", []),
                 },
                 actor,
             )
-        await _finish(
-            db, tenant_id, actor, ["upload", "map", "validate", "departments", "sla"]
-        )
+        await _finish(db, tenant_id, actor, ["upload", "map", "validate", "departments", "sla"])
         await db.commit()
         report = imported.validation_report or {}
         logger.info(
             "seed_tunewave_imported",
-            extra={
-                k: report.get(k)
-                for k in ("rows_total", "rows_imported", "rows_rejected")
-            },
+            extra={k: report.get(k) for k in ("rows_total", "rows_imported", "rows_rejected")},
         )
 
 
@@ -290,17 +280,13 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
             )
         ).scalars()
         votes = Counter(
-            next(
-                (key for pattern, key in patterns if pattern.match(subject or "")), None
-            )
+            next((key for pattern, key in patterns if pattern.match(subject or "")), None)
             for subject in subjects
         )
         key, count = votes.most_common(1)[0] if votes else (None, 0)
         total = sum(votes.values())
         if key is None or count < 0.5 * total or leaf.default_department_id is None:
-            await issue_tree.update_node(
-                db, tenant_id, leaf.id, {"is_active": False}, actor
-            )
+            await issue_tree.update_node(db, tenant_id, leaf.id, {"is_active": False}, actor)
             hidden += 1
             continue
         steps = [{"instruction_md": text} for text in tunewave.STEPS.get(key, [])]
@@ -314,28 +300,23 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
     # Hide groups and categories left without active children.
     for depth in (2, 1):
         nodes = await issue_tree.nodes_of(db, version_id)
-        active_parents = {
-            n.parent_id for n in nodes if n.is_active and n.depth == depth + 1
-        }
+        active_parents = {n.parent_id for n in nodes if n.is_active and n.depth == depth + 1}
         for parent in [n for n in nodes if n.depth == depth and n.is_active]:
             if parent.id not in active_parents:
-                await issue_tree.update_node(
-                    db, tenant_id, parent.id, {"is_active": False}, actor
-                )
+                await issue_tree.update_node(db, tenant_id, parent.id, {"is_active": False}, actor)
     # Categories: name them after the team most of their active issues go to (what an
     # admin would do in the editor; keyword titles like "Code & step" are only defaults).
     names = {d.id: d.name for d in (await db.execute(select(Department))).scalars()}
     nodes = await issue_tree.nodes_of(db, version_id)
     parent_of = {n.id: n.parent_id for n in nodes}
     used: set[str] = set()
-    for category in sorted(
-        (n for n in nodes if n.depth == 1), key=lambda n: -n.ticket_count
-    ):
+    for category in sorted((n for n in nodes if n.depth == 1), key=lambda n: -n.ticket_count):
         teams = Counter(
             n.default_department_id
             for n in nodes
             if n.depth == 3
             and n.is_active
+            and n.parent_id is not None
             and parent_of.get(n.parent_id) == category.id
         )
         team = teams.most_common(1)[0][0] if teams else None
@@ -344,9 +325,7 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
             groups = [n for n in nodes if n.parent_id == category.id and n.is_active]
             name = max(groups, key=lambda g: g.ticket_count).title if groups else None
         if name and name != category.title:
-            await issue_tree.update_node(
-                db, tenant_id, category.id, {"title": name}, actor
-            )
+            await issue_tree.update_node(db, tenant_id, category.id, {"title": name}, actor)
         if name:
             used.add(name)
     return {"hidden_leaves": hidden}
@@ -356,9 +335,7 @@ async def seed_tunewave_tree(tenant_id: uuid.UUID) -> None:
     async with get_sessionmaker()() as db:
         await bind_tenant(db, tenant_id)
         if await issue_tree.get_by_status(db, "published"):
-            logger.info(
-                "seed_tunewave_tree_skipped", extra={"reason": "already published"}
-            )
+            logger.info("seed_tunewave_tree_skipped", extra={"reason": "already published"})
             return
     version_id = await _generate_draft(tenant_id)
     async with get_sessionmaker()() as db:
@@ -368,9 +345,7 @@ async def seed_tunewave_tree(tenant_id: uuid.UUID) -> None:
         for title, body in tunewave.KB_ARTICLES:
             if title in existing:
                 continue
-            article = await kb.create(
-                db, tenant_id, {"title": title, "body_md": body}, actor
-            )
+            article = await kb.create(db, tenant_id, {"title": title, "body_md": body}, actor)
             await kb.set_status(db, tenant_id, article.id, "published", actor)
         version = await issue_tree.publish(db, tenant_id, version_id, actor)
         stats = version.stats
@@ -406,9 +381,7 @@ async def seed() -> None:
         tenant_id, created = await ensure_tenant(demo)
         await ensure_customer(tenant_id, demo.slug)
         if demo is TUNEWAVE:
-            await ensure_customer(
-                tenant_id, demo.slug, "aarav@tunewave.test", "Aarav Mehta"
-            )
+            await ensure_customer(tenant_id, demo.slug, "aarav@tunewave.test", "Aarav Mehta")
         logger.info("seed_tenant", extra={"slug": demo.slug, "new": created})
         if demo is TUNEWAVE:
             await seed_tunewave(tenant_id)
