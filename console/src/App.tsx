@@ -13,7 +13,8 @@ import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { OnboardingPage } from "./pages/OnboardingPage";
+import { OnboardingPage } from "./pages/onboarding/OnboardingPage";
+import { UploadDetailPage } from "./pages/onboarding/UploadDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";
 import { makeQueryClient } from "./queryClient";
@@ -65,7 +66,8 @@ export function AppRoutes() {
         }
       >
         <Route index element={<DashboardPage />} />
-        <Route path="onboarding/*" element={<OnboardingPage />} />
+        <Route path="onboarding" element={<OnboardingPage />} />
+        <Route path="onboarding/uploads/:uploadId" element={<UploadDetailPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

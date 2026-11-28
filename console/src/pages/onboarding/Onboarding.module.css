@@ -1,0 +1,233 @@
+.layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.stepBody {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.small {
+  font-size: var(--text-sm);
+}
+
+.progress {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width var(--duration-fast);
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.template {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.template:has(input:checked) {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.template:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.templateHead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: 600;
+}
+
+.mapping {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mapRow {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) 2fr minmax(12rem, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.mapRow code,
+.examples code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.examples code {
+  padding: 0 var(--space-1);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-sm);
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .mapRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.problems {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--color-warn-subtle);
+  color: var(--color-warn-strong);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+
+.stat {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.statValue {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.dept {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 56rem) {
+  .dept {
+    grid-template-columns: 1fr;
+  }
+}
+
+.deptMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.merge {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+@media (max-width: 40rem) {
+  .merge {
+    grid-template-columns: 1fr;
+  }
+}
+
+.slaTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.slaTable th,
+.slaTable td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.slaTable th {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.week {
+  display: grid;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 8rem 1fr 1fr;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+@media (max-width: 40rem) {
+  .day {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.done {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+}
