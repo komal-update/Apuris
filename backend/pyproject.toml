@@ -19,6 +19,11 @@ dependencies = [
   "argon2-cffi>=23.1",
   "pyjwt>=2.8",
   "python-multipart>=0.0.9",
+  "pgvector>=0.3.6",
+  "markdown-it-py>=3.0",
+  "relay-ml[anthropic]",
+  # Pinned to the CPU build below; the CUDA wheels are several GB.
+  "torch>=2.4",
   "openpyxl>=3.1",
   "charset-normalizer>=3.3",
 ]
@@ -40,6 +45,15 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+relay-ml = { path = "../ml", editable = true }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.black]
 line-length = 100

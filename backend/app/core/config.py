@@ -86,6 +86,14 @@ class Settings(BaseSettings):
     upload_max_bytes: int = 100 * 1024 * 1024
     import_batch_size: int = 5000
 
+    # --- Issue tree and embeddings (M4) -------------------------------------------
+    # A sentence-transformers model name, or "hashing" for the deterministic test stand-in.
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    embedding_batch_size: int = 64
+    # Tenants with fewer historical tickets get their industry's starter tree instead.
+    tree_min_history: int = 300
+    tree_seed: int = 42
+
     @property
     def sync_database_url(self) -> str:
         """The app-role URL with the psycopg driver, for RQ jobs (which are synchronous)."""

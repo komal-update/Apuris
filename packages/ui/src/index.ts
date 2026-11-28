@@ -5,6 +5,7 @@ export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { EmptyState, type EmptyStateProps } from "./components/EmptyState";
 export { FileDropzone, validateFile, type FileDropzoneProps } from "./components/FileDropzone";
 export { Input, type InputProps } from "./components/Input";
+export { Markdown, type MarkdownProps } from "./components/Markdown";
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
 export { Stepper, type Step, type StepperProps } from "./components/Stepper";
 export { Table, type Column, type TableProps } from "./components/Table";

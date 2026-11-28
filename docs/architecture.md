@@ -1,6 +1,6 @@
 # Architecture
 
-> Stage A (milestones M1–M3).
+> Stage A (milestones M1–M3) and Stage B (M4 issue tree; M5 and M6 in progress).
 
 ## Components
 
@@ -30,6 +30,8 @@ flowchart LR
 | **console / portal** | React 18 + Vite apps. Talk to the API same-origin through the Vite proxy, which keeps auth cookies first-party. |
 | **packages/ui** | Design tokens (CSS variables) and base components shared by both apps. |
 | **packages/api-client** | TypeScript types generated from `docs/openapi.json` plus a thin `openapi-fetch` wrapper. |
+| **ml** (`relay_ml`) | Python package used by the API and worker: text cleaning and `redact()`, sentence-transformers embeddings, clustering, naming, the optional LLM client and the issue-tree pipeline. No database code. |
+| **PostgreSQL + pgvector** | `vector(384)` columns for ticket, KB and node-centroid embeddings. The extension is created by the bootstrap superuser (`infra/postgres/init`). |
 
 ## Request lifecycle
 
@@ -337,3 +339,139 @@ Sign-up creates the wizard state, the default SLA targets (P1 1h/8h, P2 4h/24h,
 P3 8h/72h, P4 24h/120h) and business hours (Asia/Kolkata, Mon–Fri 09:00–18:00).
 Only `onboarding:write` (owner, admin) can change anything; agents and viewers can
 view.
+
+
+## Issue tree (M4)
+
+### Generation pipeline
+
+```mermaid
+flowchart TD
+  A[POST /issue-trees/generate] --> B{active job?}
+  B -- yes --> R[return that job]
+  B -- no --> C[job_run queued, enqueue]
+  C --> W[worker: generate_issue_tree]
+  W --> H{historical tickets ≥ 300?}
+  H -- no --> T[copy starter tree for template / industry<br/>draft, source = template]
+  H -- yes --> L[load tickets + stored embeddings]
+  L --> CL["clean: strip quotes, signatures, greetings<br/>redact() emails, phones, URLs, IDs<br/>drop near-empty"]
+  CL --> E["embed distinct texts (MiniLM-L12 multilingual, 384-d)<br/>reuse stored vectors; commit new ones in batches"]
+  E --> U[UMAP 10-d, cosine]
+  U --> HD["HDBSCAN leaves<br/>min_cluster_size = max(15, n/400)<br/>retry smaller if &lt; 10, merge closest if &gt; 40"]
+  HD --> N["attach noise to nearest leaf (cosine ≥ 0.6)"]
+  N --> AG["Ward linkage on leaf centroids:<br/>4-8 categories (silhouette), 2-4 groups each"]
+  AG --> NM["name nodes: c-TF-IDF keywords → customer-voice subject;<br/>LLM title + description if enabled"]
+  NM --> D["leaf defaults: majority department (+ purity), majority priority<br/>fix steps: LLM draft or placeholder, needs_review"]
+  D --> S["one transaction: archive old draft, write version,<br/>nodes, steps, issue_node_ticket, stats, coverage"]
+  T --> S2[draft version]
+  S --> S2
+  W -. stage + % .-> P[(job_run)]
+  P -. polled .-> UI[console progress bar]
+```
+
+### Versions
+
+`draft` → `published` → `archived`. At most one draft and one published version per
+tenant (partial unique indexes). Only drafts are editable (`409 version_locked`).
+"New draft from published" and "restore as draft" copy nodes, steps and ticket
+assignments into a new draft; a new draft or generation archives the old draft.
+Publishing validates (every active issue has a title, a default team and a reviewed
+step; no active category or group is empty), archives the previous published version
+and copies the version's assignments to `historical_ticket.issue_node_id`.
+
+### Data model
+
+```mermaid
+erDiagram
+  tenant ||--o{ issue_tree_version : has
+  issue_tree_version ||--o{ issue_node : contains
+  issue_node |o--o{ issue_node : "parent of"
+  issue_node ||--o{ resolution_step : "fixed by"
+  kb_article |o--o{ resolution_step : "linked from"
+  issue_node ||--o{ issue_node_ticket : groups
+  historical_ticket ||--o{ issue_node_ticket : "assigned in"
+  issue_tree_version ||--o{ issue_node_ticket : scopes
+  department |o--o{ issue_node : "default team"
+  issue_node |o--o{ historical_ticket : "published label"
+  tenant ||--o{ job_run : runs
+
+  issue_tree_version {
+    uuid id PK
+    uuid tenant_id FK
+    int version_no
+    text status "draft|published|archived"
+    text source "generated|template|manual"
+    numeric coverage_pct
+    jsonb stats
+    uuid created_by FK
+    uuid based_on_id FK
+    uuid job_id
+    timestamptz published_at
+  }
+  issue_node {
+    uuid id PK
+    uuid tenant_id FK
+    uuid version_id FK
+    uuid parent_id FK
+    smallint depth "1-3"
+    text title
+    text slug "unique per version"
+    text description
+    text icon
+    int sort_order
+    uuid default_department_id FK
+    text default_priority
+    bool is_active
+    text source "generated|edited|manual"
+    int ticket_count
+    text_array keywords
+    vector centroid "384"
+    float department_purity
+    uuid lineage_id
+  }
+  resolution_step {
+    uuid id PK
+    uuid tenant_id FK
+    uuid issue_node_id FK
+    smallint step_no "1-3"
+    text instruction_md
+    uuid kb_article_id FK
+    bool needs_review
+  }
+  kb_article {
+    uuid id PK
+    uuid tenant_id FK
+    text title
+    text slug "unique per tenant"
+    text body_md
+    text status "draft|published"
+    vector embedding "384"
+    uuid updated_by FK
+    timestamptz published_at
+  }
+  issue_node_ticket {
+    uuid version_id PK
+    uuid historical_ticket_id PK
+    uuid issue_node_id FK
+    uuid tenant_id FK
+  }
+  job_run {
+    uuid id PK
+    uuid tenant_id FK
+    text kind
+    text status "queued|running|succeeded|failed"
+    text stage
+    float progress
+    text error
+    jsonb result
+  }
+```
+
+`historical_ticket` gains `issue_node_id` (the published leaf) and `embedding vector(384)`.
+Every new table has the tenant RLS policy. Permissions: `issue_tree:read`, `kb:read`
+(every role), `issue_tree:write`, `kb:write` (owner, admin).
+
+### LLM (optional)
+
+Off unless `RELAY_LLM_PROVIDER` is `anthropic` or `openai`. See
+[ADR 0009](decisions/0009-issue-tree-clustering-and-optional-llm.md).

@@ -8,4 +8,11 @@ TABLES: list[str] = [
     "dataset_upload",
     "historical_ticket",
     "onboarding_state",
+    # M4
+    "issue_tree_version",
+    "issue_node",
+    "resolution_step",
+    "kb_article",
+    "issue_node_ticket",
+    "job_run",
 ]

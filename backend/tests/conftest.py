@@ -14,6 +14,9 @@ from urllib.parse import urlsplit, urlunsplit
 os.environ["ENV"] = "test"
 os.environ.setdefault("LOG_JSON", "true")
 os.environ["EMAIL_BACKEND"] = "memory"
+# Deterministic stand-in for the sentence-transformers model: no download in tests.
+os.environ["EMBEDDING_MODEL"] = "hashing"
+os.environ.setdefault("RELAY_LLM_PROVIDER", "none")
 # Jobs run in-process right after the request commits, so tests see their results.
 os.environ["JOBS_ASYNC"] = "false"
 os.environ["STORAGE_BACKEND"] = "memory"

@@ -15,11 +15,13 @@ help: ## List available targets
 .env:
 	cp .env.example .env
 
+# --renew-anon-volumes: the web apps keep node_modules in anonymous volumes; renewing them
+# picks up dependencies added since the last build instead of reusing stale ones.
 dev: .env ## Start the whole stack in the foreground with hot reload
-	$(COMPOSE) up --build
+	$(COMPOSE) up --build --renew-anon-volumes
 
 up: .env ## Start the stack in the background
-	$(COMPOSE) up --build -d
+	$(COMPOSE) up --build --renew-anon-volumes -d
 
 down: ## Stop the stack (data volumes are kept)
 	$(COMPOSE) down

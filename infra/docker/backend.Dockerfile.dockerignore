@@ -1,0 +1,12 @@
+# Build context is the repo root; the backend image needs only backend/ and ml/.
+*
+!backend
+!ml
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/.coverage
+**/htmlcov
+**/.env

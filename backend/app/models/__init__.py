@@ -14,6 +14,14 @@ from app.models.identity import (
     User,
     UserRole,
 )
+from app.models.issue_tree import (
+    IssueNode,
+    IssueNodeTicket,
+    IssueTreeVersion,
+    JobRun,
+    KbArticle,
+    ResolutionStep,
+)
 from app.models.onboarding import (
     BusinessHours,
     DatasetUpload,
@@ -36,8 +44,14 @@ __all__ = [
     "DepartmentAlias",
     "HistoricalTicket",
     "Invitation",
+    "IssueNode",
+    "IssueNodeTicket",
+    "IssueTreeVersion",
+    "JobRun",
+    "KbArticle",
     "OnboardingState",
     "Permission",
+    "ResolutionStep",
     "Role",
     "RolePermission",
     "SlaPolicy",

@@ -12,11 +12,14 @@ import { LoginPage } from "./pages/auth/LoginPage";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { KbEditorPage } from "./pages/kb/KbEditorPage";
+import { KbListPage } from "./pages/kb/KbListPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OnboardingPage } from "./pages/onboarding/OnboardingPage";
 import { UploadDetailPage } from "./pages/onboarding/UploadDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";
+import { IssueTreePage } from "./pages/tree/IssueTreePage";
 import { makeQueryClient } from "./queryClient";
 
 // Component gallery for checking tokens, focus states and both themes; dev builds only.
@@ -68,6 +71,9 @@ export function AppRoutes() {
         <Route index element={<DashboardPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="onboarding/uploads/:uploadId" element={<UploadDetailPage />} />
+        <Route path="issue-tree" element={<IssueTreePage />} />
+        <Route path="kb" element={<KbListPage />} />
+        <Route path="kb/:articleId" element={<KbEditorPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
