@@ -46,7 +46,7 @@ async def get_version(client, ws, version_id):
 
 
 async def test_generation_builds_a_three_level_draft_from_history(client, drafted):
-    ws, version = drafted
+    _ws, version = drafted
     assert version["status"] == "draft"
     assert version["source"] == "generated"
     assert version["coverage_pct"] >= 85

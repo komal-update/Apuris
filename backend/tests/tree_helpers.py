@@ -6,7 +6,7 @@ from pathlib import Path
 
 from httpx import AsyncClient
 
-from tests.helpers import PASSWORD, Workspace, create_customer, upload_file
+from tests.helpers import create_customer, PASSWORD,  upload_file, Workspace
 
 
 
