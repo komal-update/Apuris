@@ -12,6 +12,12 @@ const proxy = Object.fromEntries(
 
 export default defineConfig({
   plugins: [react()],
+  // Pre-bundle dependencies that are only imported from the source-linked workspace
+  // packages (@relay/ui), so a fresh dev server doesn't discover them on the first
+  // page load and answer "504 Outdated Optimize Dep" while it re-bundles.
+  optimizeDeps: {
+    include: ["@relay/ui > react-markdown", "react-dom/client", "react-router-dom", "@tanstack/react-query"],
+  },
   server: {
     host: true,
     // Tenant portals are served on <slug>.localhost (see docs/decisions/0004).
