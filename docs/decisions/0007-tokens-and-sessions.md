@@ -23,11 +23,16 @@ limits, and that customers and staff can never use each other's endpoints.
   endpoints check the session's `principal_type`.
 - **Passwords**: argon2id (`argon2-cffi` defaults), rehashed on login when parameters
   change. Unknown accounts are verified against a dummy hash to equalise timing.
-- **Rate limits**: fixed windows in Redis per IP and per workspace+email. They fail
+- **Rate limits**: fixed windows in Redis per IP and per workspace+email, on login,
+  password reset and code request/verify. Behind proxies (`TRUST_FORWARDED_FOR`), the
+  client IP is the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` from the right, never the
+  client-written leftmost one. They fail
   open (log a warning) if Redis is down.
 - **Single-use secrets**: invitation tokens are stored hashed in `invitation`. Password
-  reset tokens and customer one-time codes live in Redis with a TTL (codes: HMAC
-  digest, at most 5 attempts). Reset revokes every session of the user.
+  reset tokens and customer one-time codes live in Redis with a TTL. A code is stored
+  as an HMAC digest in a hash whose attempt counter is incremented atomically
+  (`HINCRBY`) before comparing, so concurrent guesses still get at most 5 tries; only
+  the request that deletes the code signs in. Reset revokes every session of the user.
 - **Email**: a pluggable `EmailBackend`; `console` logs messages in development,
   `smtp` sends them.
 

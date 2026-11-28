@@ -27,17 +27,22 @@ minutes.
    are counted and imported without a priority, and distinct department values are
    collected. Valid rows go into `historical_ticket` with bulk `INSERT`s of 5,000.
    Rejected rows, with their reason, go to `<file_key>.rejected.csv` in storage.
-4. **Idempotency.** The whole import is one transaction that starts by deleting that
+4. **Never stuck.** If a job can't be queued, the upload is marked `failed` and the API
+   returns `503 jobs_unavailable`. Every step of the job up to its commit is inside its
+   error handling. An upload still `validating` after the 15-minute job timeout (a dead
+   worker) may be imported again.
+5. **Idempotency.** The whole import is one transaction that starts by deleting that
    upload's rows. A re-run replaces them; a failed run leaves the previous import in
    place.
-5. **Dates.** Each date column picks the format that parses most of its first 500
+6. **Dates.** Each date column picks the format that parses most of its first 500
    values, so `03/04/2025` is read consistently within a file (day-first or
    month-first). Values without a time zone are stored as UTC.
-6. **Departments.** Raw values are normalised (trimmed, single-spaced, case-folded)
-   and mapped through `department_alias`. Prefill, merge, alias edits and every import
+7. **Departments.** Raw values are normalised in Python (trimmed, single-spaced,
+   case-folded) and the key is stored on each ticket (`department_key`), so alias
+   matching never re-normalises in SQL. Values map through `department_alias`. Prefill, merge, alias edits and every import
    re-run one `UPDATE … FROM department_alias` to back-fill
    `historical_ticket.department_id`.
-7. Jobs connect as the app role and bind the tenant from their arguments, so RLS
+8. Jobs connect as the app role and bind the tenant from their arguments, so RLS
    applies to them too. In tests, `JOBS_ASYNC=false` runs them in-process right after
    the request commits, and `STORAGE_BACKEND=memory` replaces MinIO.
 

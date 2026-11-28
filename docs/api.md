@@ -38,6 +38,7 @@ Every non-2xx response has the same shape:
 | 422 | `validation_error` |
 | 429 | `rate_limited` |
 | 500 | `internal_error`, with `details.request_id` |
+| 503 | `jobs_unavailable` when a background job couldn't be queued (the upload is marked `failed`; retry) |
 | 503 | `not_ready`, with `details.checks` |
 
 ## Endpoints
@@ -106,7 +107,7 @@ httpOnly refresh cookie.
 | GET | `/portal/tenants/{slug}` | public | Branding: name, slug, brand colour, logo. |
 | POST | `/portal/auth/login` | public | `{workspace, email, password}`. |
 | POST | `/portal/auth/otp/request` | public | Email a 6-digit code valid for 10 minutes (`202`). |
-| POST | `/portal/auth/otp/verify` | public | `{workspace, email, code}`. At most 5 attempts per code. `401 invalid_code`. |
+| POST | `/portal/auth/otp/verify` | public | `{workspace, email, code}`. At most 5 attempts per code, counted atomically, plus per-IP and per-email rate limits. `401 invalid_code`, `429 rate_limited`. |
 | POST | `/portal/auth/refresh` | cookie | Rotate `relay_portal_refresh`. |
 | POST | `/portal/auth/logout` | cookie | `204`. |
 | GET | `/portal/me` | customer | The signed-in customer and their tenant's branding. |
@@ -132,7 +133,7 @@ Every route is tenant-scoped. Reads need `onboarding:read` (every role); changes
 | GET | `/onboarding/uploads` | Newest first. |
 | GET | `/onboarding/uploads/{id}` | Status (`uploaded` → `needs_mapping` → `validating` → `ready`, or `failed`), `profile` (columns with 3 examples, 20 sample rows, suggested mapping), `column_mapping`, `validation_report`. |
 | POST | `/onboarding/uploads/{id}/mapping` | `{mapping: {"<column>": "title" \| "text" \| "department" \| "priority" \| "created_at" \| "resolved_at" \| "channel" \| "external_id" \| "ignore"}}`. `text` and `created_at` are required; each field is used once (`400 invalid_mapping`). |
-| POST | `/onboarding/uploads/{id}/import` | Queue the import (`202`). Re-running replaces the upload's rows. `400 import_running` / `mapping_required`. |
+| POST | `/onboarding/uploads/{id}/import` | Queue the import (`202`). Re-running replaces the upload's rows. `400 import_running` (unless the last run started more than the 15-minute job timeout ago, which counts as abandoned) / `mapping_required`. |
 | GET | `/onboarding/uploads/{id}/rejected.csv` | Rejected rows with `row_number` and `reason`; `?reason=empty_text\|unparseable_date\|duplicate`. |
 
 `validation_report` after an import:
