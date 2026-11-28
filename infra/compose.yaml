@@ -19,11 +19,17 @@ x-backend-env: &backend-env
   TRUST_FORWARDED_FOR: "true"
   CONSOLE_BASE_URL: ${CONSOLE_BASE_URL:-http://localhost:5173}
   PORTAL_BASE_DOMAIN: ${PORTAL_BASE_DOMAIN:-localhost:5174}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+  RELAY_LLM_PROVIDER: ${RELAY_LLM_PROVIDER:-none}
+  RELAY_LLM_MODEL: ${RELAY_LLM_MODEL:-}
+  RELAY_LLM_API_KEY: ${RELAY_LLM_API_KEY:-}
+  RELAY_LLM_BASE_URL: ${RELAY_LLM_BASE_URL:-}
 
 x-backend: &backend
   build:
-    context: ./backend
-    dockerfile: ../infra/docker/backend.Dockerfile
+    # The repo root, so the image can include the ml/ package next to backend/.
+    context: .
+    dockerfile: infra/docker/backend.Dockerfile
   image: relay-backend:dev
   env_file:
     - path: .env
@@ -31,8 +37,11 @@ x-backend: &backend
   environment: *backend-env
   volumes:
     - ./backend:/app
+    - ./ml:/ml
     - ./docs:/docs
     - ./infra/seed:/seed
+    # Sentence-transformers model cache (~470 MB, downloaded on first use).
+    - hfcache:/home/relay/.cache/huggingface
 
 x-web: &web
   build:
@@ -53,7 +62,8 @@ x-web: &web
 
 services:
   postgres:
-    image: postgres:16.16-alpine
+    # PostgreSQL 16 with pgvector (embeddings for the issue tree and search).
+    image: pgvector/pgvector:0.8.1-pg16-bookworm
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -62,7 +72,9 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # A new volume name: the earlier Alpine-based data directory isn't safe to reuse
+      # with this Debian image (different C library, different text collation).
+      - pgvector-data:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d relay"]
@@ -143,5 +155,6 @@ services:
       - backend
 
 volumes:
-  pgdata:
+  pgvector-data:
   miniodata:
+  hfcache:
