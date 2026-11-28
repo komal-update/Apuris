@@ -106,3 +106,40 @@ def test_settings_reject_short_or_dev_secrets():
     assert Settings(database_url="postgresql+asyncpg://x/y").sync_database_url == (
         "postgresql+psycopg://x/y"
     )
+
+
+@pytest.mark.parametrize(
+    ("header", "hops", "expected"),
+    [
+        ("198.51.100.1, 203.0.113.7", 1, "203.0.113.7"),  # leftmost is client-written
+        ("203.0.113.7", 1, "203.0.113.7"),
+        ("a, 203.0.113.7, 10.0.0.2", 2, "203.0.113.7"),
+        ("", 1, "10.9.9.9"),
+        ("203.0.113.7", 2, "10.9.9.9"),  # fewer entries than trusted proxies: ignore
+    ],
+)
+def test_client_ip_uses_the_trusted_end_of_forwarded_for(monkeypatch, header, hops, expected):
+    from starlette.requests import Request
+
+    from app.api.deps import client_info
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "trust_forwarded_for", True)
+    monkeypatch.setattr(get_settings(), "trusted_proxy_hops", hops)
+    headers = [(b"x-forwarded-for", header.encode())] if header else []
+    request = Request({"type": "http", "headers": headers, "client": ("10.9.9.9", 1234)})
+    assert client_info(request).ip == expected
+
+
+def test_forwarded_for_is_ignored_unless_trusted(monkeypatch):
+    from starlette.requests import Request
+
+    from app.api.deps import client_info
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "trust_forwarded_for", False)
+
+    request = Request(
+        {"type": "http", "headers": [(b"x-forwarded-for", b"1.2.3.4")], "client": ("10.9.9.9", 1)}
+    )
+    assert client_info(request).ip == "10.9.9.9"

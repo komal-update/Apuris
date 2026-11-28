@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     # Use the first X-Forwarded-For hop as the client IP. Enable only behind a proxy
     # you control (docker compose sets it for the Vite dev proxy).
     trust_forwarded_for: bool = False
+    # How many proxies we run in front of the API. The client IP is this many entries
+    # from the right of X-Forwarded-For (1: the Vite dev proxy or one load balancer).
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=10)
     invitation_ttl_hours: int = 72
     password_reset_ttl_minutes: int = 60
     otp_ttl_minutes: int = 10

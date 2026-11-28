@@ -637,11 +637,12 @@ async def request_customer_otp(
     if customer is None:
         return
     code = f"{secrets.randbelow(1_000_000):06d}"
-    await get_redis().set(
-        _otp_key(tenant.id, email),
-        json.dumps({"digest": _otp_digest(tenant.id, email, code), "attempts": 0}),
-        ex=settings.otp_ttl_minutes * 60,
-    )
+    key = _otp_key(tenant.id, email)
+    async with get_redis().pipeline(transaction=True) as pipe:
+        pipe.delete(key)  # a new code replaces the old one and its attempt count
+        pipe.hset(key, mapping={"digest": _otp_digest(tenant.id, email, code), "attempts": 0})
+        pipe.expire(key, settings.otp_ttl_minutes * 60)
+        await pipe.execute()
     await send_email(
         Email(
             to=customer.email,
@@ -658,25 +659,33 @@ async def request_customer_otp(
 async def verify_customer_otp(
     db: AsyncSession, workspace: str, email: str, code: str, client: ClientInfo
 ) -> tuple[Customer, tenants.PublicTenant, IssuedTokens]:
+    """Check an emailed code. Each code can be checked at most `otp_max_attempts` times,
+    even by concurrent requests: the attempt is counted atomically before comparing."""
     settings = get_settings()
     invalid = UnauthorizedError("That code is incorrect or has expired.", code="invalid_code")
+    await _login_rate_limits("otp-verify", workspace, email, client.ip)
     tenant = await _resolve_active_tenant(db, workspace)
     if tenant is None:
         raise invalid
     redis = get_redis()
     key = _otp_key(tenant.id, email)
-    raw = await redis.get(key)
-    if raw is None:
+    async with redis.pipeline(transaction=True) as pipe:
+        pipe.hincrby(key, "attempts", 1)
+        pipe.hget(key, "digest")
+        attempts, digest = await pipe.execute()
+    if digest is None:  # no live code; drop the counter HINCRBY just created
+        await redis.delete(key)
         raise invalid
-    state = json.loads(raw)
-    if not hmac.compare_digest(state["digest"], _otp_digest(tenant.id, email, code)):
-        state["attempts"] += 1
-        if state["attempts"] >= settings.otp_max_attempts:
-            await redis.delete(key)
-        else:
-            await redis.set(key, json.dumps(state), keepttl=True)
+    if int(attempts) > settings.otp_max_attempts:
+        await redis.delete(key)
         raise invalid
-    await redis.delete(key)
+    if not hmac.compare_digest(digest, _otp_digest(tenant.id, email, code)):
+        if int(attempts) >= settings.otp_max_attempts:
+            await redis.delete(key)  # that was the last allowed attempt
+        raise invalid
+    # Single use: only the request that removes the code signs in.
+    if not await redis.delete(key):
+        raise invalid
     customer = (
         await db.execute(select(Customer).where(Customer.email == email))
     ).scalar_one_or_none()

@@ -40,11 +40,15 @@ _bearer = HTTPBearer(auto_error=False, description="Access token from /auth/logi
 
 def client_info(request: Request) -> ClientInfo:
     ip = request.client.host if request.client else None
-    if get_settings().trust_forwarded_for:
-        # Only behind a proxy we run (the Vite dev server, a load balancer); otherwise
-        # clients could pick their own IP and dodge per-IP rate limits.
-        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        ip = forwarded or ip
+    settings = get_settings()
+    if settings.trust_forwarded_for:
+        # Each proxy appends the address it received the request from, so only the
+        # last `trusted_proxy_hops` entries were written by proxies we run. Anything to
+        # their left came from the client and could be forged to dodge per-IP limits.
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",")]
+        hops = [h for h in hops if h]
+        if len(hops) >= settings.trusted_proxy_hops:
+            ip = hops[-settings.trusted_proxy_hops]
     return ClientInfo(ip=ip or None, user_agent=request.headers.get("user-agent"))
 
 

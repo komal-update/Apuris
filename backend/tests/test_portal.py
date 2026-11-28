@@ -145,3 +145,105 @@ async def test_otp_validation(client):
         OTP_VERIFY, json={"workspace": "x", "email": "a@b.test", "code": "12ab56"}
     )
     assert resp.status_code == 422
+
+
+async def test_concurrent_otp_guesses_are_limited(client, portal, outbox, monkeypatch):
+    """Parallel guesses can't share a stale attempt count."""
+    import asyncio
+
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_email", 1000)
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_ip", 1000)
+    await client.post(OTP_REQUEST, json={"workspace": portal.slug, "email": "casey@customer.test"})
+    code = code_from(outbox)
+    wrong = [f"{n:06d}" for n in range(30) if f"{n:06d}" != code][:25]
+    results = await asyncio.gather(
+        *(
+            client.post(
+                OTP_VERIFY,
+                json={"workspace": portal.slug, "email": "casey@customer.test", "code": guess},
+            )
+            for guess in wrong
+        )
+    )
+    assert {r.status_code for r in results} == {401}
+    resp = await client.post(
+        OTP_VERIFY, json={"workspace": portal.slug, "email": "casey@customer.test", "code": code}
+    )
+    assert resp.status_code == 401  # the code was burned after 5 attempts
+
+
+async def test_a_code_signs_in_only_once_even_concurrently(client, portal, outbox):
+    import asyncio
+
+    await client.post(OTP_REQUEST, json={"workspace": portal.slug, "email": "casey@customer.test"})
+    body = {"workspace": portal.slug, "email": "casey@customer.test", "code": code_from(outbox)}
+    results = await asyncio.gather(*(client.post(OTP_VERIFY, json=body) for _ in range(4)))
+    assert sorted(r.status_code for r in results) == [200, 401, 401, 401]
+
+
+async def test_otp_verify_is_rate_limited(client, portal, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_email", 3)
+    body = {"workspace": portal.slug, "email": "casey@customer.test", "code": "123456"}
+    for _ in range(3):
+        assert (await client.post(OTP_VERIFY, json=body)).status_code == 401
+    resp = await client.post(OTP_VERIFY, json=body)
+    assert resp.status_code == 429
+
+
+@pytest.fixture
+async def real_redis(monkeypatch):
+    """Use the real Redis (docker compose, CI): fakeredis never interleaves requests, so
+    races only show up against a real server."""
+    from redis.asyncio import Redis
+
+    from app.core.config import get_settings
+
+    real = Redis.from_url(get_settings().redis_url, decode_responses=True)
+    for module in ("app.services.auth", "app.core.ratelimit"):
+        monkeypatch.setattr(f"{module}.get_redis", lambda: real)
+    yield real
+    await real.aclose()
+
+
+@pytest.mark.services
+async def test_concurrent_otp_guesses_are_limited_on_real_redis(
+    client, portal, outbox, real_redis, monkeypatch
+):
+    import asyncio
+
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_email", 1000)
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_ip", 1000)
+    await client.post(OTP_REQUEST, json={"workspace": portal.slug, "email": "casey@customer.test"})
+    code = code_from(outbox)
+    wrong = [f"{n:06d}" for n in range(40) if f"{n:06d}" != code][:30]
+
+    import app.services.auth as auth_service
+
+    compared = []
+    real_digest = auth_service._otp_digest
+
+    def counting_digest(*args):
+        compared.append(args[-1])
+        return real_digest(*args)
+
+    monkeypatch.setattr(auth_service, "_otp_digest", counting_digest)
+    await asyncio.gather(
+        *(
+            client.post(
+                OTP_VERIFY,
+                json={"workspace": portal.slug, "email": "casey@customer.test", "code": guess},
+            )
+            for guess in wrong
+        )
+    )
+    assert len(compared) <= get_settings().otp_max_attempts, f"{len(compared)} guesses checked"
+    resp = await client.post(
+        OTP_VERIFY, json={"workspace": portal.slug, "email": "casey@customer.test", "code": code}
+    )
+    assert resp.status_code == 401  # burned

@@ -292,3 +292,20 @@ async def test_reset_password_validation(client):
         "/api/v1/auth/password/reset", json={"token": "x" * 20, "password": "weak"}
     )
     assert resp.status_code == 422
+
+
+async def test_spoofed_forwarded_for_does_not_dodge_ip_limit(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "trust_forwarded_for", True)
+    monkeypatch.setattr(get_settings(), "login_rate_limit_per_ip", 2)
+    ws = await signup(client)
+    for i in range(2):
+        resp = await client.post(
+            LOGIN,
+            json=login_body(ws, email=f"x{i}@x.test"),
+            headers={"X-Forwarded-For": f"198.51.100.{i}, 203.0.113.7"},
+        )
+        assert resp.status_code == 401
+    resp = await client.post(
+        LOGIN, json=login_body(ws), headers={"X-Forwarded-For": "198.51.100.99, 203.0.113.7"}
+    )
+    assert resp.status_code == 429
