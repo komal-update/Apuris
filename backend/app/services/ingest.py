@@ -1,6 +1,7 @@
 """Reading and validating uploaded ticket files (CSV or XLSX). Pure functions: no
 database or storage access, so they are easy to test and reuse."""
 
+import codecs
 import csv
 import hashlib
 import io
@@ -237,17 +238,40 @@ def validate_mapping(headers: list[str], mapping: dict[str, str]) -> list[str]:
 # --- Reading files ------------------------------------------------------------------------
 
 
-def detect_encoding(sample: bytes) -> str:
-    if sample.startswith(b"\xef\xbb\xbf"):
-        return "utf-8-sig"
-    try:
-        # Ignore a multi-byte character cut off at the end of the sample.
-        sample[: len(sample) - 4 if len(sample) > 4 else len(sample)].decode("utf-8")
-        return "utf-8"
-    except UnicodeDecodeError:
-        pass
+_CHUNK = 256 * 1024
+
+
+def detect_encoding(path: Path) -> str:
+    """The file's text encoding, checked against the whole file, not just its start.
+
+    UTF-8 is confirmed by decoding every byte (incrementally, so a character split
+    between chunks is fine). Otherwise charset detection runs on the start of the file
+    plus the chunk where UTF-8 first failed, so a legacy-encoded file whose first part
+    is plain ASCII isn't mislabelled and silently mangled.
+    """
+    with path.open("rb") as fh:
+        head = fh.read(_CHUNK)
+        if head.startswith(b"\xef\xbb\xbf"):
+            return "utf-8-sig"
+        decoder = codecs.getincrementaldecoder("utf-8")()
+        chunk = head
+        while chunk:
+            try:
+                decoder.decode(chunk)
+            except UnicodeDecodeError:
+                break
+            chunk = fh.read(_CHUNK)
+        else:
+            try:
+                decoder.decode(b"", final=True)
+                return "utf-8"
+            except UnicodeDecodeError:
+                pass
+    sample = head if chunk is head else head + chunk
     best = from_bytes(sample).best()
-    return best.encoding if best else "latin-1"
+    if best is None or best.encoding.replace("_", "-").lower() in ("utf-8", "utf8", "ascii"):
+        return "cp1252"
+    return best.encoding
 
 
 def sniff_delimiter(text: str) -> str:
@@ -256,6 +280,10 @@ def sniff_delimiter(text: str) -> str:
     except csv.Error:
         counts = {d: text.count(d) for d in ",;\t|"}
         return max(counts, key=lambda d: counts[d]) if any(counts.values()) else ","
+
+
+def is_blank(row: list[Any]) -> bool:
+    return not any(cell is not None and str(cell).strip() for cell in row)
 
 
 def _unique_headers(raw: list[Any]) -> list[str]:
@@ -286,10 +314,10 @@ def open_table(path: Path, file_type: FileType) -> OpenedFile:
 
 def _open_csv(path: Path) -> OpenedFile:
     with path.open("rb") as raw:
-        sample = raw.read(256 * 1024)
+        sample = raw.read(_CHUNK)
     if not sample.strip():
         raise IngestError("The file is empty.")
-    encoding = detect_encoding(sample)
+    encoding = detect_encoding(path)
     text_sample = sample.decode(encoding, errors="replace")
     delimiter = sniff_delimiter(text_sample[: 64 * 1024])
 
@@ -297,9 +325,9 @@ def _open_csv(path: Path) -> OpenedFile:
         with path.open(encoding=encoding, errors="replace", newline="") as fh:
             reader = csv.reader(fh, delimiter=delimiter)
             next(reader, None)
-            for row in reader:
-                if any(cell.strip() for cell in row):
-                    yield row
+            # Blank rows are kept (and skipped by the consumers) so row numbers match
+            # the file.
+            yield from reader
 
     with path.open(encoding=encoding, errors="replace", newline="") as text_fh:
         header_row = next(csv.reader(text_fh, delimiter=delimiter), [])
@@ -326,8 +354,7 @@ def _open_xlsx(path: Path) -> OpenedFile:
     def rows() -> Iterator[list[Any]]:
         try:
             for row in iterator:
-                if any(cell is not None and str(cell).strip() for cell in row):
-                    yield list(row)
+                yield list(row)
         finally:
             workbook.close()
 
@@ -351,6 +378,8 @@ def profile(path: Path, file_type: FileType) -> dict[str, Any]:
     examples: dict[str, list[str]] = {h: [] for h in opened.headers}
     count = 0
     for row in opened.rows:
+        if is_blank(row):
+            continue
         count += 1
         if count > MAX_ROWS:
             raise IngestError(f"The file has more than {MAX_ROWS:,} rows.")
@@ -436,7 +465,9 @@ class DateParser:
 
 @dataclass
 class Rejected:
-    row_number: int  # 1-based data row, as a spreadsheet user would count it (+1 for header)
+    # 1-based data row in the file, blank rows counted: the spreadsheet row is this + 1
+    # (for the header).
+    row_number: int
     reason: str
     cells: list[str]
 
@@ -502,7 +533,10 @@ class RowValidator:
 
     def run(self, rows: Iterable[list[Any]]) -> Iterator[dict[str, Any] | Rejected]:
         idx = self.idx
+        # Number every row, blank ones included, so rejected-row numbers match the file.
         for number, row in enumerate(rows, start=1):
+            if is_blank(row):
+                continue
             self.report.rows_total += 1
 
             def reject(reason: str, row: list[Any] = row, number: int = number) -> Rejected:

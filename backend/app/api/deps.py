@@ -22,7 +22,7 @@ from app.core.db import get_sessionmaker
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.security import AccessClaims, decode_access_token
 from app.core.tenancy import bind_tenant
-from app.models import AuthSession, Customer, User
+from app.models import AuthSession, Customer, Tenant, User
 from app.services.audit import Actor
 from app.services.auth import ClientInfo, StaffIdentity, load_identity
 from app.services.tenants import PublicTenant, get_current
@@ -72,6 +72,10 @@ async def _claims(
         or session.principal_id != claims.principal_id
     ):
         raise UnauthorizedError("Your session has ended. Sign in again.", code="session_expired")
+    tenant = await db.get(Tenant, claims.tenant_id)
+    if tenant is None or tenant.status != "active":
+        # Suspending a tenant ends its existing sessions too, not just new logins.
+        raise ForbiddenError("This workspace is suspended.", code="tenant_suspended")
     return claims
 
 

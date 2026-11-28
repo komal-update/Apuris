@@ -869,3 +869,17 @@ async def test_template_with_only_inactive_matches_can_still_finish(client):
     assert resp.json()["departments_created"] == 0
     assert resp.json()["state"]["summary"]["departments"] == len(ids)
     assert (await complete(client, ws, "departments")).status_code == 200
+
+
+async def test_template_assigns_already_imported_tickets(client):
+    ws = await signup(client)
+    data = b"Body,Created,Team\nCharged twice,2024-01-01,Billing\nCrash,2024-01-02,Mobile\n"
+    await import_csv(client, ws, data)
+    resp = await client.post("/api/v1/starter-templates/music_streaming/apply", headers=ws.headers)
+    assert resp.status_code == 200
+    depts = {
+        d["name"]: d["ticket_count"]
+        for d in (await client.get("/api/v1/departments", headers=ws.headers)).json()["items"]
+    }
+    assert depts["Billing"] == 1
+    assert depts["Mobile & Devices"] == 1  # through the template's "mobile" alias

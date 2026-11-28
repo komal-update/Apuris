@@ -247,3 +247,47 @@ async def test_concurrent_otp_guesses_are_limited_on_real_redis(
         OTP_VERIFY, json={"workspace": portal.slug, "email": "casey@customer.test", "code": code}
     )
     assert resp.status_code == 401  # burned
+
+
+async def test_verify_without_a_live_code_leaves_nothing_behind(client, portal, fake_redis):
+    from app.services import auth as auth_service
+
+    resp = await client.post(
+        OTP_VERIFY,
+        json={"workspace": portal.slug, "email": "casey@customer.test", "code": "123456"},
+    )
+    assert resp.status_code == 401
+    key = auth_service._otp_key(portal.tenant_id, "casey@customer.test")
+    assert await fake_redis.exists(key) == 0  # no stray counter without a TTL
+
+
+async def test_failed_check_keeps_a_code_requested_meanwhile(client, portal, outbox, fake_redis):
+    """The clean-up after finding no live code removes only the counter, never a code
+    that a concurrent request has just stored."""
+    from app.services import auth as auth_service
+
+    key = auth_service._otp_key(portal.tenant_id, "casey@customer.test")
+    original_hdel = fake_redis.hdel
+
+    async def hdel_after_new_code(name, *fields):
+        # A new code arrives between the failed check and its clean-up.
+        await client.post(
+            OTP_REQUEST, json={"workspace": portal.slug, "email": "casey@customer.test"}
+        )
+        return await original_hdel(name, *fields)
+
+    fake_redis.hdel = hdel_after_new_code
+    try:
+        resp = await client.post(
+            OTP_VERIFY,
+            json={"workspace": portal.slug, "email": "casey@customer.test", "code": "000001"},
+        )
+    finally:
+        fake_redis.hdel = original_hdel
+    assert resp.status_code == 401
+    assert await fake_redis.hget(key, "digest") is not None
+    resp = await client.post(
+        OTP_VERIFY,
+        json={"workspace": portal.slug, "email": "casey@customer.test", "code": code_from(outbox)},
+    )
+    assert resp.status_code == 200, resp.text

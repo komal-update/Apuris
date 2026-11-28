@@ -22,7 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.email import Email, send_email
+from app.core.email import Email
 from app.core.errors import AppError, ConflictError, ForbiddenError, UnauthorizedError
 from app.core.ratelimit import hit, reset
 from app.core.redis import get_redis
@@ -130,6 +130,10 @@ async def refresh(
         or session.expires_at <= now
     ):
         raise UnauthorizedError("Your session has ended. Sign in again.", code="session_expired")
+
+    tenant = await db.get(Tenant, session.tenant_id)
+    if tenant is None or tenant.status != "active":
+        raise ForbiddenError("This workspace is suspended.", code="tenant_suspended")
 
     presented = hash_token(token.secret)
     if not constant_time_equal(presented, session.refresh_token_hash):
@@ -372,7 +376,10 @@ async def login(
         raise InvalidCredentials()
 
     user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
-    if user is None or not verify_password(user.password_hash, password):
+    # Always run argon2 (on a dummy hash for unknown emails) so the response time
+    # doesn't reveal which emails have accounts.
+    password_ok = verify_password(user.password_hash if user else None, password)
+    if user is None or not password_ok:
         audit.record(
             db,
             tenant_id=tenant.id,
@@ -415,17 +422,19 @@ def _reset_key(token: str) -> str:
 
 async def request_password_reset(
     db: AsyncSession, workspace: str, email: str, client: ClientInfo
-) -> None:
-    """Email a single-use reset link. Silent when the account doesn't exist."""
+) -> Email | None:
+    """Prepare a single-use reset link. Returns the email to send, or None when the
+    account doesn't exist. The caller sends it after responding, so both cases answer in
+    the same time and the response doesn't reveal whether the account exists."""
     settings = get_settings()
     await hit(f"pwreset:ip:{client.ip}", 20, 3600)
     await hit(f"pwreset:email:{workspace}:{email}", 5, 3600)
     tenant = await _resolve_active_tenant(db, workspace)
     if tenant is None:
-        return
+        return None
     user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
     if user is None or not user.is_active:
-        return
+        return None
     token = new_secret()
     await get_redis().set(
         _reset_key(token),
@@ -441,18 +450,16 @@ async def request_password_reset(
         entity_id=user.id,
     )
     await db.commit()
-    await send_email(
-        Email(
-            to=user.email,
-            subject=f"Reset your {tenant.name} password on Relay",
-            body=(
-                f"Hi {user.full_name},\n\nSomeone asked to reset your password for the "
-                f"{tenant.name} workspace. Use this link within "
-                f"{settings.password_reset_ttl_minutes} minutes:\n\n"
-                f"{settings.console_base_url}/reset-password?token={token}\n\n"
-                "If this wasn't you, ignore this email."
-            ),
-        )
+    return Email(
+        to=user.email,
+        subject=f"Reset your {tenant.name} password on Relay",
+        body=(
+            f"Hi {user.full_name},\n\nSomeone asked to reset your password for the "
+            f"{tenant.name} workspace. Use this link within "
+            f"{settings.password_reset_ttl_minutes} minutes:\n\n"
+            f"{settings.console_base_url}/reset-password?token={token}\n\n"
+            "If this wasn't you, ignore this email."
+        ),
     )
 
 
@@ -570,7 +577,8 @@ async def customer_login(
     customer = (
         await db.execute(select(Customer).where(Customer.email == email))
     ).scalar_one_or_none()
-    if customer is None or not verify_password(customer.password_hash, password):
+    password_ok = verify_password(customer.password_hash if customer else None, password)
+    if customer is None or not password_ok:
         audit.record(
             db,
             tenant_id=tenant.id,
@@ -623,19 +631,20 @@ def _otp_digest(tenant_id: uuid.UUID, email: str, code: str) -> str:
 
 async def request_customer_otp(
     db: AsyncSession, workspace: str, email: str, client: ClientInfo
-) -> None:
-    """Email a 6-digit sign-in code. Silent when the customer doesn't exist."""
+) -> Email | None:
+    """Prepare a 6-digit sign-in code. Returns the email to send, or None when the
+    customer doesn't exist (the caller sends it after responding, as for resets)."""
     settings = get_settings()
     await hit(f"otp:ip:{client.ip}", 30, 3600)
     await hit(f"otp:email:{workspace}:{email}", 5, 3600)
     tenant = await _resolve_active_tenant(db, workspace)
     if tenant is None:
-        return
+        return None
     customer = (
         await db.execute(select(Customer).where(Customer.email == email))
     ).scalar_one_or_none()
     if customer is None:
-        return
+        return None
     code = f"{secrets.randbelow(1_000_000):06d}"
     key = _otp_key(tenant.id, email)
     async with get_redis().pipeline(transaction=True) as pipe:
@@ -643,16 +652,14 @@ async def request_customer_otp(
         pipe.hset(key, mapping={"digest": _otp_digest(tenant.id, email, code), "attempts": 0})
         pipe.expire(key, settings.otp_ttl_minutes * 60)
         await pipe.execute()
-    await send_email(
-        Email(
-            to=customer.email,
-            subject=f"Your {tenant.name} sign-in code: {code}",
-            body=(
-                f"Your sign-in code for the {tenant.name} help centre is {code}.\n\n"
-                f"It expires in {settings.otp_ttl_minutes} minutes. If you didn't ask for "
-                "it, ignore this email."
-            ),
-        )
+    return Email(
+        to=customer.email,
+        subject=f"Your {tenant.name} sign-in code: {code}",
+        body=(
+            f"Your sign-in code for the {tenant.name} help centre is {code}.\n\n"
+            f"It expires in {settings.otp_ttl_minutes} minutes. If you didn't ask for "
+            "it, ignore this email."
+        ),
     )
 
 
@@ -673,8 +680,10 @@ async def verify_customer_otp(
         pipe.hincrby(key, "attempts", 1)
         pipe.hget(key, "digest")
         attempts, digest = await pipe.execute()
-    if digest is None:  # no live code; drop the counter HINCRBY just created
-        await redis.delete(key)
+    if digest is None:
+        # No live code. Remove only the counter HINCRBY created (an empty hash vanishes
+        # by itself): deleting the whole key could wipe a code requested a moment ago.
+        await redis.hdel(key, "attempts")
         raise invalid
     if int(attempts) > settings.otp_max_attempts:
         await redis.delete(key)

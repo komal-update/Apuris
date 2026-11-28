@@ -108,7 +108,9 @@ services:
     <<: *backend
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      # Loopback only: the API trusts X-Forwarded-For from the Vite proxies, so it
+      # mustn't be reachable directly from other machines.
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -48,8 +48,10 @@ class Settings(BaseSettings):
     # Browsers treat http://localhost and *.localhost as secure contexts, so Secure
     # cookies work in development too.
     cookie_secure: bool = True
-    # Use the first X-Forwarded-For hop as the client IP. Enable only behind a proxy
-    # you control (docker compose sets it for the Vite dev proxy).
+    # Read the client IP from X-Forwarded-For (`trusted_proxy_hops` entries from the
+    # right). Enable only when every request reaches the API through proxies you run:
+    # a caller who can reach the API directly can write that header themselves.
+    # docker compose enables it for the Vite dev proxy.
     trust_forwarded_for: bool = False
     # How many proxies we run in front of the API. The client IP is this many entries
     # from the right of X-Forwarded-For (1: the Vite dev proxy or one load balancer).

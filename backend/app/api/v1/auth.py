@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response, status
+from fastapi import APIRouter, BackgroundTasks, Cookie, Response, status
 
 from app.api.deps import DB, Client, CurrentStaff
 from app.core.config import get_settings
+from app.core.email import send_email
 from app.schemas.auth import (
     AcceptedResponse,
     AcceptInvitationRequest,
@@ -127,8 +128,13 @@ async def me(staff: CurrentStaff) -> MeResponse:
     status_code=status.HTTP_202_ACCEPTED,
     summary="Email a password-reset link (always 202, whether or not the account exists)",
 )
-async def forgot_password(body: ForgotPasswordRequest, db: DB, client: Client) -> AcceptedResponse:
-    await auth.request_password_reset(db, body.workspace, body.email, client)
+async def forgot_password(
+    body: ForgotPasswordRequest, db: DB, client: Client, background: BackgroundTasks
+) -> AcceptedResponse:
+    email = await auth.request_password_reset(db, body.workspace, body.email, client)
+    if email is not None:
+        # Sent after the response, so known and unknown accounts answer equally fast.
+        background.add_task(send_email, email)
     return AcceptedResponse()
 
 

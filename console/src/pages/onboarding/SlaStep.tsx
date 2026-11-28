@@ -33,7 +33,9 @@ const TIMEZONES = [
   "Australia/Sydney",
 ];
 
-type DayState = { open: boolean; start: string; end: string };
+// The form edits the first opening period of each day; any further periods (set through
+// the API) are kept as they are rather than silently dropped on save.
+type DayState = { open: boolean; start: string; end: string; extra: Schemas["TimeRange"][] };
 
 export function SlaStep({ canEdit }: { canEdit: boolean }) {
   const policies = useQuery({
@@ -77,14 +79,25 @@ function SlaForm({
   const [businessOnly, setBusinessOnly] = useState(
     policies.every((p) => p.business_hours_only ?? true),
   );
+  // Until the user touches the checkbox, each priority keeps its own setting.
+  const [businessOnlyTouched, setBusinessOnlyTouched] = useState(false);
+  const originalBusinessOnly = Object.fromEntries(
+    policies.map((p) => [p.priority, p.business_hours_only ?? true]),
+  ) as Partial<Record<Priority, boolean>>;
+  const mixedBusinessOnly = new Set(Object.values(originalBusinessOnly)).size > 1;
   const [timezone, setTimezone] = useState(hours.timezone);
   const [week, setWeek] = useState<Record<string, DayState>>(() =>
     Object.fromEntries(
       DAYS.map(({ id }) => {
-        const range = hours.weekly_schedule[id]?.[0];
+        const [range, ...extra] = hours.weekly_schedule[id] ?? [];
         return [
           id,
-          { open: Boolean(range), start: range?.start ?? "09:00", end: range?.end ?? "18:00" },
+          {
+            open: Boolean(range),
+            start: range?.start ?? "09:00",
+            end: range?.end ?? "18:00",
+            extra,
+          },
         ];
       }),
     ),
@@ -101,7 +114,9 @@ function SlaForm({
               priority,
               first_response_mins: Math.round(Number(rows[priority].firstHours) * 60),
               resolution_mins: Math.round(Number(rows[priority].resolutionHours) * 60),
-              business_hours_only: businessOnly,
+              business_hours_only: businessOnlyTouched
+                ? businessOnly
+                : (originalBusinessOnly[priority] ?? businessOnly),
             })),
           },
         }),
@@ -114,7 +129,7 @@ function SlaForm({
             weekly_schedule: Object.fromEntries(
               Object.entries(week).map(([day, d]) => [
                 day,
-                d.open ? [{ start: d.start, end: d.end }] : [],
+                d.open ? [{ start: d.start, end: d.end }, ...d.extra] : [],
               ]),
             ),
           },
@@ -195,10 +210,17 @@ function SlaForm({
         </table>
         <Checkbox
           label="Count only business hours"
-          hint="Timers pause outside the opening hours below."
+          hint={
+            mixedBusinessOnly && !businessOnlyTouched
+              ? "Your priorities currently differ; they keep their own settings unless you change this."
+              : "Timers pause outside the opening hours below."
+          }
           checked={businessOnly}
           disabled={!canEdit}
-          onChange={(e) => setBusinessOnly(e.target.checked)}
+          onChange={(e) => {
+            setBusinessOnly(e.target.checked);
+            setBusinessOnlyTouched(true);
+          }}
         />
       </Card>
 
@@ -240,6 +262,11 @@ function SlaForm({
                     disabled={!day.open || !canEdit}
                     onChange={(e) => update({ end: e.target.value })}
                   />
+                  {day.open && day.extra.length > 0 && (
+                    <span className={styles.small + " " + styles.muted}>
+                      + {day.extra.map((r) => `${r.start}–${r.end}`).join(", ")} (kept)
+                    </span>
+                  )}
                 </div>
               );
             })}

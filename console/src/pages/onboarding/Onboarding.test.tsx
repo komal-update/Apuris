@@ -250,4 +250,72 @@ describe("onboarding wizard", () => {
     expect(screen.getByRole("cell", { name: "Billing" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue to departments" })).toBeEnabled();
   });
+
+  it("saving SLA targets keeps settings the form doesn't show", async () => {
+    const policy = (priority: string, first: number, resolution: number, bho: boolean) => ({
+      id: priority,
+      priority,
+      first_response_mins: first,
+      resolution_mins: resolution,
+      business_hours_only: bho,
+    });
+    const calls = mockApi({
+      ...signedIn,
+      "GET /api/v1/onboarding/state": () => ({
+        body: {
+          ...baseState,
+          current_step: "sla",
+          completed_steps: ["upload", "map", "validate", "departments"],
+        },
+      }),
+      "GET /api/v1/sla-policies": () => ({
+        body: {
+          items: [
+            policy("P1", 60, 480, false),
+            policy("P2", 240, 1440, true),
+            policy("P3", 480, 4320, true),
+            policy("P4", 1440, 7200, true),
+          ],
+        },
+      }),
+      "GET /api/v1/business-hours": () => ({
+        body: {
+          id: "bh1",
+          timezone: "Asia/Kolkata",
+          holidays: [],
+          weekly_schedule: {
+            mon: [
+              { start: "09:00", end: "13:00" },
+              { start: "14:00", end: "18:00" },
+            ],
+          },
+        },
+      }),
+      "PUT /api/v1/sla-policies": () => ({ body: { items: [] } }),
+      "PUT /api/v1/business-hours": () => ({ body: {} }),
+      "PATCH /api/v1/onboarding/state": () => ({ body: { ...baseState, current_step: "done" } }),
+    });
+    renderApp("/onboarding");
+    expect(await screen.findByText(/14:00–18:00 \(kept\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save and finish setup" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === "/api/v1/business-hours" && c.method === "PUT")).toBe(
+        true,
+      ),
+    );
+    const sla = calls.find((c) => c.path === "/api/v1/sla-policies" && c.method === "PUT")!
+      .body as { items: { priority: string; business_hours_only: boolean }[] };
+    expect(sla.items.map((i) => [i.priority, i.business_hours_only])).toEqual([
+      ["P1", false],
+      ["P2", true],
+      ["P3", true],
+      ["P4", true],
+    ]);
+    const hours = calls.find((c) => c.path === "/api/v1/business-hours" && c.method === "PUT")!
+      .body as { weekly_schedule: Record<string, unknown[]> };
+    expect(hours.weekly_schedule.mon).toEqual([
+      { start: "09:00", end: "13:00" },
+      { start: "14:00", end: "18:00" },
+    ]);
+  });
 });

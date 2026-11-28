@@ -216,3 +216,37 @@ def test_tunewave_generator_is_deterministic(tmp_path):
 
 def test_csv_bytes_helper():
     assert ingest.csv_bytes([["a", "b,c"]]) == b'a,"b,c"\r\n'
+
+
+def test_legacy_encoding_after_a_long_ascii_start_is_detected(tmp_path):
+    ascii_rows = "".join(f"Ticket {i},Plain ascii text,2024-01-01\n" for i in range(12_000))
+    text = "Subject,Body,Created\n" + ascii_rows + "Café,José refund,2024-01-02\n"
+    data = text.encode("cp1252")
+    assert len(data) > 256 * 1024
+    path = write(tmp_path, "t.csv", data)
+    assert ingest.detect_encoding(path) != "utf-8"
+    last = list(ingest.open_table(path, "csv").rows)[-1]
+    assert last[:2] == ["Café", "José refund"]
+
+
+def test_small_file_with_a_bad_byte_at_the_end_is_not_utf8(tmp_path):
+    path = write(tmp_path, "t.csv", "Subject,Body\nHi,José".encode("cp1252"))
+    assert ingest.detect_encoding(path) != "utf-8"
+    assert list(ingest.open_table(path, "csv").rows)[-1] == ["Hi", "José"]
+
+
+def test_utf8_with_a_character_split_across_chunks(tmp_path):
+    body = "x" * (256 * 1024 - 6) + "é"  # é straddles the first chunk boundary
+    path = write(tmp_path, "t.csv", f"Body\n{body}\n".encode())
+    assert ingest.detect_encoding(path) == "utf-8"
+
+
+def test_rejected_row_numbers_count_blank_rows(tmp_path):
+    data = b"Body,Created\nfirst,2024-01-01\n,\n\nsecond,2024-01-02\n,2024-01-03\n"
+    opened = ingest.open_table(write(tmp_path, "t.csv", data), "csv")
+    validator = ingest.RowValidator(opened.headers, {"Body": "text", "Created": "created_at"}, {})
+    out = list(validator.run(opened.rows))
+    rejected = [o for o in out if isinstance(o, ingest.Rejected)]
+    assert [r.row_number for r in rejected] == [5]  # blank rows 2 and 3 still counted
+    assert validator.report.rows_total == 3
+    assert ingest.profile(write(tmp_path, "u.csv", data), "csv")["row_count"] == 3

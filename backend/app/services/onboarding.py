@@ -26,6 +26,7 @@ from app.models import (
     SlaPolicy,
 )
 from app.services import audit, ingest
+from app.services import departments as department_service
 from app.services.audit import Actor
 from app.services.ingest import normalise_department
 
@@ -489,6 +490,9 @@ async def apply_template(
                     )
                 )
                 aliased.add(norm)
+    await db.flush()
+    # Tickets already imported may match the template's names and aliases.
+    await department_service.backfill(db, tenant_id)
     state = await get_state(db, tenant_id)
     state.used_starter_template = True
     state.starter_template_key = key

@@ -6,10 +6,11 @@ Customer tokens are rejected by every staff endpoint and staff tokens by these
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response, status
+from fastapi import APIRouter, BackgroundTasks, Cookie, Response, status
 
 from app.api.deps import DB, Client, CurrentCustomer
 from app.api.v1.auth import clear_refresh_cookie, set_refresh_cookie
+from app.core.email import send_email
 from app.core.errors import NotFoundError
 from app.models import Customer
 from app.schemas.auth import (
@@ -81,8 +82,12 @@ async def customer_login(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Email a one-time 6-digit sign-in code (always 202)",
 )
-async def request_customer_otp(body: OtpRequest, db: DB, client: Client) -> AcceptedResponse:
-    await auth.request_customer_otp(db, body.workspace, body.email, client)
+async def request_customer_otp(
+    body: OtpRequest, db: DB, client: Client, background: BackgroundTasks
+) -> AcceptedResponse:
+    email = await auth.request_customer_otp(db, body.workspace, body.email, client)
+    if email is not None:
+        background.add_task(send_email, email)  # after responding: no timing tell
     return AcceptedResponse()
 
 

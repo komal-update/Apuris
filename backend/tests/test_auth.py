@@ -309,3 +309,79 @@ async def test_spoofed_forwarded_for_does_not_dodge_ip_limit(client, monkeypatch
         LOGIN, json=login_body(ws), headers={"X-Forwarded-For": "198.51.100.99, 203.0.113.7"}
     )
     assert resp.status_code == 429
+
+
+async def test_unknown_email_still_runs_the_password_hash(client, monkeypatch):
+    """Timing must not reveal which emails have accounts."""
+    from app.services import auth as auth_service
+
+    calls = []
+    real = auth_service.verify_password
+
+    def spy(password_hash, password):
+        calls.append(password_hash)
+        return real(password_hash, password)
+
+    monkeypatch.setattr(auth_service, "verify_password", spy)
+    ws = await signup(client)
+    resp = await client.post(LOGIN, json=login_body(ws, email="nobody@x.test"))
+    assert resp.status_code == 401
+    assert calls == [None]  # the dummy hash was verified, not skipped
+
+
+async def test_reset_service_returns_the_email_instead_of_sending_it(client, outbox):
+    from app.core.db import get_sessionmaker
+    from app.services import auth as auth_service
+
+    ws = await signup(client)
+    async with get_sessionmaker()() as db:
+        email = await auth_service.request_password_reset(
+            db, ws.slug, ws.owner_email, auth_service.ClientInfo(None, None)
+        )
+    assert email is not None
+    assert email.to == ws.owner_email
+    assert outbox == []  # the route sends it after responding
+    async with get_sessionmaker()() as db:
+        missing = await auth_service.request_password_reset(
+            db, ws.slug, "nobody@x.test", auth_service.ClientInfo(None, None)
+        )
+    assert missing is None
+
+
+async def _suspend(tenant_id):
+    from sqlalchemy import text
+
+    from app.core.db import get_sessionmaker
+    from app.core.tenancy import bind_tenant
+
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        await db.execute(text("UPDATE tenant SET status = 'suspended'"))
+        await db.commit()
+
+
+async def test_suspending_a_tenant_ends_existing_sessions(client):
+    from tests.helpers import create_customer
+
+    ws = await signup(client)
+    await create_customer(ws.tenant_id, "c@x.test")
+    customer = await client.post(
+        "/api/v1/portal/auth/login",
+        json={"workspace": ws.slug, "email": "c@x.test", "password": PASSWORD},
+    )
+    portal_cookie = customer.cookies.get("relay_portal_refresh")
+    customer_headers = {"Authorization": f"Bearer {customer.json()['access_token']}"}
+    client.cookies.clear()
+
+    await _suspend(ws.tenant_id)
+
+    resp = await client.get("/api/v1/auth/me", headers=ws.headers)
+    assert resp.status_code == 403
+    assert resp.json()["error"]["code"] == "tenant_suspended"
+    assert (await client.get("/api/v1/portal/me", headers=customer_headers)).status_code == 403
+    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    resp = await client.post("/api/v1/auth/refresh")
+    assert resp.json()["error"]["code"] == "tenant_suspended"
+    client.cookies.clear()
+    client.cookies.set("relay_portal_refresh", portal_cookie)
+    assert (await client.post("/api/v1/portal/auth/refresh")).status_code == 403
