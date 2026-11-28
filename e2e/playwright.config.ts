@@ -6,6 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
  * E2E_BASE_URL.
  */
 export default defineConfig({
+  globalSetup: "./global-setup.ts",
   testDir: "./tests",
   timeout: 90_000,
   expect: { timeout: 15_000 },
