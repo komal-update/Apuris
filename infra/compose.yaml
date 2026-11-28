@@ -13,6 +13,12 @@ x-backend-env: &backend-env
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-relay}
   S3_SECRET_KEY: ${S3_SECRET_KEY:-relay-dev-secret}
   S3_BUCKET: ${S3_BUCKET:-relay-uploads}
+  JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-0123456789abcdef}
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+  # The Vite dev servers proxy /api and add X-Forwarded-For with the browser's IP.
+  TRUST_FORWARDED_FOR: "true"
+  CONSOLE_BASE_URL: ${CONSOLE_BASE_URL:-http://localhost:5173}
+  PORTAL_BASE_DOMAIN: ${PORTAL_BASE_DOMAIN:-localhost:5174}
 
 x-backend: &backend
   build:
@@ -43,6 +49,7 @@ x-web: &web
     - /repo/portal/node_modules
     - /repo/packages/ui/node_modules
     - /repo/packages/api-client/node_modules
+    - /repo/e2e/node_modules
 
 services:
   postgres:
@@ -101,7 +108,9 @@ services:
     <<: *backend
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      # Loopback only: the API trusts X-Forwarded-For from the Vite proxies, so it
+      # mustn't be reachable directly from other machines.
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully

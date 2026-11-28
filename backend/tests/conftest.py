@@ -13,6 +13,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 os.environ["ENV"] = "test"
 os.environ.setdefault("LOG_JSON", "true")
+os.environ["EMAIL_BACKEND"] = "memory"
+# Jobs run in-process right after the request commits, so tests see their results.
+os.environ["JOBS_ASYNC"] = "false"
+os.environ["STORAGE_BACKEND"] = "memory"
 
 _BASE_APP_URL = os.environ.get(
     "DATABASE_URL", "postgresql+asyncpg://relay_app:relay_app@localhost:5432/relay"
@@ -39,7 +43,9 @@ from sqlalchemy import create_engine, text  # noqa: E402
 
 from alembic import command  # noqa: E402
 from app.core import db as core_db  # noqa: E402
+from app.core import redis as core_redis  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
+from app.core.email import MemoryEmailBackend, get_email_backend  # noqa: E402
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -69,10 +75,12 @@ def database() -> Iterator[str]:
         admin.dispose()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="session", autouse=True)
 async def _engine_lifecycle(database: str) -> AsyncIterator[None]:
     yield
+    # Every app-role connection must close before the owner can drop the database.
     await core_db.get_engine().dispose()
+    core_db.get_sync_engine().dispose()
 
 
 @pytest.fixture(scope="session")
@@ -82,9 +90,35 @@ def app(_engine_lifecycle: None) -> FastAPI:
     return create_app()
 
 
+@pytest.fixture(autouse=True)
+async def fake_redis(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[object]:
+    """Replace Redis with an in-memory fake, fresh for every test.
+
+    Tests marked `services` keep the real one.
+    """
+    import fakeredis
+
+    server = fakeredis.FakeServer()
+    fake = fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+    monkeypatch.setattr(core_redis, "get_redis", lambda: fake)
+    for module in ("app.services.auth", "app.core.ratelimit"):
+        monkeypatch.setattr(f"{module}.get_redis", lambda: fake)
+    yield fake
+    await fake.aclose()
+
+
+@pytest.fixture
+def outbox() -> list:  # type: ignore[type-arg]
+    backend = get_email_backend()
+    assert isinstance(backend, MemoryEmailBackend)
+    backend.outbox.clear()
+    return backend.outbox
+
+
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
+    # https so the client stores and returns the Secure refresh cookie.
     async with AsyncClient(
-        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="https://test"
     ) as ac:
         yield ac

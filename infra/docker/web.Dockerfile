@@ -9,6 +9,7 @@ COPY console/package.json console/
 COPY portal/package.json portal/
 COPY packages/ui/package.json packages/ui/
 COPY packages/api-client/package.json packages/api-client/
+COPY e2e/package.json e2e/
 RUN pnpm install --frozen-lockfile
 
 COPY . .

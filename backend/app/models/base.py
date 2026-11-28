@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import DateTime, ForeignKey, MetaData, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -18,6 +18,9 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Fetch server-generated values (created_at, updated_at on UPDATE) with RETURNING,
+    # so they never need a lazy load, which async sessions can't do.
+    __mapper_args__ = {"eager_defaults": True}
 
 
 class UUIDPrimaryKey:
@@ -35,4 +38,21 @@ class Timestamps:
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class TenantScoped:
+    """Marks a tenant-owned table.
+
+    Every query on these tables is filtered to the caller's tenant by the session hook
+    in app.core.tenancy, and PostgreSQL row-level security enforces the same rule.
+    """
+
+    __tenant_scoped__ = True
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenant.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )

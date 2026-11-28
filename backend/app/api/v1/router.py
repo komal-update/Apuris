@@ -1,7 +1,13 @@
-"""Aggregates every /api/v1 router. Feature routers are added here as they land."""
+"""Aggregates every /api/v1 router."""
 
 from fastapi import APIRouter
 
+from app.api.v1 import auth, onboarding, portal, team, tenant
 from app.schemas.common import ERROR_RESPONSES
 
 api_router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
+api_router.include_router(auth.router)
+api_router.include_router(team.router)
+api_router.include_router(tenant.router)
+api_router.include_router(onboarding.router)
+api_router.include_router(portal.router)

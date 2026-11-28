@@ -81,3 +81,5 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   if (result.response.ok) return result.data as T;
   throw new ApiError(result.response.status, result.error);
 }
+
+export { createAuthSession, type AuthSession, type AuthSessionOptions } from "./session";

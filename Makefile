@@ -7,7 +7,7 @@ WEB = $(COMPOSE) run --rm --no-deps console
 
 .DEFAULT_GOAL := help
 .PHONY: help dev up down logs ps migrate seed test test-backend test-web lint lint-backend \
-        lint-web format openapi gen-client clean
+        lint-web format openapi gen-client e2e clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,10 @@ test-backend: .env ## Backend tests with coverage (needs Postgres, Redis and Min
 
 test-web: .env ## Frontend unit tests
 	$(WEB) pnpm -r test
+
+e2e: ## Playwright end-to-end tests (start the stack first with make up)
+	pnpm --filter @relay/e2e exec playwright install chromium
+	pnpm --filter @relay/e2e test:e2e
 
 lint: lint-backend lint-web ## Lint and type-check everything
 
