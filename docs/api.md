@@ -111,6 +111,69 @@ httpOnly refresh cookie.
 | POST | `/portal/auth/logout` | cookie | `204`. |
 | GET | `/portal/me` | customer | The signed-in customer and their tenant's branding. |
 
+### Onboarding
+
+Every route is tenant-scoped. Reads need `onboarding:read` (every role); changes need
+`onboarding:write` (owner, admin). IDs from another tenant return `404`.
+
+#### Wizard state
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/onboarding/state` | `current_step`, `completed_steps`, template info, `active_upload_id` and `summary` counts. |
+| PATCH | `/onboarding/state` | `{complete_step}` validates and advances (`400 step_incomplete`, with `details`); `{current_step}` moves to a reached step (`400 step_locked`). |
+
+#### Uploads
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/onboarding/uploads/presign` | `{filename, size_bytes}` gives `{url, fields, file_key, expires_in}`. POST the file to `url` as multipart with `fields` first. `.csv`/`.xlsx` only (`400 unsupported_file`), up to 100 MB (`400 file_too_large`). |
+| POST | `/onboarding/uploads` | `{file_key, original_name}` registers the file and queues profiling (`201`). `400 invalid_file_key` / `upload_missing`. |
+| GET | `/onboarding/uploads` | Newest first. |
+| GET | `/onboarding/uploads/{id}` | Status (`uploaded` → `needs_mapping` → `validating` → `ready`, or `failed`), `profile` (columns with 3 examples, 20 sample rows, suggested mapping), `column_mapping`, `validation_report`. |
+| POST | `/onboarding/uploads/{id}/mapping` | `{mapping: {"<column>": "title" \| "text" \| "department" \| "priority" \| "created_at" \| "resolved_at" \| "channel" \| "external_id" \| "ignore"}}`. `text` and `created_at` are required; each field is used once (`400 invalid_mapping`). |
+| POST | `/onboarding/uploads/{id}/import` | Queue the import (`202`). Re-running replaces the upload's rows. `400 import_running` / `mapping_required`. |
+| GET | `/onboarding/uploads/{id}/rejected.csv` | Rejected rows with `row_number` and `reason`; `?reason=empty_text\|unparseable_date\|duplicate`. |
+
+`validation_report` after an import:
+
+```json
+{
+  "rows_total": 18000, "rows_imported": 17584, "rows_rejected": 416,
+  "empty_text": 134, "unparseable_dates": 84, "duplicates": 198,
+  "unknown_priority": {"count": 165, "values": {"ASAP": 165}},
+  "departments": [{"value": "billing", "count": 2121}, {"value": "playback eng", "count": 1202}],
+  "took_seconds": 1.33
+}
+```
+
+#### Departments
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/departments` | With `aliases` (raw values mapped here) and `ticket_count`. |
+| POST | `/departments` | `{name, description, email_alias?, aliases?}` (`201`). The description is required. `409 name_taken`. |
+| PATCH | `/departments/{id}` | Any of `name`, `description`, `email_alias`, `is_active`, `aliases` (replaces the list; moving an alias from another department is allowed). |
+| DELETE | `/departments/{id}` | `204`; its tickets and users become unassigned. |
+| POST | `/departments/merge` | `{source_id, target_id}`: the source's aliases, tickets and users move to the target and the source is deleted. |
+| POST | `/departments/prefill` | `{upload_id}`: one department per unmapped raw value from a finished import (empty descriptions). `400 upload_not_ready`. |
+
+#### SLA targets and business hours
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/sla-policies` | P1–P4. |
+| PUT | `/sla-policies` | `{items: [{priority, first_response_mins, resolution_mins, business_hours_only}]}`, exactly one per priority; resolution must be longer than first response. |
+| GET | `/business-hours` | Tenant-wide schedule. |
+| PUT | `/business-hours` | `{timezone, weekly_schedule: {"mon": [{"start": "09:00", "end": "18:00"}], …}, holidays: [{date, name}]}`. IANA time zone; periods must not overlap. |
+
+#### Starter templates
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/starter-templates` | `music_streaming`, `ecommerce`, `fintech`, `saas`, each with departments and descriptions. |
+| POST | `/starter-templates/{key}/apply` | Creates the template's departments (skips existing names), marks the upload/map/validate steps complete and returns the new state. |
+
 ## TypeScript client
 
 ```ts

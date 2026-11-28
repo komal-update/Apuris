@@ -12,3 +12,4 @@ New ADRs take the next number. Superseded ADRs stay, marked with their replaceme
 | [0005](0005-minio-image.md) | MinIO container image | Accepted (pending review) |
 | [0006](0006-tenant-isolation-with-rls.md) | Tenant isolation with application scoping and RLS | Accepted |
 | [0007](0007-tokens-and-sessions.md) | Access tokens, refresh cookies and sessions | Accepted |
+| [0008](0008-upload-and-import-pipeline.md) | Ticket upload and import pipeline | Accepted |

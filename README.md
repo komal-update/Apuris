@@ -13,6 +13,7 @@ This repository is a monorepo:
 | `packages/ui`   | Design tokens and shared React components                          |
 | `packages/api-client` | TypeScript client generated from the OpenAPI schema          |
 | `ml/`           | Placeholder for later ML work                                      |
+| `e2e/`          | Playwright end-to-end tests                                        |
 | `infra/`        | Compose file, Dockerfiles, Postgres init, seed data                |
 | `docs/`         | Architecture, API notes, ADRs, `openapi.json`                      |
 
@@ -56,6 +57,12 @@ All demo data is fictional. Every password is `Passw0rd!`.
 | Portal, http://tunewave.localhost:5174 | | `customer@tunewave.test` |
 | Portal, http://brightcart.localhost:5174 | | `customer@brightcart.test` |
 
+`make seed` also generates about 18,000 fictional Tunewave tickets
+(`infra/seed/tunewave_tickets.csv`), uploads them to MinIO and imports them through the
+same jobs the onboarding wizard uses. Brightcart is onboarded with the e-commerce
+starter template. Sign up a new workspace in the console to go through the wizard
+yourself; `e2e/fixtures/sample_tickets.csv` is a small file to try it with.
+
 In development, emails (invitations, password resets, portal sign-in codes) are not
 sent; they are written to the backend log. Find them with
 `docker compose logs backend | grep email_sent`.
@@ -69,6 +76,7 @@ make logs          # follow all logs
 make migrate       # apply database migrations
 make seed          # load the demo tenants
 make test          # backend (pytest, with coverage) and frontend (Vitest) tests
+make e2e           # Playwright end-to-end tests against the running stack
 make lint          # ruff, black, mypy, eslint, prettier, tsc
 make openapi       # re-export docs/openapi.json and regenerate the TS client
 make clean         # stop and delete the database and object-storage volumes
