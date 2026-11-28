@@ -146,6 +146,25 @@ def import_upload(upload_id: str, tenant_id: str) -> None:
                 if sum(validator.report.rejected.values()):
                     with rejected_path.open("rb") as fh:
                         get_object_store().upload(rejected_key(upload), fh, "text/csv")
+
+            # Everything up to the commit stays inside the try, so any failure marks the
+            # upload failed instead of leaving it "validating" with nothing running.
+            backfill_sync(db, tid)
+            report = validator.report.as_dict()
+            report["took_seconds"] = round(time.monotonic() - started, 2)
+            upload.validation_report = report
+            upload.row_count = report["rows_total"]
+            upload.status = "ready"
+            record_sync(
+                db,
+                tenant_id=tid,
+                actor=Actor.system(),
+                action="onboarding.import_completed",
+                entity="dataset_upload",
+                entity_id=upload.id,
+                diff={k: report[k] for k in ("rows_total", "rows_imported", "rows_rejected")},
+            )
+            db.commit()
         except ingest.IngestError as exc:
             _fail(db, upload, str(exc))
             return
@@ -153,21 +172,4 @@ def import_upload(upload_id: str, tenant_id: str) -> None:
             logger.exception("import_failed", extra={"upload_id": upload_id})
             _fail(db, upload, "The import stopped unexpectedly. Try again, or contact support.")
             return
-
-        backfill_sync(db, tid)
-        report = validator.report.as_dict()
-        report["took_seconds"] = round(time.monotonic() - started, 2)
-        upload.validation_report = report
-        upload.row_count = report["rows_total"]
-        upload.status = "ready"
-        record_sync(
-            db,
-            tenant_id=tid,
-            actor=Actor.system(),
-            action="onboarding.import_completed",
-            entity="dataset_upload",
-            entity_id=upload.id,
-            diff={k: report[k] for k in ("rows_total", "rows_imported", "rows_rejected")},
-        )
-        db.commit()
         logger.info("upload_imported", extra={"upload_id": upload_id, **report["unknown_priority"]})

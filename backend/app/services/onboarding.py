@@ -1,8 +1,10 @@
 """Company onboarding: wizard state, uploads, SLA targets, business hours, templates."""
 
 import json
+import logging
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -12,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
+from app.core.jobs import JOB_TIMEOUT_SECONDS
 from app.core.storage import PresignedPost, get_object_store
 from app.models import (
     BusinessHours,
@@ -25,6 +28,8 @@ from app.models import (
 from app.services import audit, ingest
 from app.services.audit import Actor
 from app.services.ingest import normalise_department
+
+logger = logging.getLogger("relay.onboarding")
 
 STEPS = ("upload", "map", "validate", "departments", "sla")
 DONE = "done"
@@ -325,12 +330,23 @@ async def save_mapping(
     return upload
 
 
+async def mark_failed(db: AsyncSession, upload_id: uuid.UUID, message: str) -> None:
+    upload = await get_upload(db, upload_id)
+    upload.status = "failed"
+    upload.validation_report = {**(upload.validation_report or {}), "error": message}
+    await db.flush()
+
+
 async def start_import(
     db: AsyncSession, tenant_id: uuid.UUID, upload_id: uuid.UUID, actor: Actor
 ) -> DatasetUpload:
     upload = await get_upload(db, upload_id)
     if upload.status == "validating":
-        raise AppError("This file is already being imported.", code="import_running")
+        started = upload.updated_at
+        if datetime.now(UTC) - started < timedelta(seconds=JOB_TIMEOUT_SECONDS + 60):
+            raise AppError("This file is already being imported.", code="import_running")
+        # Longer than any job may run: the worker died or the job was lost. Start over.
+        logger.warning("import_restarted_after_timeout", extra={"upload_id": str(upload.id)})
     if upload.profile is None or not upload.column_mapping:
         raise AppError("Save a column mapping first.", code="mapping_required")
     upload.status = "validating"

@@ -534,8 +534,8 @@ class RowValidator:
             if priority is None and _text(raw_priority) is not None:
                 self.report.unknown_priority[str(_text(raw_priority))[:60]] += 1
             raw_department = _text(_cell(row, idx.get("department")), 200)
-            if raw_department:
-                key = normalise_department(raw_department)
+            key = normalise_department(raw_department) if raw_department else None
+            if raw_department and key:
                 self.report.departments[key] += 1
                 self.report.department_labels.setdefault(key, " ".join(raw_department.split()))
 
@@ -545,6 +545,7 @@ class RowValidator:
                 "subject": subject,
                 "body": body,
                 "raw_department": raw_department,
+                "department_key": key,
                 "priority": priority,
                 "channel": _text(_cell(row, idx.get("channel")), 60),
                 "opened_at": opened,

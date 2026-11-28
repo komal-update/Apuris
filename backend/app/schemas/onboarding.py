@@ -16,6 +16,7 @@ from pydantic import (
 )
 
 from app.schemas.auth import Email
+from app.schemas.common import PatchModel
 from app.services.ingest import TARGETS
 
 Step = Literal["upload", "map", "validate", "departments", "sla"]
@@ -160,7 +161,9 @@ class DepartmentCreate(BaseModel):
     aliases: list[Alias] = Field(default_factory=list, max_length=200)
 
 
-class DepartmentUpdate(BaseModel):
+class DepartmentUpdate(PatchModel):
+    NOT_NULL = ("name", "description", "is_active", "aliases")
+
     name: Name | None = None
     description: Description | None = None
     email_alias: Email | None = None

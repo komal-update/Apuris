@@ -675,3 +675,151 @@ async def test_importing_18000_rows_is_fast(client, tmp_path):
     assert report["duplicates"] > 0
     assert report["unknown_priority"]["values"].get("ASAP", 0) > 0
     assert elapsed < 120, f"import took {elapsed:.1f}s"
+
+
+# --- Review fixes ---------------------------------------------------------------------------
+
+
+async def test_departments_match_unicode_and_long_values(client):
+    """Alias keys and ticket keys come from the same Python normaliser (ß, NBSP), and
+    values longer than a department name still map."""
+    ws = await signup(client)
+    long_value = "Escalations " + "x" * 110
+    data = (
+        "Body,Created,Team\n"
+        "a,2024-01-01,Kundendienst Straße\n"
+        "b,2024-01-02,Billing\u00a0Team\n"
+        f"c,2024-01-03,{long_value}\n"
+        "d,2024-01-04,KUNDENDIENST STRASSE\n"
+    ).encode()
+    upload = await import_csv(client, ws, data)
+    resp = await client.post(
+        "/api/v1/departments/prefill", json={"upload_id": upload["id"]}, headers=ws.headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["created"] == 3
+    counts = {d["name"]: d["ticket_count"] for d in resp.json()["items"]}
+    assert counts["Kundendienst Straße"] == 2
+    assert counts["Billing Team"] == 1
+    assert counts[long_value[:80].strip()] == 1
+    assert (await state(client, ws))["summary"]["tickets_imported"] == 4
+
+
+async def test_failed_enqueue_marks_upload_failed_and_can_retry(client, monkeypatch):
+    import app.worker
+    from app.core.config import get_settings
+
+    ws = await signup(client)
+    upload = await upload_file(client, ws, "tickets.csv", CSV)
+
+    class DownQueue:
+        def enqueue(self, *args, **kwargs):
+            raise ConnectionError("redis down")
+
+    monkeypatch.setattr(get_settings(), "jobs_async", True)
+    monkeypatch.setattr(app.worker, "get_queue", lambda: DownQueue())
+    resp = await client.post(
+        f"/api/v1/onboarding/uploads/{upload['id']}/import", headers=ws.headers
+    )
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "jobs_unavailable"
+    detail = (
+        await client.get(f"/api/v1/onboarding/uploads/{upload['id']}", headers=ws.headers)
+    ).json()
+    assert detail["status"] == "failed"
+    assert "unavailable" in detail["validation_report"]["error"]
+
+    monkeypatch.setattr(get_settings(), "jobs_async", False)
+    resp = await client.post(
+        f"/api/v1/onboarding/uploads/{upload['id']}/import", headers=ws.headers
+    )
+    assert resp.status_code == 202
+    detail = (
+        await client.get(f"/api/v1/onboarding/uploads/{upload['id']}", headers=ws.headers)
+    ).json()
+    assert detail["status"] == "ready"
+
+
+async def _force_validating(ws, upload_id, minutes_ago):
+    from sqlalchemy import text
+
+    from app.core.db import get_sessionmaker
+    from app.core.tenancy import bind_tenant
+
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, ws.tenant_id)
+        await db.execute(
+            text(
+                "UPDATE dataset_upload SET status = 'validating', "
+                "updated_at = now() - make_interval(mins => :m) WHERE id = :id"
+            ),
+            {"m": minutes_ago, "id": upload_id},
+        )
+        await db.commit()
+
+
+async def test_abandoned_import_can_be_restarted(client):
+    ws = await signup(client)
+    upload = await upload_file(client, ws, "tickets.csv", CSV)
+    await _force_validating(ws, upload["id"], minutes_ago=1)
+    resp = await client.post(
+        f"/api/v1/onboarding/uploads/{upload['id']}/import", headers=ws.headers
+    )
+    assert resp.json()["error"]["code"] == "import_running"
+    # Older than the job timeout: the job is gone, so a new import may start.
+    await _force_validating(ws, upload["id"], minutes_ago=30)
+    resp = await client.post(
+        f"/api/v1/onboarding/uploads/{upload['id']}/import", headers=ws.headers
+    )
+    assert resp.status_code == 202
+    detail = (
+        await client.get(f"/api/v1/onboarding/uploads/{upload['id']}", headers=ws.headers)
+    ).json()
+    assert detail["status"] == "ready"
+
+
+async def test_error_after_inserting_rows_marks_upload_failed(client, monkeypatch):
+    import app.jobs.onboarding as jobs_module
+
+    def broken_backfill(db, tenant_id):
+        raise RuntimeError("database hiccup")
+
+    monkeypatch.setattr(jobs_module, "backfill_sync", broken_backfill)
+    ws = await signup(client)
+    detail = await import_csv(client, ws)
+    assert detail["status"] == "failed"
+    assert "stopped unexpectedly" in detail["validation_report"]["error"]
+    assert (await state(client, ws))["summary"]["tickets_imported"] == 0  # rolled back
+
+
+@pytest.mark.parametrize("field", ["name", "description", "is_active", "aliases"])
+async def test_department_patch_rejects_null_for_required_fields(client, field):
+    ws = await signup(client)
+    dept = (
+        await client.post(
+            "/api/v1/departments",
+            json={"name": "Billing", "description": "Money."},
+            headers=ws.headers,
+        )
+    ).json()
+    resp = await client.patch(
+        f"/api/v1/departments/{dept['id']}", json={field: None}, headers=ws.headers
+    )
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["error"]["code"] == "validation_error"
+
+
+async def test_department_patch_can_clear_email_alias(client):
+    ws = await signup(client)
+    dept = (
+        await client.post(
+            "/api/v1/departments",
+            json={"name": "Billing", "description": "Money.", "email_alias": "b@co.test"},
+            headers=ws.headers,
+        )
+    ).json()
+    resp = await client.patch(
+        f"/api/v1/departments/{dept['id']}", json={"email_alias": None}, headers=ws.headers
+    )
+    assert resp.status_code == 200
+    assert resp.json()["email_alias"] is None

@@ -49,3 +49,12 @@ async def test_audit_log_paging(client):
         "/api/v1/audit-log", params={"before": items[-1]["at"]}, headers=ws.headers
     )
     assert all(i["at"] < items[-1]["at"] for i in older.json()["items"])
+
+
+async def test_tenant_patch_rejects_null_name_but_clears_optional_fields(client):
+    ws = await signup(client)
+    resp = await client.patch("/api/v1/tenant", json={"name": None}, headers=ws.headers)
+    assert resp.status_code == 422
+    resp = await client.patch("/api/v1/tenant", json={"industry": None}, headers=ws.headers)
+    assert resp.status_code == 200
+    assert resp.json()["industry"] is None

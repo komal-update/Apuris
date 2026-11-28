@@ -5,6 +5,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress
 
 from app.schemas.auth import Email, Name, SizeTier
+from app.schemas.common import PatchModel
 
 RoleName = Literal["owner", "admin", "agent", "viewer"]
 
@@ -44,7 +45,9 @@ class InvitationList(BaseModel):
     items: list[InvitationOut]
 
 
-class TenantUpdate(BaseModel):
+class TenantUpdate(PatchModel):
+    NOT_NULL = ("name",)
+
     name: Name | None = None
     industry: str | None = Field(default=None, max_length=60)
     size_tier: SizeTier | None = None

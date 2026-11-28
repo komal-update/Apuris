@@ -4,7 +4,7 @@ viewers (`onboarding:read`) can look."""
 
 import asyncio
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -12,7 +12,7 @@ from fastapi.responses import StreamingResponse
 
 from app.api.deps import DB, Staff, require_permission
 from app.core.errors import NotFoundError
-from app.core.jobs import enqueue
+from app.core.jobs import JobQueueUnavailable, enqueue
 from app.core.storage import get_object_store
 from app.jobs.onboarding import import_upload, profile_upload, rejected_key
 from app.models import BusinessHours, DatasetUpload, OnboardingState
@@ -86,6 +86,19 @@ def _hours_out(hours: BusinessHours) -> BusinessHoursOut:
     )
 
 
+async def _enqueue_or_fail(
+    db: DB, upload_id: uuid.UUID, job: Callable[[str, str], None], tenant_id: uuid.UUID
+) -> None:
+    """Queue a job for an upload. If that fails, mark the upload failed rather than leave
+    it "in progress" with nothing running, then report 503."""
+    try:
+        await enqueue(job, str(upload_id), str(tenant_id))
+    except JobQueueUnavailable as exc:
+        await onboarding.mark_failed(db, upload_id, exc.message)
+        await db.commit()
+        raise
+
+
 # --- State ----------------------------------------------------------------------------------
 
 
@@ -146,7 +159,7 @@ async def register_upload(body: RegisterUploadRequest, db: DB, staff: Write) -> 
     out = UploadOut.model_validate(upload)
     await db.commit()
     if queue:
-        await enqueue(profile_upload, str(upload.id), str(staff.tenant.id))
+        await _enqueue_or_fail(db, upload.id, profile_upload, staff.tenant.id)
     return out
 
 
@@ -192,7 +205,7 @@ async def start_upload_import(upload_id: uuid.UUID, db: DB, staff: Write) -> Upl
     upload = await onboarding.start_import(db, staff.tenant.id, upload_id, staff.actor)
     out = UploadOut.model_validate(upload)
     await db.commit()
-    await enqueue(import_upload, str(upload.id), str(staff.tenant.id))
+    await _enqueue_or_fail(db, upload.id, import_upload, staff.tenant.id)
     return out
 
 

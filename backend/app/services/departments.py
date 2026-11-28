@@ -14,14 +14,15 @@ from app.services import audit
 from app.services.audit import Actor
 from app.services.ingest import normalise_department
 
-# Point each ticket at the department its raw value is aliased to (or none). Scoped to
-# one tenant explicitly; RLS would enforce it anyway.
+# Point each ticket at the department its raw value is aliased to (or none). Both sides
+# are keys made by ingest.normalise_department in Python, so SQL never re-normalises.
+# Scoped to one tenant explicitly; RLS would enforce it anyway.
 _BACKFILL = text("""
     UPDATE historical_ticket h
        SET department_id = a.department_id
       FROM department_alias a
      WHERE h.tenant_id = :tid AND a.tenant_id = :tid
-       AND a.raw_value = lower(regexp_replace(btrim(h.raw_department), '\\s+', ' ', 'g'))
+       AND a.raw_value = h.department_key
        AND h.department_id IS DISTINCT FROM a.department_id;
     """)
 _CLEAR_UNALIASED = text("""
@@ -31,7 +32,7 @@ _CLEAR_UNALIASED = text("""
        AND NOT EXISTS (
          SELECT 1 FROM department_alias a
           WHERE a.tenant_id = :tid
-            AND a.raw_value = lower(regexp_replace(btrim(h.raw_department), '\\s+', ' ', 'g'))
+            AND a.raw_value = h.department_key
        );
     """)
 
@@ -108,6 +109,10 @@ async def _flush_unique(db: AsyncSession) -> None:
         await db.flush()
     except IntegrityError as exc:
         await db.rollback()
+        # Only the (tenant_id, name) unique constraint means "name taken"; anything
+        # else is a real bug and should surface as one.
+        if "uq_department_tenant_id_name" not in str(exc.orig):
+            raise
         raise ConflictError(
             "A department with that name already exists.", code="name_taken"
         ) from exc
@@ -248,8 +253,11 @@ async def prefill_from_upload(
     by_name = {d.name.casefold(): d for d in (await db.execute(select(Department))).scalars()}
     created = 0
     for entry in report["departments"]:
-        label = str(entry["value"])[:80]
-        key = normalise_department(label)
+        value = str(entry["value"])
+        # The key comes from the full value, so it matches the tickets' keys; only the
+        # department name is cut to the column's 80 characters.
+        key = normalise_department(value)
+        label = value[:80].strip()
         if key in aliased:
             continue
         department = by_name.get(label.casefold())

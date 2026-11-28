@@ -44,7 +44,9 @@ class DepartmentAlias(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     __tablename__ = "department_alias"
     __table_args__ = (UniqueConstraint("tenant_id", "raw_value"),)
 
-    raw_value: Mapped[str] = mapped_column(String(200))
+    # Normalised with ingest.normalise_department; Text because case folding can
+    # lengthen a value (ß -> ss).
+    raw_value: Mapped[str] = mapped_column(Text)
     department_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("department.id", ondelete="CASCADE"), index=True
     )
@@ -119,6 +121,7 @@ class HistoricalTicket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     __table_args__ = (
         Index("ix_historical_ticket_tenant_upload", "tenant_id", "upload_id"),
         Index("ix_historical_ticket_tenant_department", "tenant_id", "department_id"),
+        Index("ix_historical_ticket_tenant_department_key", "tenant_id", "department_key"),
         CheckConstraint("priority IN ('P1', 'P2', 'P3', 'P4')", name="priority"),
     )
 
@@ -132,6 +135,9 @@ class HistoricalTicket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
         UUID(as_uuid=True), ForeignKey("department.id", ondelete="SET NULL")
     )
     raw_department: Mapped[str | None] = mapped_column(Text)
+    # normalise_department(raw_department), computed in Python at import time so alias
+    # matching uses exactly one normaliser (see app/services/departments.py).
+    department_key: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[str | None] = mapped_column(String(2))
     channel: Mapped[str | None] = mapped_column(String(60))
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
