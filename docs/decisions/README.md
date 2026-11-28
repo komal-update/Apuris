@@ -1,0 +1,12 @@
+# Architecture decision records
+
+Short records of significant choices, in the format: context, decision, consequences.
+New ADRs take the next number. Superseded ADRs stay, marked with their replacement.
+
+| # | Title | Status |
+| --- | --- | --- |
+| [0001](0001-monorepo-and-tooling.md) | Monorepo layout and tooling | Accepted |
+| [0002](0002-rq-for-background-jobs.md) | RQ for background jobs | Accepted |
+| [0003](0003-openapi-as-contract.md) | OpenAPI schema as the API contract | Accepted |
+| [0004](0004-portal-tenant-hostnames.md) | Portal tenant hostnames in development | Accepted |
+| [0005](0005-minio-image.md) | MinIO container image | Accepted (pending review) |
