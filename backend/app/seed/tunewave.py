@@ -603,3 +603,157 @@ def generate(path: Path, rows: int = 18_000, seed: int = 42) -> Path:
         writer.writerow(HEADER)
         writer.writerows(written)
     return path
+
+
+# Curated fix steps per issue (keyed by the issue's first subject), used by `make seed` to
+# publish Tunewave's generated tree with real answers instead of placeholders.
+STEPS: dict[str, list[str]] = {
+    "Charged twice for {plan}": [
+        "Open **Account > Payments** and check the dates: a second *pending* charge is a card hold that your bank releases within 7 days.",
+        "If two completed payments are still there after 7 days, tap **Still need help** and we'll refund the extra one.",
+    ],
+    "Refund for {plan} renewal": [
+        "Check **Account > Plan** to see when your plan was cancelled.",
+        "If you cancelled before the renewal date, raise a ticket and we'll refund the renewal in full.",
+    ],
+    "Payment failed but money deducted": [
+        "Failed payments are reversed automatically within 3-5 working days; UPI refunds are often faster.",
+        "If the money hasn't come back after 5 days, raise a ticket with the UPI or card reference from your bank.",
+    ],
+    "Can't update my card": [
+        "Go to **Account > Payments > Payment method** on the website (not the app) and add the new card.",
+        "Make sure the card allows recurring and international payments; your bank's app has a switch for this.",
+    ],
+    "Student discount not applied": [
+        "Re-verify from **Account > Plan > Student** using your university email address.",
+        "The student price starts from your next billing date after verification succeeds.",
+    ],
+    "Invoice needed for {plan}": [
+        "Download receipts from **Account > Payments > Receipts**.",
+        "For a GST invoice, add your company name and GSTIN under **Account > Billing details** first; it applies to new invoices.",
+    ],
+    "Price went up without notice": [
+        "Check the email we sent 30 days before the change, or **Account > Plan** for your current price.",
+        "You can switch to a cheaper plan or cancel at any time from **Account > Plan**.",
+    ],
+    "Can't log in after password reset": [
+        "Request a fresh reset link and use it within 1 hour; older links stop working.",
+        "Sign in with the same method you signed up with (email, Google or Apple).",
+    ],
+    "Someone changed my account email": [
+        "Use **Forgot password** with your old email address: the link still reaches you for 7 days after a change.",
+        "Then choose **Sign out everywhere** in **Account > Security** and raise a ticket so we can lock the account.",
+    ],
+    "Suspicious login from {city}": [
+        "Go to **Account > Security** and choose **Sign out everywhere**.",
+        "Change your password and turn on two-step verification.",
+    ],
+    "Two-step code never arrives": [
+        "Wait 60 seconds and tap **Resend**; codes can be delayed on some networks.",
+        "Choose **Use email instead** on the code screen, or use a backup code.",
+    ],
+    "Delete my account and data": [
+        "Go to **Account > Privacy > Close account** and confirm by email.",
+        "Your data is deleted within 30 days; cancel any paid plan first.",
+    ],
+    "Merge my two accounts": [
+        "Accounts can't be merged automatically, but you can move playlists: open each playlist on the old account and choose **Share > Copy to another account**.",
+    ],
+    "Songs skip after 30 seconds": [
+        "30-second previews mean you're signed in to a free account. Check **Account** shows your Premium plan.",
+        "Turn off battery saver for Tunewave and restart the app.",
+    ],
+    "Audio crackles on {device}": [
+        "Set **Settings > Audio quality** to *Automatic* and turn off **Equaliser**.",
+        "If it only happens on one device, update its Bluetooth or audio drivers.",
+    ],
+    "Playback stops when screen locks": [
+        "Allow Tunewave to run in the background: on Android, set **Battery > Unrestricted** for the app.",
+        "On iPhone, turn on **Background App Refresh** for Tunewave.",
+    ],
+    "Podcast episodes buffer forever": [
+        "Download the episode first (tap the arrow), then play it offline.",
+        "If it still fails, clear the cache in **Settings > Storage**.",
+    ],
+    "Crossfade not working": [
+        "Crossfade doesn't apply to albums marked *gapless* or to live recordings; that's expected.",
+        "Turn crossfade off and on again in **Settings > Playback** after updating the app.",
+    ],
+    "Volume drops randomly": [
+        "Turn on **Settings > Playback > Normalise volume** so tracks play at a similar level.",
+        "Check your phone's *hearing safety* or *media volume limiter* settings.",
+    ],
+    "App crashes on {device}": [
+        "Update Tunewave to the latest version and restart your device.",
+        "If it still crashes, uninstall and reinstall the app (your downloads will need to be downloaded again).",
+    ],
+    "Offline downloads disappeared": [
+        "Go online at least once every 30 days to keep downloads active.",
+        "Check you haven't passed the 5-device download limit in **Account > Devices**.",
+    ],
+    "Can't connect to {device}": [
+        "Make sure your phone and the device are on the same Wi-Fi network.",
+        "Restart the device and update Tunewave on both.",
+    ],
+    "App drains battery on {device}": [
+        "Turn off **Settings > Canvas** (looping visuals) and **Show local devices only**.",
+        "Close Tunewave when you're not listening instead of leaving it paused.",
+    ],
+    "Car mode won't start": [
+        "Update Tunewave and Android Auto (or iOS), then reconnect your phone to the car.",
+        "Remove the car from your phone's Bluetooth devices and pair it again.",
+    ],
+    "Widget not updating": [
+        "Remove the widget and add it again after updating the app.",
+        "Allow Tunewave to run in the background so the widget can refresh.",
+    ],
+    "{artist} tracks greyed out": [
+        "Greyed-out tracks aren't available in your country right now, usually because of licensing.",
+        "Turn on **Settings > Show unavailable songs** to keep them visible; they'll play again if they return.",
+    ],
+    "Lyrics missing for {artist}": [
+        "Lyrics come from the label and aren't available for every song. Check again after a few days.",
+        "Use **Report lyrics** on the lyrics screen if they're wrong.",
+    ],
+    "Album not available in my country": [
+        "Some releases are licensed for certain countries only. The album may arrive later in your region.",
+    ],
+    "Claim my artist profile": [
+        "Artists and managers can claim a profile at **Tunewave for Artists > Claim profile** with a link to your release.",
+    ],
+    "Wrong artwork on {artist} single": [
+        "Artwork comes from the distributor. Ask the artist's distributor to send an update to Tunewave.",
+    ],
+    "Podcast removed without notice": [
+        "Podcast owners get an email with the reason; check the inbox connected to your podcast host.",
+        "Raise a ticket if you need the decision reviewed.",
+    ],
+    "Playlist with offensive title": [
+        "Open the playlist, tap **More > Report** and choose the reason. Reports are reviewed within 24 hours.",
+    ],
+    "Account impersonating {artist}": [
+        "Open the profile, tap **More > Report > Impersonation**.",
+        "If you're the artist, include a link to your official site when you raise a ticket.",
+    ],
+    "Report abusive comments": [
+        "Tap **More > Report** on the comment, then **Block** the user.",
+        "If you feel unsafe, raise a ticket and we'll act within 24 hours.",
+    ],
+    "Copyright complaint about an upload": [
+        "Send a copyright notice through **Tunewave for Artists > Copyright**; we need a link to the track and proof of ownership.",
+    ],
+    "Spam playlists in search results": [
+        "Report the playlist with **More > Report > Spam**. Don't open links in playlist descriptions.",
+    ],
+}
+
+KB_ARTICLES: list[tuple[str, str]] = [
+    ("How billing and renewals work", "## Billing dates\n\nYou're charged on the same day each month (or year), starting from the day you subscribed.\n\n## Card holds\n\nWhen a payment is retried, your bank may show a **pending** charge for up to 7 days. Only completed payments are taken.\n\n## Refunds\n\nIf you cancel before your renewal date you won't be charged again. Renewals charged after a cancellation are refunded in full."),
+    ("Getting a GST invoice", "1. Go to **Account > Billing details**.\n2. Add your company name, address and GSTIN.\n3. New payments get a GST invoice under **Account > Payments > Receipts**.\n\nInvoices for earlier payments can't be changed."),
+    ("Keeping your account secure", "- Use a password you don't use anywhere else.\n- Turn on **two-step verification** in **Account > Security**.\n- Use **Sign out everywhere** if you see a login you don't recognise.\n\nTunewave will never ask for your password by email or chat."),
+    ("Downloading music for offline listening", "Premium members can download up to **10,000 songs** on each of **5 devices**.\n\nTo keep downloads working, open Tunewave while online at least once every **30 days**. Downloads are removed if you sign out or cancel Premium."),
+    ("Fixing playback problems", "Most playback problems are fixed by:\n\n1. Updating Tunewave.\n2. Turning off battery saver for the app.\n3. Clearing the cache in **Settings > Storage**.\n\nIf you only hear 30-second previews, check you're signed in to your Premium account."),
+    ("Using Tunewave in the car", "Tunewave works with **Android Auto**, **Apple CarPlay** and most Bluetooth car systems.\n\nIf Tunewave doesn't appear, update both the app and your phone, then pair your car again."),
+    ("Why some songs are unavailable", "Songs can be greyed out because the label hasn't licensed them in your country, or the artist removed them. Turn on **Show unavailable songs** to keep them in your playlists in case they come back."),
+    ("Reporting content and accounts", "Use **More > Report** on any playlist, profile, podcast or comment. Our Trust & Safety team reviews reports within 24 hours and may remove content that breaks our community guidelines."),
+]
