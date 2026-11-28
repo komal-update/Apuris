@@ -35,9 +35,7 @@ def from_database(slug: str, version_no: int | None) -> dict[str, Any]:
     import psycopg
 
     with psycopg.connect(_db_url()) as conn:
-        row = conn.execute(
-            "SELECT id, name FROM tenant WHERE slug = %s", (slug,)
-        ).fetchone()
+        row = conn.execute("SELECT id, name FROM tenant WHERE slug = %s", (slug,)).fetchone()
         if row is None:
             sys.exit(f"No tenant with slug {slug!r}")
         tenant_id, name = row
@@ -99,10 +97,7 @@ def from_csv(path: Path, embedder_name: str) -> dict[str, Any]:
     ]
     department = {t.id: t.department_id for t in tickets}
     draft = generate_tree(tickets, get_embedder(embedder_name))
-    by_leaf = {
-        i: [department[t] for t in leaf.ticket_ids]
-        for i, leaf in enumerate(draft.leaves())
-    }
+    by_leaf = {i: [department[t] for t in leaf.ticket_ids] for i, leaf in enumerate(draft.leaves())}
     return _summarise(
         title=f"{path.name} (offline, {embedder_name}; raw team spellings, so purity is a lower bound)",
         total=len(tickets),
@@ -134,8 +129,7 @@ def _summarise(
     known = {k: p for k, p in purities.items() if p is not None}
     active_known = {k: p for k, p in known.items() if k in active}
     weighted = (
-        sum(p * len(by_leaf[k]) for k, p in known.items())
-        / sum(len(by_leaf[k]) for k in known)
+        sum(p * len(by_leaf[k]) for k, p in known.items()) / sum(len(by_leaf[k]) for k in known)
         if known
         else None
     )
@@ -159,9 +153,7 @@ def _summarise(
             round(100 * statistics.mean(known.values()), 2) if known else None
         ),
         "mean_department_purity_active_pct": (
-            round(100 * statistics.mean(active_known.values()), 2)
-            if active_known
-            else None
+            round(100 * statistics.mean(active_known.values()), 2) if active_known else None
         ),
         "weighted_department_purity_pct": (
             round(100 * weighted, 2) if weighted is not None else None
@@ -221,9 +213,7 @@ def main() -> None:
         default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
         help="embedding model for --csv, or 'hashing'",
     )
-    parser.add_argument(
-        "--markdown", action="store_true", help="print a Markdown table"
-    )
+    parser.add_argument("--markdown", action="store_true", help="print a Markdown table")
     args = parser.parse_args()
     result = (
         from_database(args.tenant, args.version)

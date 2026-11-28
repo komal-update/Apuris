@@ -35,6 +35,8 @@ jobs:
           --health-timeout 3s --health-retries 30
     env:
       ENV: test
+      # Deterministic stand-in for the sentence-transformers model: no download in CI.
+      EMBEDDING_MODEL: hashing
       DATABASE_URL: postgresql+asyncpg://relay_app:relay_app@localhost:5432/relay
       MIGRATION_DATABASE_URL: postgresql+psycopg://relay_owner:relay_owner@localhost:5432/relay
       REDIS_URL: redis://localhost:6379/0
@@ -89,6 +91,13 @@ jobs:
         run: uv run black --check .
       - name: Mypy
         run: uv run mypy app scripts
+
+      - name: ML package (ruff, black, mypy, tests)
+        run: |
+          uv run ruff check ../ml
+          uv run black --check ../ml
+          uv run mypy --config-file ../ml/pyproject.toml ../ml/relay_ml
+          uv run pytest ../ml/tests -q
 
       - name: Tests
         run: uv run pytest --cov --cov-report=term --cov-report=xml

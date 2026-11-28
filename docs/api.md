@@ -175,6 +175,43 @@ Every route is tenant-scoped. Reads need `onboarding:read` (every role); changes
 | GET | `/starter-templates` | `music_streaming`, `ecommerce`, `fintech`, `saas`, each with departments and descriptions. |
 | POST | `/starter-templates/{key}/apply` | Creates the template's departments (existing names are kept, and reactivated if inactive), marks the upload/map/validate steps complete and returns the new state. |
 
+### Issue tree (M4)
+
+`issue_tree:read` (every staff role) for GETs, `issue_tree:write` (owner, admin) for
+the rest. Only drafts can change: `409 version_locked` otherwise.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/issue-trees` | Versions, newest first |
+| POST | `/api/v1/issue-trees/generate` | `202` with `{job, created}`; returns the running job instead of starting another |
+| GET | `/api/v1/issue-trees/jobs/active` | The queued or running generation job, or `null` |
+| GET | `/api/v1/issue-trees/jobs/{job_id}` | Status, `stage`, `progress` (0-100), `result.version_id` |
+| POST | `/api/v1/issue-trees/draft` | `201`: new draft copied from the published version (`404` if none) |
+| GET | `/api/v1/issue-trees/{version_id}` | The version with `stats` and every node (with steps), parents first |
+| GET | `/api/v1/issue-trees/{version_id}/validation` | `{valid, problems[{node_id, code, message}]}` |
+| POST | `/api/v1/issue-trees/{version_id}/publish` | `422 tree_invalid` with `details.problems` if not valid |
+| POST | `/api/v1/issue-trees/{version_id}/restore` | `201`: copy of that version as the new draft |
+| POST | `/api/v1/issue-nodes` | Add a node under `parent_id` (or a category when null) |
+| GET / PATCH / DELETE | `/api/v1/issue-nodes/{node_id}` | Read; rename, describe, `is_active`, `default_department_id`, `default_priority`; delete with children |
+| POST | `/api/v1/issue-nodes/{node_id}/move` | `{parent_id, position}`; the parent must be one level up (`422 invalid_parent`) |
+| POST | `/api/v1/issue-nodes/reorder` | `{version_id, parent_id, ordered_ids}`: every child exactly once |
+| POST | `/api/v1/issue-nodes/merge` | `{source_id, target_id}` siblings; tickets/children and steps move to the target |
+| POST | `/api/v1/issue-nodes/{node_id}/split` | `{ticket_ids, title}`: those tickets move to a new sibling issue |
+| GET | `/api/v1/issue-nodes/{node_id}/sample-tickets?limit=10` | Example historical tickets (closest to the centroid first) |
+| PUT | `/api/v1/issue-nodes/{node_id}/steps` | Replace an issue's steps (max 3, optional `kb_article_id`); clears `needs_review` |
+
+### Knowledge base (M4)
+
+`kb:read` for GETs, `kb:write` (owner, admin) for changes. Articles are embedded on
+every save.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/kb-articles?status=` | Articles, recently updated first |
+| POST | `/api/v1/kb-articles` | `{title, body_md}`: a draft |
+| GET / PATCH / DELETE | `/api/v1/kb-articles/{article_id}` | Read, edit, delete |
+| POST | `/api/v1/kb-articles/{article_id}/publish` · `/unpublish` | Change status |
+
 ## TypeScript client
 
 ```ts
