@@ -20,7 +20,7 @@ export default defineConfig({
     include: ["@relay/ui > react-markdown"],
   },
   server: { host: true, port: 5173, strictPort: true, proxy },
-  preview: { port: 5173, proxy },
+  preview: { host: true, port: 5173, strictPort: true, proxy },
   test: {
     environment: "jsdom",
     globals: true,

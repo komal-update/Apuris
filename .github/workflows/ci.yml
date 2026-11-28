@@ -157,9 +157,12 @@ jobs:
           cp .env.example .env
           # Deterministic stand-in for the embedding model: no 470 MB download in CI.
           echo "EMBEDDING_MODEL=hashing" >> .env
+          # Serve production builds of the web apps (see WEB_MODE in infra/compose.yaml).
+          echo "WEB_MODE=preview" >> .env
           docker compose up -d --build
           for i in $(seq 1 150); do
-            if curl -sf http://localhost:8000/readyz >/dev/null && curl -sf http://localhost:5173 >/dev/null; then
+            if curl -sf http://localhost:8000/readyz >/dev/null && curl -sf http://localhost:5173 >/dev/null \
+              && curl -sf http://localhost:5174 >/dev/null; then
               echo "stack is ready"; exit 0
             fi
             sleep 2

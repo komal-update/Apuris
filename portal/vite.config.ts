@@ -27,7 +27,7 @@ export default defineConfig({
     strictPort: true,
     proxy,
   },
-  preview: { port: 5174, allowedHosts: [".localhost"], proxy },
+  preview: { host: true, port: 5174, strictPort: true, allowedHosts: [".localhost"], proxy },
   test: {
     environment: "jsdom",
     globals: true,

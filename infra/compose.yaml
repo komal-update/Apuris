@@ -50,6 +50,7 @@ x-web: &web
   image: relay-web:dev
   environment:
     VITE_API_PROXY: http://backend:8000
+    WEB_MODE: ${WEB_MODE:-dev}
   volumes:
     - .:/repo
     # Keep the image's installed dependencies instead of the host's.
@@ -143,7 +144,15 @@ services:
 
   console:
     <<: *web
-    command: ["pnpm", "--filter", "@relay/console", "dev"]
+    # WEB_MODE=preview (CI E2E) serves a production build on the same port instead of
+    # the dev server: deterministic, no dependency re-optimisation on first load.
+    command:
+      - sh
+      - -c
+      - >-
+        if [ "$$WEB_MODE" = preview ];
+        then pnpm --filter @relay/console build && pnpm --filter @relay/console preview --host;
+        else pnpm --filter @relay/console dev; fi
     ports:
       - "${CONSOLE_PORT:-5173}:5173"
     depends_on:
@@ -151,7 +160,15 @@ services:
 
   portal:
     <<: *web
-    command: ["pnpm", "--filter", "@relay/portal", "dev"]
+    # WEB_MODE=preview (CI E2E) serves a production build on the same port instead of
+    # the dev server: deterministic, no dependency re-optimisation on first load.
+    command:
+      - sh
+      - -c
+      - >-
+        if [ "$$WEB_MODE" = preview ];
+        then pnpm --filter @relay/portal build && pnpm --filter @relay/portal preview --host;
+        else pnpm --filter @relay/portal dev; fi
     ports:
       - "${PORTAL_PORT:-5174}:5174"
     depends_on:
