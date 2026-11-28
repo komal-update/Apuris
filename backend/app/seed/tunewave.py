@@ -748,12 +748,36 @@ STEPS: dict[str, list[str]] = {
 }
 
 KB_ARTICLES: list[tuple[str, str]] = [
-    ("How billing and renewals work", "## Billing dates\n\nYou're charged on the same day each month (or year), starting from the day you subscribed.\n\n## Card holds\n\nWhen a payment is retried, your bank may show a **pending** charge for up to 7 days. Only completed payments are taken.\n\n## Refunds\n\nIf you cancel before your renewal date you won't be charged again. Renewals charged after a cancellation are refunded in full."),
-    ("Getting a GST invoice", "1. Go to **Account > Billing details**.\n2. Add your company name, address and GSTIN.\n3. New payments get a GST invoice under **Account > Payments > Receipts**.\n\nInvoices for earlier payments can't be changed."),
-    ("Keeping your account secure", "- Use a password you don't use anywhere else.\n- Turn on **two-step verification** in **Account > Security**.\n- Use **Sign out everywhere** if you see a login you don't recognise.\n\nTunewave will never ask for your password by email or chat."),
-    ("Downloading music for offline listening", "Premium members can download up to **10,000 songs** on each of **5 devices**.\n\nTo keep downloads working, open Tunewave while online at least once every **30 days**. Downloads are removed if you sign out or cancel Premium."),
-    ("Fixing playback problems", "Most playback problems are fixed by:\n\n1. Updating Tunewave.\n2. Turning off battery saver for the app.\n3. Clearing the cache in **Settings > Storage**.\n\nIf you only hear 30-second previews, check you're signed in to your Premium account."),
-    ("Using Tunewave in the car", "Tunewave works with **Android Auto**, **Apple CarPlay** and most Bluetooth car systems.\n\nIf Tunewave doesn't appear, update both the app and your phone, then pair your car again."),
-    ("Why some songs are unavailable", "Songs can be greyed out because the label hasn't licensed them in your country, or the artist removed them. Turn on **Show unavailable songs** to keep them in your playlists in case they come back."),
-    ("Reporting content and accounts", "Use **More > Report** on any playlist, profile, podcast or comment. Our Trust & Safety team reviews reports within 24 hours and may remove content that breaks our community guidelines."),
+    (
+        "How billing and renewals work",
+        "## Billing dates\n\nYou're charged on the same day each month (or year), starting from the day you subscribed.\n\n## Card holds\n\nWhen a payment is retried, your bank may show a **pending** charge for up to 7 days. Only completed payments are taken.\n\n## Refunds\n\nIf you cancel before your renewal date you won't be charged again. Renewals charged after a cancellation are refunded in full.",
+    ),
+    (
+        "Getting a GST invoice",
+        "1. Go to **Account > Billing details**.\n2. Add your company name, address and GSTIN.\n3. New payments get a GST invoice under **Account > Payments > Receipts**.\n\nInvoices for earlier payments can't be changed.",
+    ),
+    (
+        "Keeping your account secure",
+        "- Use a password you don't use anywhere else.\n- Turn on **two-step verification** in **Account > Security**.\n- Use **Sign out everywhere** if you see a login you don't recognise.\n\nTunewave will never ask for your password by email or chat.",
+    ),
+    (
+        "Downloading music for offline listening",
+        "Premium members can download up to **10,000 songs** on each of **5 devices**.\n\nTo keep downloads working, open Tunewave while online at least once every **30 days**. Downloads are removed if you sign out or cancel Premium.",
+    ),
+    (
+        "Fixing playback problems",
+        "Most playback problems are fixed by:\n\n1. Updating Tunewave.\n2. Turning off battery saver for the app.\n3. Clearing the cache in **Settings > Storage**.\n\nIf you only hear 30-second previews, check you're signed in to your Premium account.",
+    ),
+    (
+        "Using Tunewave in the car",
+        "Tunewave works with **Android Auto**, **Apple CarPlay** and most Bluetooth car systems.\n\nIf Tunewave doesn't appear, update both the app and your phone, then pair your car again.",
+    ),
+    (
+        "Why some songs are unavailable",
+        "Songs can be greyed out because the label hasn't licensed them in your country, or the artist removed them. Turn on **Show unavailable songs** to keep them in your playlists in case they come back.",
+    ),
+    (
+        "Reporting content and accounts",
+        "Use **More > Report** on any playlist, profile, podcast or comment. Our Trust & Safety team reviews reports within 24 hours and may remove content that breaks our community guidelines.",
+    ),
 ]

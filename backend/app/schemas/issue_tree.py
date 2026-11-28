@@ -129,7 +129,7 @@ class NodeUpdate(PatchModel):
     is_active: bool | None = None
 
 
-class MoveRequest(BaseModel):
+class NodeMoveRequest(BaseModel):
     parent_id: uuid.UUID | None = Field(
         description="New parent; null moves a category to the top level"
     )
@@ -138,20 +138,20 @@ class MoveRequest(BaseModel):
     )
 
 
-class ReorderRequest(BaseModel):
+class NodeReorderRequest(BaseModel):
     version_id: uuid.UUID
     parent_id: uuid.UUID | None = None
     ordered_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
 
 
-class MergeRequest(BaseModel):
+class NodeMergeRequest(BaseModel):
     source_id: uuid.UUID = Field(description="Removed after the merge")
     target_id: uuid.UUID = Field(
         description="Keeps its title and receives tickets, children and steps"
     )
 
 
-class SplitRequest(BaseModel):
+class NodeSplitRequest(BaseModel):
     ticket_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
     title: Title
 

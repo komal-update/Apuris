@@ -16,16 +16,16 @@ from app.models import IssueNode, IssueTreeVersion, JobRun, ResolutionStep
 from app.schemas.issue_tree import (
     GenerateResponse,
     JobOut,
-    MergeRequest,
-    MoveRequest,
     NodeCreate,
+    NodeMergeRequest,
+    NodeMoveRequest,
     NodeOut,
+    NodeReorderRequest,
+    NodeSplitRequest,
     NodeUpdate,
     ProblemOut,
-    ReorderRequest,
     SampleTicket,
     SampleTicketList,
-    SplitRequest,
     StepList,
     StepOut,
     StepsReplace,
@@ -242,7 +242,9 @@ async def delete_issue_node(node_id: uuid.UUID, db: DB, staff: Write) -> Respons
     response_model=NodeOut,
     summary="Move a node under another parent or position",
 )
-async def move_issue_node(node_id: uuid.UUID, body: MoveRequest, db: DB, staff: Write) -> NodeOut:
+async def move_issue_node(
+    node_id: uuid.UUID, body: NodeMoveRequest, db: DB, staff: Write
+) -> NodeOut:
     node = await issue_tree.move_node(
         db, staff.tenant.id, node_id, body.parent_id, body.position, staff.actor
     )
@@ -256,7 +258,7 @@ async def move_issue_node(node_id: uuid.UUID, body: MoveRequest, db: DB, staff: 
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Set the order of a parent's children",
 )
-async def reorder_issue_nodes(body: ReorderRequest, db: DB, staff: Write) -> Response:
+async def reorder_issue_nodes(body: NodeReorderRequest, db: DB, staff: Write) -> Response:
     await issue_tree.reorder(
         db, staff.tenant.id, body.version_id, body.parent_id, body.ordered_ids, staff.actor
     )
@@ -265,7 +267,7 @@ async def reorder_issue_nodes(body: ReorderRequest, db: DB, staff: Write) -> Res
 
 
 @router.post("/issue-nodes/merge", response_model=NodeOut, summary="Merge a node into its sibling")
-async def merge_issue_nodes(body: MergeRequest, db: DB, staff: Write) -> NodeOut:
+async def merge_issue_nodes(body: NodeMergeRequest, db: DB, staff: Write) -> NodeOut:
     node = await issue_tree.merge(db, staff.tenant.id, body.source_id, body.target_id, staff.actor)
     out = await _node_out(db, node)
     await db.commit()
@@ -278,7 +280,9 @@ async def merge_issue_nodes(body: MergeRequest, db: DB, staff: Write) -> NodeOut
     status_code=status.HTTP_201_CREATED,
     summary="Move chosen sample tickets into a new sibling issue",
 )
-async def split_issue_node(node_id: uuid.UUID, body: SplitRequest, db: DB, staff: Write) -> NodeOut:
+async def split_issue_node(
+    node_id: uuid.UUID, body: NodeSplitRequest, db: DB, staff: Write
+) -> NodeOut:
     node = await issue_tree.split(
         db, staff.tenant.id, node_id, body.ticket_ids, body.title, staff.actor
     )
