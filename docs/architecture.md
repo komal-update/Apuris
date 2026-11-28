@@ -1,6 +1,6 @@
 # Architecture
 
-> Stage A (milestones M1–M3) and Stage B (M4 issue tree; M5 and M6 in progress).
+> Stage A (milestones M1–M3) and Stage B (M4 issue tree, M5 help centre; M6 in progress).
 
 ## Components
 
@@ -475,3 +475,84 @@ Every new table has the tenant RLS policy. Permissions: `issue_tree:read`, `kb:r
 
 Off unless `RELAY_LLM_PROVIDER` is `anthropic` or `openai`. See
 [ADR 0009](decisions/0009-issue-tree-clustering-and-optional-llm.md).
+
+
+## Customer help centre (M5)
+
+The portal (`<slug>.localhost:5174`) is a public help centre; signing in is only needed
+to raise or view tickets.
+
+```mermaid
+flowchart LR
+  V[Visitor's browser<br/>slug.localhost] -->|GET /portal/tenants/slug| B[branding]
+  V -->|GET .../help, /categories, /issues, /articles| H[help_centre service]
+  V -->|GET .../help/search?q=| S[hybrid search]
+  V -->|POST .../help/events| E[(help_event)]
+  H -->|relay_tenant_by_slug + bind tenant| PG[(Postgres, RLS)]
+  S -->|embed query| M[MiniLM in the API process]
+  S -->|tsvector GIN + pgvector HNSW| D[(search_document)]
+  P[Publish tree] -->|rebuild issue docs| D
+  K[KB save / publish / delete] -->|re-index article| D
+```
+
+- **Tenant resolution**: the slug in the path goes through `relay_tenant_by_slug`
+  (SECURITY DEFINER); unknown or suspended tenants are 404. The session is then bound
+  to the tenant, so RLS applies to every query, as for signed-in requests.
+- **Visibility**: only the published version, and only nodes that are active with
+  active ancestors; categories and groups with no visible issue are hidden. Only
+  published KB articles; a fix step's article link is dropped while the article is a
+  draft.
+- **Search index** (`search_document`): one row per visible issue (title, description
+  and steps as body, "Category › Group" as context, plus keywords and up to 12 distinct
+  redacted customer phrasings from its tickets as a search-only `phrases` field) and
+  per published article. The stored tsvector weighs title A, body B, context C,
+  phrases D. Issue rows are rebuilt on publish; article rows on every KB change.
+- **Ranking**: `score = 0.55 × cosine similarity + 0.45 × ts_rank_cd` (normalised),
+  +0.1 for a word match. The query matches word prefixes (`refun` finds "refund"), all
+  words first, then any word. Items found only by meaning need similarity ≥
+  `SEARCH_MIN_SIMILARITY` (0.45). The customer phrasings let Hinglish queries ("paisa
+  cut gaya") find the right issue, which the embedding alone doesn't. Warm queries take
+  30-70 ms on the seed tenant; the API loads the model at startup
+  (`WARM_EMBEDDINGS`).
+- **Events** (`help_event`): `issue_view`, `step_helped`, `step_not_helped`, with the
+  issue's `lineage_id` (stable across tree versions), an anonymous per-tab session ID
+  and, when a customer token is sent, the customer. They feed the deflection metric
+  later.
+- **Portal**: mobile-first React pages (home, category, issue, article, search, sign-in)
+  under one tenant layout; any issue is two taps from home. Brand colour via
+  `brandStyle()`, which also derives AA-safe brand text colours for light and dark
+  themes. Page titles and meta descriptions are set per page. axe (WCAG 2.1 AA) runs
+  on every page type in both themes in the E2E suite.
+
+```mermaid
+erDiagram
+  tenant ||--o{ search_document : indexes
+  tenant ||--o{ help_event : records
+  issue_node |o--o{ help_event : about
+  customer |o--o{ help_event : "by (optional)"
+
+  search_document {
+    uuid id PK
+    uuid tenant_id FK
+    text kind "issue|article"
+    uuid ref_id "issue_node or kb_article"
+    text slug
+    text title
+    text body
+    text context
+    text phrases "search-only"
+    tsvector tsv "generated, GIN"
+    vector embedding "384, HNSW"
+  }
+  help_event {
+    uuid id PK
+    uuid tenant_id FK
+    text type "issue_view|step_helped|step_not_helped"
+    uuid issue_node_id FK
+    uuid issue_lineage_id
+    smallint step_no
+    uuid customer_id FK
+    text session_id
+    timestamptz created_at
+  }
+```

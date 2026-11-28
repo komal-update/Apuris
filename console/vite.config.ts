@@ -12,8 +12,15 @@ const proxy = Object.fromEntries(
 
 export default defineConfig({
   plugins: [react()],
+  // Scan the app and the source-linked @relay/ui package at startup, so Vite knows every
+  // dependency before the first request. Otherwise a cold dev server (CI) discovers
+  // some on the first page load, re-bundles and answers "504 Outdated Optimize Dep".
+  optimizeDeps: {
+    entries: ["index.html", "src/**/*.tsx", "../packages/ui/src/**/*.tsx"],
+    include: ["@relay/ui > react-markdown"],
+  },
   server: { host: true, port: 5173, strictPort: true, proxy },
-  preview: { port: 5173, proxy },
+  preview: { host: true, port: 5173, strictPort: true, proxy },
   test: {
     environment: "jsdom",
     globals: true,

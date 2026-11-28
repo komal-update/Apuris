@@ -100,3 +100,18 @@ describe("brandStyle", () => {
     expect(brandStyle(null)).toEqual({});
   });
 });
+
+describe("brand text colours", () => {
+  it.each(["#7c3aed", "#ea580c", "#facc15", "#0f766e", "#111111", "#ffffff"])(
+    "brand %s gives AA text on light and dark surfaces",
+    (brand) => {
+      const style = brandStyle(brand) as Record<string, string>;
+      for (const bg of ["#ffffff", "#f6f8f8", "#eef2f2"]) {
+        expect(contrastRatio(style["--brand-text-light"]!, bg)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const bg of ["#141c1d", "#0c1213", "#1b2526"]) {
+        expect(contrastRatio(style["--brand-text-dark"]!, bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});

@@ -864,6 +864,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/portal/tenants/{slug}/help": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Help centre home: topic cards */
+    get: operations["get_help_home"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/articles/{article_slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published KB article */
+    get: operations["get_help_article"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/categories/{category_slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A category with its groups and issues */
+    get: operations["get_help_category"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record an issue view or step feedback (anonymous or signed in) */
+    post: operations["record_help_event"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/issues/{issue_slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An issue with its fix steps */
+    get: operations["get_help_issue"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Hybrid search over issues and articles */
+    get: operations["search_help"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/help/tree": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The whole published tree (for pickers) */
+    get: operations["get_help_tree"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/sla-policies": {
     parameters: {
       query?: never;
@@ -1084,6 +1203,15 @@ export interface components {
       /** Token */
       token: string;
     };
+    /** Accepted */
+    Accepted: {
+      /**
+       * Status
+       * @default accepted
+       * @constant
+       */
+      status: "accepted";
+    };
     /**
      * AcceptedResponse
      * @description Returned by endpoints that never reveal whether an account exists.
@@ -1101,6 +1229,29 @@ export interface components {
       /** Departments Created */
       departments_created: number;
       state: components["schemas"]["OnboardingStateOut"];
+    };
+    /** ArticlePage */
+    ArticlePage: {
+      /** Body Md */
+      body_md: string;
+      /** Related Issues */
+      related_issues: components["schemas"]["RelatedIssue"][];
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ArticleRef */
+    ArticleRef: {
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
     };
     /** AuditEntryOut */
     AuditEntryOut: {
@@ -1195,6 +1346,45 @@ export interface components {
       weekly_schedule: {
         [key: string]: components["schemas"]["TimeRange"][];
       };
+    };
+    /** CategoryCard */
+    CategoryCard: {
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Issue Count */
+      issue_count: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /**
+       * Top Issues
+       * @description The category's first three issues
+       */
+      top_issues: components["schemas"]["IssueLink"][];
+    };
+    /** CategoryPage */
+    CategoryPage: {
+      /** Description */
+      description: string;
+      /** Groups */
+      groups: components["schemas"]["GroupSection"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
     };
     /** ChangeRoleRequest */
     ChangeRoleRequest: {
@@ -1346,6 +1536,20 @@ export interface components {
       created: boolean;
       job: components["schemas"]["JobOut"];
     };
+    /** GroupSection */
+    GroupSection: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Issues */
+      issues: components["schemas"]["IssueLink"][];
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
     /** HealthResponse */
     HealthResponse: {
       /**
@@ -1354,6 +1558,33 @@ export interface components {
        * @constant
        */
       status: "ok";
+    };
+    /** HelpEventIn */
+    HelpEventIn: {
+      /**
+       * Issue Id
+       * Format: uuid
+       */
+      issue_id: string;
+      /** Session Id */
+      session_id?: string | null;
+      /** Step No */
+      step_no?: number | null;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "issue_view" | "step_helped" | "step_not_helped";
+    };
+    /** HelpHome */
+    HelpHome: {
+      /** Categories */
+      categories: components["schemas"]["CategoryCard"][];
+      /**
+       * Has Tree
+       * @description False until the company publishes a tree
+       */
+      has_tree: boolean;
     };
     /** Holiday */
     Holiday: {
@@ -1423,6 +1654,43 @@ export interface components {
        * @enum {string}
        */
       role: "owner" | "admin" | "agent" | "viewer";
+    };
+    /** IssueLink */
+    IssueLink: {
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** IssuePage */
+    IssuePage: {
+      category: components["schemas"]["NodeRef"];
+      /** Description */
+      description: string;
+      group: components["schemas"]["NodeRef"];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Related Articles */
+      related_articles: components["schemas"]["ArticleRef"][];
+      /** Slug */
+      slug: string;
+      /** Steps */
+      steps: components["schemas"]["PublicStep"][];
+      /** Title */
+      title: string;
     };
     /** JobOut */
     JobOut: {
@@ -1710,6 +1978,13 @@ export interface components {
        */
       version_id: string;
     };
+    /** NodeRef */
+    NodeRef: {
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
     /** NodeReorderRequest */
     NodeReorderRequest: {
       /** Ordered Ids */
@@ -1863,6 +2138,19 @@ export interface components {
       /** Node Id */
       node_id: string | null;
     };
+    /** PublicStep */
+    PublicStep: {
+      article: components["schemas"]["ArticleRef"] | null;
+      /** Instruction Md */
+      instruction_md: string;
+      /** Step No */
+      step_no: number;
+    };
+    /** PublicTree */
+    PublicTree: {
+      /** Categories */
+      categories: components["schemas"]["TreeCategory"][];
+    };
     /** ReadinessResponse */
     ReadinessResponse: {
       /** Checks */
@@ -1881,6 +2169,15 @@ export interface components {
       file_key: string;
       /** Original Name */
       original_name: string;
+    };
+    /** RelatedIssue */
+    RelatedIssue: {
+      /** Context */
+      context: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
     };
     /** ResetPasswordRequest */
     ResetPasswordRequest: {
@@ -1916,6 +2213,31 @@ export interface components {
     SampleTicketList: {
       /** Items */
       items: components["schemas"]["SampleTicket"][];
+    };
+    /** SearchResult */
+    SearchResult: {
+      /**
+       * Context
+       * @description Issues: 'Category › Group'
+       */
+      context: string;
+      /** Excerpt */
+      excerpt: string;
+      /** Score */
+      score: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** SearchResults */
+    SearchResults: {
+      /** Articles */
+      articles: components["schemas"]["SearchResult"][];
+      /** Issues */
+      issues: components["schemas"]["SearchResult"][];
+      /** Query */
+      query: string;
     };
     /** SignupRequest */
     SignupRequest: {
@@ -2099,6 +2421,46 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /** TreeCategory */
+    TreeCategory: {
+      /** Groups */
+      groups: components["schemas"]["TreeGroup"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** TreeGroup */
+    TreeGroup: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Issues */
+      issues: components["schemas"]["TreeIssue"][];
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** TreeIssue */
+    TreeIssue: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
     };
     /** UploadDetail */
     UploadDetail: {
@@ -4767,6 +5129,296 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PortalBranding"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_help_home: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HelpHome"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_help_article: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+        article_slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ArticlePage"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_help_category: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+        category_slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryPage"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  record_help_event: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HelpEventIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Accepted"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_help_issue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+        issue_slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssuePage"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  search_help: {
+    parameters: {
+      query: {
+        q: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchResults"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_help_tree: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicTree"];
         };
       };
       /** @description Client error */

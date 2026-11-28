@@ -15,4 +15,7 @@ TABLES: list[str] = [
     "kb_article",
     "issue_node_ticket",
     "job_run",
+    # M5
+    "search_document",
+    "help_event",
 ]

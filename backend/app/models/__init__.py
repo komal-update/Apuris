@@ -1,6 +1,7 @@
 """Import every model here so Alembic's metadata sees it."""
 
 from app.models.base import Base, TenantScoped
+from app.models.help import HelpEvent, SearchDocument
 from app.models.identity import (
     ApiKey,
     AuditLog,
@@ -42,6 +43,7 @@ __all__ = [
     "DatasetUpload",
     "Department",
     "DepartmentAlias",
+    "HelpEvent",
     "HistoricalTicket",
     "Invitation",
     "IssueNode",
@@ -54,6 +56,7 @@ __all__ = [
     "ResolutionStep",
     "Role",
     "RolePermission",
+    "SearchDocument",
     "SlaPolicy",
     "Tenant",
     "TenantScoped",

@@ -12,6 +12,7 @@ from app.core.errors import NotFoundError
 from app.models import KbArticle
 from app.services.audit import Actor, record
 from app.services.embeddings import embed_one
+from app.services.help_centre import index_article
 
 
 async def list_articles(db: AsyncSession, status: str | None = None) -> list[KbArticle]:
@@ -92,6 +93,8 @@ async def update(
             diff={"fields": changed},
         )
     await db.flush()
+    if changed:
+        await index_article(db, tenant_id, article, article.id)
     return article
 
 
@@ -111,6 +114,7 @@ async def set_status(
             entity_id=article.id,
         )
     await db.flush()
+    await index_article(db, tenant_id, article, article.id)
     return article
 
 
@@ -129,3 +133,4 @@ async def delete(
         diff={"title": article.title},
     )
     await db.flush()
+    await index_article(db, tenant_id, None, article_id)

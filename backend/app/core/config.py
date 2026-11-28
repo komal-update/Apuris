@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     # Tenants with fewer historical tickets get their industry's starter tree instead.
     tree_min_history: int = 300
     tree_seed: int = 42
+    # Search: results found only by meaning need at least this cosine similarity.
+    search_min_similarity: float = 0.45
+    # Load the embedding model when the API starts, so the first search is fast.
+    warm_embeddings: bool = False
 
     @property
     def sync_database_url(self) -> str:
