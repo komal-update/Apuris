@@ -1,0 +1,47 @@
+# Install with `pip install pre-commit && pre-commit install` (or `uvx pre-commit install`).
+# Hooks use the project's own pinned tools so results match CI.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        args: [--unsafe]
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: uv run --project backend ruff check --fix
+        language: system
+        types: [python]
+        files: ^backend/
+      - id: black
+        name: black
+        entry: uv run --project backend black
+        language: system
+        types: [python]
+        files: ^backend/
+      - id: mypy
+        name: mypy
+        entry: bash -c "cd backend && uv run mypy app scripts"
+        language: system
+        types: [python]
+        files: ^backend/
+        pass_filenames: false
+      - id: eslint
+        name: eslint
+        entry: pnpm exec eslint --max-warnings=0 --no-warn-ignored
+        language: system
+        files: \.(ts|tsx|js)$
+      - id: prettier
+        name: prettier
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        files: \.(ts|tsx|js|css|json|ya?ml)$
+        exclude: ^(backend/|docs/openapi\.json|pnpm-lock\.yaml)
