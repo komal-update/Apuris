@@ -45,6 +45,21 @@ In a second terminal, load the demo data:
 make seed
 ```
 
+### Demo accounts
+
+All demo data is fictional. Every password is `Passw0rd!`.
+
+| Where | Workspace | Email |
+| --- | --- | --- |
+| Console, http://localhost:5173 | `tunewave` | `owner@tunewave.test` |
+| Console | `brightcart` | `owner@brightcart.test` |
+| Portal, http://tunewave.localhost:5174 | | `customer@tunewave.test` |
+| Portal, http://brightcart.localhost:5174 | | `customer@brightcart.test` |
+
+In development, emails (invitations, password resets, portal sign-in codes) are not
+sent; they are written to the backend log. Find them with
+`docker compose logs backend | grep email_sent`.
+
 ## Everyday commands
 
 ```sh
