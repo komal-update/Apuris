@@ -62,6 +62,37 @@ function shade(hex: string, factor: number): string {
  * whichever of near-black or white has the higher contrast, so buttons stay legible
  * whatever colour a tenant picks.
  */
+/**
+ * The colour darkened (on light backgrounds) or lightened (on dark ones) just enough to
+ * reach `min` contrast against `background`, for brand-coloured text and links.
+ */
+export function readableOn(color: string, background: string, min = 4.5): string {
+  const towardsWhite = luminance(background) < 0.5;
+  let current = color;
+  for (let i = 0; i < 40 && contrastRatio(current, background) < min; i++) {
+    current = towardsWhite ? mix(current, "#ffffff", 0.1) : shade(current, 0.9);
+  }
+  return current;
+}
+
+function mix(hex: string, other: string, amount: number): string {
+  const a = parseHex(hex);
+  const b = parseHex(other);
+  if (!a || !b) return hex;
+  return `#${a
+    .map((c, i) => Math.round(c + (b[i]! - c) * amount))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** Surfaces brand-coloured text sits on, per theme (keep in sync with tokens.css). */
+const LIGHT_SURFACES = ["#ffffff", "#f6f8f8", "#eef2f2"];
+const DARK_SURFACES = ["#141c1d", "#0c1213", "#1b2526"];
+
+function readableOnAll(color: string, surfaces: string[]): string {
+  return surfaces.reduce((c, bg) => readableOn(c, bg), color);
+}
+
 export function brandStyle(brandColor: string | null | undefined): CSSProperties {
   if (!brandColor || !parseHex(brandColor)) return {};
   const onDark = "#ffffff";
@@ -72,5 +103,8 @@ export function brandStyle(brandColor: string | null | undefined): CSSProperties
     "--brand": brandColor,
     "--brand-hover": shade(brandColor, contrast === onDark ? 0.85 : 1.1),
     "--brand-contrast": contrast,
+    // Brand-coloured text and links: AA on every surface of each theme.
+    "--brand-text-light": readableOnAll(brandColor, LIGHT_SURFACES),
+    "--brand-text-dark": readableOnAll(brandColor, DARK_SURFACES),
   } as CSSProperties;
 }

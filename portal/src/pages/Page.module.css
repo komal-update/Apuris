@@ -132,3 +132,9 @@
   color: var(--color-good-strong);
   font-size: var(--text-sm);
 }
+
+.loginWrap {
+  display: grid;
+  place-items: start center;
+  padding-top: var(--space-4);
+}
