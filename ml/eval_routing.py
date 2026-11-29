@@ -68,12 +68,7 @@ def load_data(embedder: Any) -> tuple[list[RoutingExample], list[DepartmentProfi
     for row in rows:
         created = _date(row["Created"])
         label = ALIASES.get(row["Team"].strip().lower())
-        if (
-            not label
-            or not created
-            or not row["Subject"].strip()
-            or not row["Description"].strip()
-        ):
+        if not label or not created or not row["Subject"].strip() or not row["Description"].strip():
             continue
         examples.append(
             RoutingExample(
@@ -135,11 +130,7 @@ def _latency_p95_ms(
         classifier.classify(row.text, profiles)
         durations.append((time.perf_counter() - start) * 1000)
     durations.sort()
-    return (
-        durations[min(len(durations) - 1, int(len(durations) * 0.95))]
-        if durations
-        else 0.0
-    )
+    return durations[min(len(durations) - 1, int(len(durations) * 0.95))] if durations else 0.0
 
 
 def _table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> str:
@@ -181,9 +172,7 @@ def _svg_chart(data: dict[str, dict[str, float]]) -> str:
         )
         for point in points:
             cx, cy = point.split(",")
-            elements.append(
-                f'<circle cx="{cx}" cy="{cy}" r="4" fill="{colors[model]}"/>'
-            )
+            elements.append(f'<circle cx="{cx}" cy="{cy}" r="4" fill="{colors[model]}"/>')
     elements.append(
         f'<text x="{left+plot_w/2}" y="{height-12}" text-anchor="middle" font-size="13">Labelled tickets (training subset)</text>'
     )
@@ -205,9 +194,7 @@ def run(chat_csv: Path | None = None) -> None:
     reports: dict[str, dict[str, Any]] = {}
     models: dict[str, Any] = {}
     zero = ZeroShot(embedder)
-    zero.calibrate(
-        [row.text for row in validation], [row.label for row in validation], profiles
-    )
+    zero.calibrate([row.text for row in validation], [row.label for row in validation], profiles)
     reports["ZeroShot"] = _metrics(zero, test, profiles)
     reports["ZeroShot"]["temperature"] = zero.temperature
     models["ZeroShot"] = zero
@@ -219,9 +206,7 @@ def run(chat_csv: Path | None = None) -> None:
             embedder,
             "balanced",
         )
-        model.calibrate(
-            [row.text for row in validation], [row.label for row in validation]
-        )
+        model.calibrate([row.text for row in validation], [row.label for row in validation])
         reports[name] = _metrics(model, test)
         reports[name]["temperature"] = model.temperature
         models[name] = model
@@ -252,9 +237,9 @@ def run(chat_csv: Path | None = None) -> None:
                 score = 0.0
             curve[name][str(requested)] = score
 
-    smallest = sorted(
-        Counter(row.label for row in core.train).items(), key=lambda item: item[1]
-    )[:2]
+    smallest = sorted(Counter(row.label for row in core.train).items(), key=lambda item: item[1])[
+        :2
+    ]
     imbalance_rows: list[list[object]] = []
     for name in ("EmbedLR", "TfidfLR"):
         for weight in (None, "balanced"):
@@ -308,9 +293,7 @@ def run(chat_csv: Path | None = None) -> None:
         for item in values["calibration_bins"]
     ]
     sizes = sorted(curve["ZeroShot"], key=int)
-    curve_rows = [
-        [size, *(f"{curve[name][size]:.3f}" for name in models)] for size in sizes
-    ]
+    curve_rows = [[size, *(f"{curve[name][size]:.3f}" for name in models)] for size in sizes]
     report = f"""# Stage C routing evaluation
 
 Generated from the fictional Tunewave history (`{len(examples):,}` usable, deduplicated examples) on {datetime.now(UTC).date().isoformat()}. All splits are temporal; the newest 15% per department is the final test set and duplicates are removed before splitting using quantized embedding fingerprints. Embeddings: `{embedder.name}`. Validation data is taken from the training period to calibrate confidence temperatures. CPU, single-process run.
@@ -352,9 +335,7 @@ Confidence is temperature-scaled on the validation subset. Per-class recall abov
         report += f"### {name} confusion matrix\n\nLabels: `{', '.join(values['labels'])}`\n\n```text\n{json.dumps(values['confusion_matrix'])}\n```\n\n"
     REPORT_PATH.write_text(report, encoding="utf-8")
     print(f"Wrote {REPORT_PATH.relative_to(ROOT)}")
-    print(
-        _table(["Strategy", "Macro F1", "Accuracy", "Temperature", "P95 ms"], main_rows)
-    )
+    print(_table(["Strategy", "Macro F1", "Accuracy", "Temperature", "P95 ms"], main_rows))
 
 
 def _evaluate_guided(path: Path, embedder: Any) -> str:
@@ -362,9 +343,7 @@ def _evaluate_guided(path: Path, embedder: Any) -> str:
         rows = list(csv.DictReader(source))
     needed = {"subject", "body", "department", "created", "issue_path"}
     if not rows or not needed.issubset(rows[0]):
-        raise ValueError(
-            f"chat export must include columns: {', '.join(sorted(needed))}"
-        )
+        raise ValueError(f"chat export must include columns: {', '.join(sorted(needed))}")
     examples_with, examples_without = [], []
     for index, row in enumerate(rows):
         date = datetime.fromisoformat(row["created"].replace("Z", "+00:00"))
@@ -387,9 +366,7 @@ def _evaluate_guided(path: Path, embedder: Any) -> str:
     ):
         split = split_by_time(dedupe_embeddings(collection, embedder))
         if not split.test or len({row.label for row in split.train}) < 2:
-            results.append(
-                f"{label}: insufficient labelled examples for a stratified split"
-            )
+            results.append(f"{label}: insufficient labelled examples for a stratified split")
             continue
         model = TfidfLR()
         model.fit([row.text for row in split.train], [row.label for row in split.train])

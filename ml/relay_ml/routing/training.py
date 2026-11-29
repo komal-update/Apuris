@@ -51,9 +51,7 @@ def dedupe_embeddings(
     return sorted((row for row, _ in latest.values()), key=lambda row: row.at)
 
 
-def split_by_time(
-    examples: list[RoutingExample], test_fraction: float = TEST_FRACTION
-) -> Split:
+def split_by_time(examples: list[RoutingExample], test_fraction: float = TEST_FRACTION) -> Split:
     """Hold out each class's newest examples to preserve time order and class coverage."""
     by_label: dict[str, list[RoutingExample]] = {}
     for row in sorted(examples, key=lambda item: (item.at, item.example_id or "")):
@@ -108,8 +106,7 @@ def _metrics(
         probabilities = classifier.model.predict_proba(features)
         probabilities = _calibrated_probabilities(probabilities, classifier.temperature)
         guessed = [
-            str(classifier.model.classes_[index])
-            for index in np.argmax(probabilities, axis=1)
+            str(classifier.model.classes_[index]) for index in np.argmax(probabilities, axis=1)
         ]
         confidences = probabilities.max(axis=1).tolist()
     elif isinstance(classifier, EmbedLR):
@@ -117,8 +114,7 @@ def _metrics(
         probabilities = classifier.model.predict_proba(features)
         probabilities = _calibrated_probabilities(probabilities, classifier.temperature)
         guessed = [
-            str(classifier.model.classes_[index])
-            for index in np.argmax(probabilities, axis=1)
+            str(classifier.model.classes_[index]) for index in np.argmax(probabilities, axis=1)
         ]
         confidences = probabilities.max(axis=1).tolist()
     else:
@@ -136,12 +132,8 @@ def _metrics(
         if not indexes:
             continue
         average_confidence = float(np.mean([confidences[index] for index in indexes]))
-        accuracy = float(
-            np.mean([guessed[index] == examples[index].label for index in indexes])
-        )
-        calibration_error += (
-            len(indexes) / len(examples) * abs(average_confidence - accuracy)
-        )
+        accuracy = float(np.mean([guessed[index] == examples[index].label for index in indexes]))
+        calibration_error += len(indexes) / len(examples) * abs(average_confidence - accuracy)
         calibration_bins.append(
             {
                 "range": f"{lower:.1f}-{lower + 0.1:.1f}",
@@ -184,9 +176,7 @@ def _metrics(
     }
 
 
-def _calibrated_probabilities(
-    probabilities: np.ndarray, temperature: float
-) -> np.ndarray:
+def _calibrated_probabilities(probabilities: np.ndarray, temperature: float) -> np.ndarray:
     logits = np.log(np.clip(probabilities, 1e-8, 1.0)) / temperature
     logits -= logits.max(axis=1, keepdims=True)
     calibrated = np.exp(logits)
