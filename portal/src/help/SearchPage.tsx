@@ -16,6 +16,7 @@ export function SearchPage() {
       <Breadcrumbs items={[{ label: "Search" }]} />
       <h1 className={styles.pageTitle}>Search results</h1>
       <SearchBox key={q} initial={q} />
+      <Link to={`/chat?q=${encodeURIComponent(q)}`}>Chat about this search</Link>
       {results.isFetching && !data && <p role="status">Searching…</p>}
       {data && (
         <>

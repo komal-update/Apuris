@@ -1,0 +1,106 @@
+.layout {
+  display: grid;
+  align-items: start;
+  gap: var(--space-5, 1.25rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel,
+.rail,
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  padding: 1rem;
+  min-width: 0;
+}
+
+.panel,
+.card,
+.verify {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.header,
+.buttons,
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: end;
+}
+
+.header {
+  align-items: center;
+}
+.header h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.card h2,
+.rail h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+.card p,
+.rail p {
+  margin: 0;
+}
+.card .buttons {
+  padding-top: 0.4rem;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border-radius: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.messages {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  max-height: min(48vh, 28rem);
+  overflow: auto;
+  padding: 0.25rem;
+}
+.message,
+.customer {
+  border-radius: 0.85rem;
+  padding: 0.65rem 0.85rem;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.message {
+  background: var(--color-surface-2);
+}
+.customer {
+  align-self: flex-end;
+  background: var(--color-accent-subtle);
+}
+.composer > :first-child {
+  flex: 1;
+  min-width: 12rem;
+}
+.upload {
+  display: grid;
+  gap: 0.35rem;
+}
+.upload input {
+  max-width: 100%;
+}
+.error {
+  color: var(--color-crit-strong);
+  margin: 0;
+}
+
+@media (min-width: 55rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 28%);
+  }
+}

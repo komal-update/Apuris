@@ -1,6 +1,6 @@
 # Architecture
 
-> Stage A (milestones M1–M3) and Stage B (M4 issue tree, M5 help centre, M6 tickets).
+> Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), and Stage C (M7 guided assistant).
 
 ## Components
 
@@ -697,3 +697,44 @@ erDiagram
 All seven tables have the tenant RLS policy. The app role can't UPDATE or DELETE
 `domain_event`. `relay_active_tenant_ids()` (SECURITY DEFINER) lets the beat list tenants
 without a tenant context.
+
+## Guided assistant (M7)
+
+```mermaid
+stateDiagram-v2
+  [*] --> GREETING
+  GREETING --> MATCHING: describe problem
+  GREETING --> STEPS: open from issue
+  MATCHING --> CLARIFY: weak match
+  CLARIFY --> MATCHING: answer once
+  MATCHING --> STEPS: select issue
+  MATCHING --> DRAFT: something else or no match after clarification
+  STEPS --> STEPS: next reviewed fix, up to three
+  STEPS --> SOLVED: fixed
+  STEPS --> DRAFT: exhausted fixes
+  DRAFT --> SENT: verified customer confirms
+  GREETING --> ABANDONED: idle for 30 minutes
+  MATCHING --> ABANDONED: idle for 30 minutes
+  CLARIFY --> ABANDONED: idle for 30 minutes
+  STEPS --> ABANDONED: idle for 30 minutes
+  DRAFT --> ABANDONED: idle for 30 minutes
+```
+
+```mermaid
+erDiagram
+  tenant ||--o| chat_settings : configures
+  tenant ||--o{ chat_session : serves
+  customer o|--o{ chat_session : claims
+  chat_session ||--o{ chat_message : contains
+  chat_session ||--o{ nav_step : follows
+  chat_session ||--o{ bot_attempt : tries
+  chat_session ||--o| ticket_draft : prepares
+  ticket_draft ||--o| ticket : confirms
+  issue_node ||--o{ nav_step : records
+  resolution_step o|--o{ bot_attempt : references
+```
+
+Chat endpoints use tenant RLS and customer or resume-credential ownership checks. The
+API persists redacted transcripts and publishes committed session snapshots over SSE.
+Temporary typing indicators live in Redis. Beat expires idle sessions. Ticket confirmation
+uses the existing ticket transaction, SLA timers, attachments, domain events and outbox.

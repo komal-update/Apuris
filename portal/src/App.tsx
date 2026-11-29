@@ -4,6 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { PortalAuthProvider } from "./auth/PortalAuthProvider";
+import { ChatPage, WidgetPage } from "./chat/ChatPage";
 import { ArticlePage } from "./help/ArticlePage";
 import { CategoryPage } from "./help/CategoryPage";
 import { HelpHomePage } from "./help/HelpHomePage";
@@ -25,12 +26,14 @@ const SignInPage = lazy(() =>
 export function AppRoutes({ hostname }: { hostname?: string }) {
   return (
     <Routes>
+      <Route path="widget/frame" element={<WidgetPage />} />
       <Route element={<TenantLayout hostname={hostname} />}>
         <Route index element={<HelpHomePage />} />
         <Route path="c/:categorySlug" element={<CategoryPage />} />
         <Route path="i/:issueSlug" element={<IssuePage />} />
         <Route path="a/:articleSlug" element={<ArticlePage />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="chat" element={<ChatPage />} />
         <Route
           path="login"
           element={

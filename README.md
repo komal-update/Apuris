@@ -85,6 +85,18 @@ In development, emails (invitations, password resets, portal sign-in codes) are 
 sent; they are written to the backend log. Find them with
 `docker compose logs backend | grep email_sent`.
 
+## Demo the guided assistant (M7)
+
+Open **Chat** in the Tunewave or Brightcart help centre and describe a problem.
+You can also open **Chat about this** from a published issue. Try the fixes in
+order, then either mark the chat helpful or review and send the ticket draft.
+First-time customers can verify their email in the draft. Development email codes
+appear in the backend log.
+
+To try embedding the same assistant, open **Settings → Chat and widget** in the
+console, save the exact origin of your test page, and copy the embed code.
+See [the widget API notes](docs/api.md#guided-assistant-m7) for signed identity.
+
 ## Everyday commands
 
 ```sh
