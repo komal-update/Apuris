@@ -1,0 +1,64 @@
+- {
+    "name": "unmatched-1-clarify",
+    "query": "qzxv zzzz",
+    "weak": true,
+    "actions": ["weak-text", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-2-clarify",
+    "query": "hmm",
+    "weak": true,
+    "actions": ["category", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-3-clarify",
+    "query": "???",
+    "weak": true,
+    "actions": ["weak-text", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-4-clarify",
+    "query": "asdf 123",
+    "weak": true,
+    "actions": ["category", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-5-clarify",
+    "query": "help",
+    "weak": true,
+    "actions": ["weak-text", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-6-clarify",
+    "query": "madad chahiye",
+    "weak": true,
+    "actions": ["category", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-7-clarify",
+    "query": "some issue",
+    "weak": true,
+    "actions": ["weak-text", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }
+- {
+    "name": "unmatched-8-clarify",
+    "query": "not sure",
+    "weak": true,
+    "actions": ["category", "else"],
+    "state": "DRAFT",
+    "attempts": 0,
+  }

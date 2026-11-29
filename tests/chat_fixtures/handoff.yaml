@@ -1,0 +1,64 @@
+- {
+    "name": "problem-1-all-fixes-failed",
+    "query": "My delivery never arrived",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": true,
+  }
+- {
+    "name": "problem-2-all-fixes-failed",
+    "query": "Parcel was marked delivered but is missing",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": true,
+  }
+- {
+    "name": "problem-3-all-fixes-failed",
+    "query": "Courier marked my order delivered",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": true,
+  }
+- {
+    "name": "problem-4-all-fixes-failed",
+    "query": "Order delivered dikha raha hai par mila nahi",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": false,
+  }
+- {
+    "name": "problem-5-all-fixes-failed",
+    "query": "Mera parcel nahi mila",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": false,
+  }
+- {
+    "name": "problem-6-all-fixes-failed",
+    "query": "Delivery says complete and nothing is here",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": false,
+  }
+- {
+    "name": "problem-7-all-fixes-failed",
+    "query": "The box is missing from my doorstep",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": false,
+  }
+- {
+    "name": "problem-8-all-fixes-failed",
+    "query": "Could you help find my missing package?",
+    "actions": ["issue", "failed", "failed", "failed"],
+    "state": "DRAFT",
+    "attempts": 3,
+    "verify": false,
+  }

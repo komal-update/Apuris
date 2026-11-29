@@ -2,7 +2,18 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import auth, help, issue_tree, kb, onboarding, portal, team, tenant, tickets
+from app.api.v1 import (
+    auth,
+    chat,
+    help,
+    issue_tree,
+    kb,
+    onboarding,
+    portal,
+    team,
+    tenant,
+    tickets,
+)
 from app.schemas.common import ERROR_RESPONSES
 
 api_router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
@@ -16,3 +27,5 @@ api_router.include_router(portal.router)
 api_router.include_router(help.router)
 api_router.include_router(tickets.router)
 api_router.include_router(tickets.portal_router)
+api_router.include_router(chat.router)
+api_router.include_router(chat.console_router)

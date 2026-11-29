@@ -1,0 +1,168 @@
+- {
+    "name": "problem-1-solved-at-1",
+    "query": "My delivery never arrived",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-1-solved-at-2",
+    "query": "My delivery never arrived",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-1-solved-at-3",
+    "query": "My delivery never arrived",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-2-solved-at-1",
+    "query": "Parcel was marked delivered but is missing",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-2-solved-at-2",
+    "query": "Parcel was marked delivered but is missing",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-2-solved-at-3",
+    "query": "Parcel was marked delivered but is missing",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-3-solved-at-1",
+    "query": "Courier marked my order delivered",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-3-solved-at-2",
+    "query": "Courier marked my order delivered",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-3-solved-at-3",
+    "query": "Courier marked my order delivered",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-4-solved-at-1",
+    "query": "Order delivered dikha raha hai par mila nahi",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-4-solved-at-2",
+    "query": "Order delivered dikha raha hai par mila nahi",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-4-solved-at-3",
+    "query": "Order delivered dikha raha hai par mila nahi",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-5-solved-at-1",
+    "query": "Mera parcel nahi mila",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-5-solved-at-2",
+    "query": "Mera parcel nahi mila",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-5-solved-at-3",
+    "query": "Mera parcel nahi mila",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-6-solved-at-1",
+    "query": "Delivery says complete and nothing is here",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-6-solved-at-2",
+    "query": "Delivery says complete and nothing is here",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-6-solved-at-3",
+    "query": "Delivery says complete and nothing is here",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-7-solved-at-1",
+    "query": "The box is missing from my doorstep",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-7-solved-at-2",
+    "query": "The box is missing from my doorstep",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-7-solved-at-3",
+    "query": "The box is missing from my doorstep",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }
+- {
+    "name": "problem-8-solved-at-1",
+    "query": "Could you help find my missing package?",
+    "actions": ["issue", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 1,
+  }
+- {
+    "name": "problem-8-solved-at-2",
+    "query": "Could you help find my missing package?",
+    "actions": ["issue", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 2,
+  }
+- {
+    "name": "problem-8-solved-at-3",
+    "query": "Could you help find my missing package?",
+    "actions": ["issue", "failed", "failed", "fixed", "rate"],
+    "state": "SOLVED",
+    "attempts": 3,
+  }

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Department, IssueNode
@@ -43,11 +44,14 @@ async def triage_department(db: AsyncSession, tenant_id: uuid.UUID) -> Departmen
         await db.execute(select(Department).where(Department.name == TRIAGE_NAME))
     ).scalar_one_or_none()
     if department is None:
-        department = Department(
-            tenant_id=tenant_id, name=TRIAGE_NAME, description=TRIAGE_DESCRIPTION
+        await db.execute(
+            insert(Department)
+            .values(tenant_id=tenant_id, name=TRIAGE_NAME, description=TRIAGE_DESCRIPTION)
+            .on_conflict_do_nothing(index_elements=[Department.tenant_id, Department.name])
         )
-        db.add(department)
-        await db.flush()
+        department = (
+            await db.execute(select(Department).where(Department.name == TRIAGE_NAME))
+        ).scalar_one()
     return department
 
 
@@ -58,7 +62,10 @@ class RuleRouter:
         node = await db.get(IssueNode, ticket.issue_node_id) if ticket.issue_node_id else None
         if node is not None and node.default_department_id is not None:
             return RouteDecision(
-                node.default_department_id, "rule", node.department_purity, node.default_priority
+                node.default_department_id,
+                "rule",
+                node.department_purity,
+                node.default_priority,
             )
         triage = await triage_department(db, ticket.tenant_id)
         priority = node.default_priority if node is not None else None

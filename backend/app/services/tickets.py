@@ -33,7 +33,7 @@ from app.models import (
 )
 from app.services import notifications
 from app.services.audit import Actor
-from app.services.routing import RouteInput, get_router
+from app.services.routing import RouteDecision, RouteInput, get_router
 
 DEFAULT_PRIORITY = "P3"
 REOPEN_WINDOW = timedelta(days=7)
@@ -84,6 +84,8 @@ class NewTicket:
     chat_session_id: str | None = None
     transcript_ref: str | None = None
     confirmed_summary: str | None = None
+    chat_path: list[str] | None = None
+    user_summary: str | None = None
     attachments: list[FileRef] = field(default_factory=list)
 
 
@@ -180,15 +182,19 @@ def _mime_for(name: str) -> str:
 
 
 def presign_attachment(
-    tenant_id: uuid.UUID, filename: str, size_bytes: int
+    tenant_id: uuid.UUID, filename: str, size_bytes: int, *, scope: str = ""
 ) -> tuple[str, PresignedPost, int]:
     mime = _mime_for(filename)
     if size_bytes > MAX_FILE_BYTES:
         raise AppError("Files can be up to 10 MB.", code="file_too_large")
     safe = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name).strip("._")[-120:] or "file"
-    key = f"{_attachment_prefix(tenant_id)}{uuid.uuid4().hex}/{safe}"
+    key = f"{_attachment_prefix(tenant_id)}{scope}{uuid.uuid4().hex}/{safe}"
     expires = 15 * 60
-    return key, get_object_store().presign_post(key, mime, MAX_FILE_BYTES, expires), expires
+    return (
+        key,
+        get_object_store().presign_post(key, mime, MAX_FILE_BYTES, expires),
+        expires,
+    )
 
 
 async def attach(
@@ -211,7 +217,8 @@ async def attach(
         size = get_object_store().size(ref.file_key)
         if size is None:
             raise AppError(
-                "We can't find an uploaded file. Upload it again.", code="upload_missing"
+                "We can't find an uploaded file. Upload it again.",
+                code="upload_missing",
             )
         if size > MAX_FILE_BYTES:
             raise AppError("Files can be up to 10 MB.", code="file_too_large")
@@ -301,12 +308,18 @@ async def _start_sla(db: AsyncSession, ticket: Ticket) -> SlaTimer | None:
 
 
 async def create(
-    db: AsyncSession, tenant: Tenant, customer: Customer, data: NewTicket, actor: Actor
+    db: AsyncSession,
+    tenant: Tenant,
+    customer: Customer,
+    data: NewTicket,
+    actor: Actor,
+    *,
+    route_preview: RouteDecision | None = None,
 ) -> Ticket:
     node = await _published_leaf(db, data.issue_node_id) if data.issue_node_id else None
     if len(data.attachments) > MAX_FILES:
         raise AppError(f"Attach up to {MAX_FILES} files.", code="too_many_files")
-    decision = await get_router().route(
+    decision = route_preview or await get_router().route(
         db, RouteInput(tenant.id, data.issue_node_id, data.subject, data.description)
     )
     path = await issue_path(db, node.id) if node else []
@@ -328,6 +341,11 @@ async def create(
         routing_confidence=decision.confidence,
         source_payload={
             "issue_path": [n.title for n in path],
+            **(
+                {"path": data.chat_path, "user_summary": data.user_summary}
+                if data.chat_path is not None
+                else {}
+            ),
             "issue_lineage_id": str(node.lineage_id) if node else None,
             "steps_tried": data.steps_tried,
             "chat_session_id": data.chat_session_id,
@@ -395,7 +413,10 @@ async def transition(db: AsyncSession, ticket: Ticket, to: str, actor: Actor) ->
         ticket.closed_at = now()
     _event(db, ticket, "status", actor, old, to)
 
-    template = {"waiting_on_customer": "waiting_on_customer", "resolved": "resolved"}.get(to)
+    template = {
+        "waiting_on_customer": "waiting_on_customer",
+        "resolved": "resolved",
+    }.get(to)
     if reopening:
         template = "reopened"
     if template:

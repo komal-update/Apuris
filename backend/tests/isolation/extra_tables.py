@@ -1,6 +1,12 @@
 """Tenant-owned tables added after M2; each has its own isolation tests."""
 
 TABLES: list[str] = [
+    "chat_session",
+    "chat_message",
+    "nav_step",
+    "bot_attempt",
+    "ticket_draft",
+    "chat_settings",
     "department",
     "department_alias",
     "business_hours",

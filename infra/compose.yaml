@@ -39,6 +39,7 @@ x-backend: &backend
     - ./backend:/app
     - ./ml:/ml
     - ./docs:/docs
+    - ./tests:/tests:ro
     - ./infra/seed:/seed
     # Sentence-transformers model cache (~470 MB, downloaded on first use).
     - hfcache:/home/relay/.cache/huggingface
