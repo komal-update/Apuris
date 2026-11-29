@@ -47,6 +47,8 @@ class CsatIn(BaseModel):
 
 
 class CsatOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     ticket_id: uuid.UUID
     score: int

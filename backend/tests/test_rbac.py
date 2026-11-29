@@ -28,6 +28,8 @@ PUBLIC = {
     "get_help_article",
     "search_help",
     "record_help_event",
+    # The signed token authenticates this one-click rating route.
+    "submit_email_csat",
 }
 
 
