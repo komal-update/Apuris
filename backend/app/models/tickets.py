@@ -95,7 +95,9 @@ class Ticket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     # reference, customer-confirmed summary (the chatbot fills the last ones in M7).
     source_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     first_responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_response_business_minutes: Mapped[int | None] = mapped_column(Integer)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution_business_minutes: Mapped[int | None] = mapped_column(Integer)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closure_code_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("closure_code.id", ondelete="SET NULL")
@@ -375,7 +377,7 @@ class NotificationOutbox(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
 
     __tablename__ = "notification_outbox"
     __table_args__ = (
-        CheckConstraint("channel = 'email'", name="channel"),
+        CheckConstraint("channel IN ('email', 'slack')", name="channel"),
         CheckConstraint("status IN ('pending', 'sent', 'failed')", name="status"),
         Index("ix_notification_outbox_tenant_status", "tenant_id", "status"),
     )

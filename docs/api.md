@@ -392,3 +392,38 @@ The minute worker marks overdue active timers and checks escalation rules. Every
 minute it writes risk scores; 30-minute feature snapshots are labelled when the timer
 stops or breaches. The current deployment serves the shared logistic baseline until a
 seeded replay has enough labelled snapshots to train a live artifact.
+
+## KPI analytics and alerts (M12)
+
+Analytics routes require staff `ticket:read`; agents and leads are restricted to their
+assigned department, while owners and admins may query all departments. Every endpoint
+is tenant-scoped. `from` and `to` are ISO timestamps; omitted dates default to the last
+30 days. Supported dashboard filters are `department_id`, `priority`, `channel`,
+`category_id` and `closure_code_id`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/analytics/definitions` | KPI names, units and formula notes. |
+| GET | `/analytics/kpis` | Current and previous period values, percentage changes, sparklines and rollup freshness; accepts `grain=hour|day`. |
+| GET | `/analytics/series` | Time series for a `code`, including cumulative backlog. |
+| GET | `/analytics/breakdown` | KPI grouped by department, priority, channel, category or closure code. |
+| GET | `/analytics/heatmap` | KPI grouped by weekday/hour, priority or closure code. |
+| GET | `/analytics/decomposition` | Next level of category → department → priority → closure code for a JSON `path`. |
+| GET | `/analytics/tickets` | Up to 500 matching tickets for chart drill-through. |
+| GET / POST | `/analytics/alert-rules` | List rules or create a rule; creation requires `onboarding:write`. |
+| PUT / DELETE | `/analytics/alert-rules/{rule_id}` | Update or remove a tenant-owned rule; requires `onboarding:write`. |
+| GET | `/analytics/alerts` | Latest alert history visible to the caller's department scope. |
+| POST | `/analytics/alerts/evaluate` | Schedule an immediate evaluation; requires `onboarding:write`. |
+
+Alert conditions accept `operator` (`below` or `above`), a numeric `value`, and a
+1–90-day window. `scope` may select a department, priority, channel, category or closure
+code. Select at least one delivery channel; email recipients are addresses and Slack
+recipients are HTTPS incoming webhook URLs. Hourly evaluation writes an idempotent alert
+record and queues delivery through the notification outbox.
+
+The console's **Company overview** has date presets, shared filters in the URL, KPI tiles,
+time-series and breakdown charts, a decomposition tree, heatmaps, ticket drill-through,
+CSV export and accessible data tables. **Analytics alerts** edits rules and lists recent
+alerts. The dashboard is served only from `kpi_snapshot_hourly` and
+`kpi_snapshot_daily`; raw tickets are read only when the user drills through to ticket
+rows.

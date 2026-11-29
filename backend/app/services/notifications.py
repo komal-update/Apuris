@@ -17,6 +17,10 @@ from app.models import Customer, NotificationOutbox, NotificationPreference, Ten
 
 # template -> (subject, first paragraph). {display_id} etc. come from the payload.
 TEMPLATES: dict[str, tuple[str, str]] = {
+    "kpi_alert": (
+        "Relay dashboard alert",
+        "A KPI alert rule fired: {message}",
+    ),
     "staff_assigned": (
         "Assigned to you: {display_id}",
         'You were assigned the support request "{subject}".',
@@ -124,6 +128,21 @@ def render(template: str, payload: dict[str, Any]) -> Email:
     values = {k: str(v) for k, v in payload.items()}
     subject = subject_t.format_map(values)
     intro = intro_t.format_map(values)
+    if template == "kpi_alert":
+        tenant = values.get("tenant_name", "Relay")
+        safe_intro = html.escape(intro)
+        page = f"""<!doctype html>
+<html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:sans-serif;color:#18181b">
+<table role="presentation" width="100%" style="max-width:560px;margin:auto;background:#fff;border-radius:8px;overflow:hidden">
+<tr><td style="background:#4f46e5;color:#fff;padding:16px 24px;font-weight:600">{html.escape(tenant)}</td></tr>
+<tr><td style="padding:24px"><p>{safe_intro}</p><p>Open Relay to review the dashboard alert.</p></td></tr>
+</table></body></html>"""
+        return Email(
+            to=values.get("to", ""),
+            subject=subject,
+            body=f"{intro}\n\nOpen Relay to review the dashboard alert.\n",
+            html=page,
+        )
     name, tenant = values["customer_name"], values["tenant_name"]
     link = values.get("rating_link", values["link"])
     if template == "csat_request":

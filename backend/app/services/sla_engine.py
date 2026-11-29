@@ -97,6 +97,22 @@ async def remaining_business_minutes(
     )
 
 
+async def elapsed_business_minutes(
+    db: AsyncSession, ticket: Ticket, start: datetime, end: datetime
+) -> int:
+    policy = await db.get(SlaPolicy, ticket.sla_policy_id) if ticket.sla_policy_id else None
+    hours = await _hours(db, ticket)
+    if policy is None or not policy.business_hours_only or hours is None:
+        return max(0, int((end - start).total_seconds() // 60))
+    return business_minutes_between(
+        start,
+        end,
+        timezone=hours.timezone,
+        weekly_schedule=hours.weekly_schedule,
+        holidays=holiday_dates(hours.holidays),
+    )
+
+
 async def targets(db: AsyncSession, ticket: Ticket) -> dict[str, int]:
     policy = (
         await db.execute(select(SlaPolicy).where(SlaPolicy.priority == ticket.priority))
@@ -239,7 +255,11 @@ async def breached(db: AsyncSession, tenant_id: uuid.UUID, at: datetime | None =
             DomainEvent(
                 tenant_id=tenant_id,
                 type="sla.breached",
-                payload={"ticket_id": str(ticket.id), "timer_id": str(timer.id), "kind": timer.kind},
+                payload={
+                    "ticket_id": str(ticket.id),
+                    "timer_id": str(timer.id),
+                    "kind": timer.kind,
+                },
             )
         )
         count += 1
@@ -285,7 +305,9 @@ async def risk_features(
         )
         presence = (
             await db.execute(
-                select(func.count(AgentPresence.id), func.coalesce(func.sum(AgentPresence.capacity), 0))
+                select(
+                    func.count(AgentPresence.id), func.coalesce(func.sum(AgentPresence.capacity), 0)
+                )
                 .join(User, User.id == AgentPresence.user_id)
                 .where(User.department_id == ticket.department_id, AgentPresence.status == "online")
             )
@@ -300,7 +322,9 @@ async def risk_features(
         )
         features["online_agent_load"] = float(assigned or 0) / max(1, int(presence[1] or 0))
         recent_timers = await db.execute(
-            select(func.count(SlaTimer.id), func.count(SlaTimer.id).filter(SlaTimer.breached.is_(True)))
+            select(
+                func.count(SlaTimer.id), func.count(SlaTimer.id).filter(SlaTimer.breached.is_(True))
+            )
             .join(Ticket, Ticket.id == SlaTimer.ticket_id)
             .where(
                 Ticket.department_id == ticket.department_id,
@@ -312,7 +336,15 @@ async def risk_features(
         total, breached_count = recent_timers.one()
         features["department_breach_rate_7d"] = float(breached_count or 0) / max(1, int(total or 0))
     customer = await db.get(Customer, ticket.customer_id)
-    features["customer_tier"] = float({"basic": 0, "standard": 1, "premium": 2, "enterprise": 3}.get((customer.tier or "").casefold(), 0)) if customer else 0.0
+    features["customer_tier"] = (
+        float(
+            {"basic": 0, "standard": 1, "premium": 2, "enterprise": 3}.get(
+                (customer.tier or "").casefold(), 0
+            )
+        )
+        if customer
+        else 0.0
+    )
     positive = {"great", "good", "thanks", "fixed", "love", "working", "resolved"}
     negative = {"broken", "bad", "failed", "error", "angry", "slow", "lost", "urgent"}
     tokens = set(ticket.description.casefold().split())
@@ -336,18 +368,20 @@ async def risk_features(
     return features
 
 
-async def _record_snapshot(
-    db: AsyncSession, ticket: Ticket, timer: SlaTimer, at: datetime
-) -> None:
+async def _record_snapshot(db: AsyncSession, ticket: Ticket, timer: SlaTimer, at: datetime) -> None:
     slot = at.astimezone(UTC).replace(minute=(at.minute // 30) * 30, second=0, microsecond=0)
-    statement = insert(SlaSnapshot).values(
-        tenant_id=ticket.tenant_id,
-        ticket_id=ticket.id,
-        timer_id=timer.id,
-        cycle=timer.cycle,
-        slot_at=slot,
-        features=await risk_features(db, ticket, timer, at),
-    ).on_conflict_do_nothing(constraint="uq_sla_snapshot_timer_id_cycle_slot_at")
+    statement = (
+        insert(SlaSnapshot)
+        .values(
+            tenant_id=ticket.tenant_id,
+            ticket_id=ticket.id,
+            timer_id=timer.id,
+            cycle=timer.cycle,
+            slot_at=slot,
+            features=await risk_features(db, ticket, timer, at),
+        )
+        .on_conflict_do_nothing(constraint="uq_sla_snapshot_timer_id_cycle_slot_at")
+    )
     await db.execute(statement)
 
 
@@ -370,7 +404,10 @@ def explain(features: dict[str, float]) -> list[dict[str, str]]:
     priority = int(features["priority"])
     drivers = [
         {"label": f"{used}% of the SLA time used", "impact": "risk"},
-        {"label": f"{remaining} minutes remain", "impact": "risk" if remaining < 60 else "protective"},
+        {
+            "label": f"{remaining} minutes remain",
+            "impact": "risk" if remaining < 60 else "protective",
+        },
     ]
     if priority >= 2:
         drivers.append({"label": "High priority ticket", "impact": "risk"})
@@ -425,9 +462,9 @@ async def score_tenant(db: AsyncSession, tenant_id: uuid.UUID, at: datetime | No
         features = await risk_features(db, ticket, timer, now)
         probability = (
             float(
-                classifier.predict_proba(
-                    [[features.get(name, 0.0) for name in RISK_FEATURES]]
-                )[0][1]
+                classifier.predict_proba([[features.get(name, 0.0) for name in RISK_FEATURES]])[0][
+                    1
+                ]
             )
             if classifier is not None
             else baseline_probability(features)
@@ -449,19 +486,27 @@ async def score_tenant(db: AsyncSession, tenant_id: uuid.UUID, at: datetime | No
     return count
 
 
-def rule_matches(condition: dict[str, Any], probability: float, band: str, timer: SlaTimer, now: datetime) -> bool:
+def rule_matches(
+    condition: dict[str, Any], probability: float, band: str, timer: SlaTimer, now: datetime
+) -> bool:
     if "risk_band" in condition and condition["risk_band"] != band:
         return False
-    if "minutes_to_breach_lt" in condition and (timer.due_at - now).total_seconds() / 60 >= float(condition["minutes_to_breach_lt"]):
+    if "minutes_to_breach_lt" in condition and (timer.due_at - now).total_seconds() / 60 >= float(
+        condition["minutes_to_breach_lt"]
+    ):
         return False
     if condition.get("breached") is True and not timer.breached:
         return False
     return bool(condition)
 
 
-async def fire_escalations(db: AsyncSession, tenant_id: uuid.UUID, now: datetime | None = None) -> int:
+async def fire_escalations(
+    db: AsyncSession, tenant_id: uuid.UUID, now: datetime | None = None
+) -> int:
     current = now or utcnow()
-    rules = list((await db.scalars(select(EscalationRule).where(EscalationRule.is_active.is_(True)))).all())
+    rules = list(
+        (await db.scalars(select(EscalationRule).where(EscalationRule.is_active.is_(True)))).all()
+    )
     rows = await db.execute(
         select(Ticket, SlaTimer)
         .join(SlaTimer, SlaTimer.ticket_id == Ticket.id)
@@ -469,22 +514,41 @@ async def fire_escalations(db: AsyncSession, tenant_id: uuid.UUID, now: datetime
     )
     count = 0
     for ticket, timer in rows:
-        score = await db.get(SlaRisk, timer.latest_risk_score_id) if timer.latest_risk_score_id else None
+        score = (
+            await db.get(SlaRisk, timer.latest_risk_score_id)
+            if timer.latest_risk_score_id
+            else None
+        )
         probability = score.probability if score else 0.0
         band = score.band if score else "low"
         for rule in rules:
             if not rule_matches(rule.condition, probability, band, timer, current):
                 continue
-            statement = insert(SlaEscalation).values(
-                tenant_id=tenant_id,
-                ticket_id=ticket.id,
-                rule_id=rule.id,
-                level=1,
-                actions_taken=rule.actions,
-                at=current,
-            ).on_conflict_do_nothing(constraint="uq_escalation_ticket_id_rule_id_level").returning(SlaEscalation.id)
+            statement = (
+                insert(SlaEscalation)
+                .values(
+                    tenant_id=tenant_id,
+                    ticket_id=ticket.id,
+                    rule_id=rule.id,
+                    level=1,
+                    actions_taken=rule.actions,
+                    at=current,
+                )
+                .on_conflict_do_nothing(constraint="uq_escalation_ticket_id_rule_id_level")
+                .returning(SlaEscalation.id)
+            )
             if (await db.execute(statement)).scalar_one_or_none() is not None:
-                db.add(DomainEvent(tenant_id=tenant_id, type="sla.escalated", payload={"ticket_id": str(ticket.id), "rule_id": str(rule.id), "actions": rule.actions}))
+                db.add(
+                    DomainEvent(
+                        tenant_id=tenant_id,
+                        type="sla.escalated",
+                        payload={
+                            "ticket_id": str(ticket.id),
+                            "rule_id": str(rule.id),
+                            "actions": rule.actions,
+                        },
+                    )
+                )
                 for action in rule.actions:
                     action_type = action.get("type") if isinstance(action, dict) else None
                     if action_type == "notify_lead":
@@ -512,7 +576,14 @@ async def fire_escalations(db: AsyncSession, tenant_id: uuid.UUID, now: datetime
 
                         old_assignee = await db.get(User, ticket.assignee_id)
                         ticket.assignee_id = None
-                        _event(db, ticket, "assigned", Actor.system(), old_assignee.full_name if old_assignee else None, None)
+                        _event(
+                            db,
+                            ticket,
+                            "assigned",
+                            Actor.system(),
+                            old_assignee.full_name if old_assignee else None,
+                            None,
+                        )
                 count += 1
     await db.flush()
     return count

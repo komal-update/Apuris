@@ -16,6 +16,7 @@ from app.core.db import get_sessionmaker
 from app.core.jobs import enqueue
 from app.core.logging import configure_logging
 from app.core.tenancy import bind_tenant
+from app.jobs.analytics import refresh_analytics
 from app.jobs.outbox import deliver_outbox
 from app.jobs.sla import run_sla_cycle
 from app.models import NotificationOutbox
@@ -26,7 +27,9 @@ INTERVAL_SECONDS = 60
 
 
 async def tick() -> None:
-    score_sla = datetime.now(UTC).minute % 5 == 0
+    now = datetime.now(UTC)
+    score_sla = now.minute % 5 == 0
+    refresh_dashboard = now.minute == 0
     async with get_sessionmaker()() as db:
         rows = await db.execute(text("SELECT relay_active_tenant_ids()"))
         tenant_ids: list[uuid.UUID] = [row[0] for row in rows]
@@ -51,6 +54,8 @@ async def tick() -> None:
             if has_pending:
                 await enqueue(deliver_outbox, str(tenant_id))
             await enqueue(run_sla_cycle, str(tenant_id), score_sla)
+            if refresh_dashboard:
+                await enqueue(refresh_analytics, str(tenant_id))
         except Exception:
             logger.exception("beat_tenant_failed", extra={"tenant_id": str(tenant_id)})
 

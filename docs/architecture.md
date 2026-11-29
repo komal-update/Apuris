@@ -2,7 +2,8 @@
 
 > Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), Stage C
 > (M7 guided assistant, M8 ticket follow-up, M9 AI routing), and Stage D M10
-> (agent queue and workspace). M11–M12 are intentionally not described until built.
+> (agent queue and workspace), M11 (business-time SLA engine and breach risk), and M12
+> (rollup-based analytics dashboard and alerting).
 
 ## Components
 
@@ -24,13 +25,15 @@ flowchart LR
   W --> S3
   B[Beat<br/>every minute] -- enqueue --> R
   B --> PG
+  B -- hourly analytics refresh --> R
+  W -- rebuild rollups / evaluate alerts --> PG
 ```
 
 | Component | Role |
 | --- | --- |
 | **backend** (`backend/app`) | FastAPI app. `api/` routers, `schemas/` Pydantic models, `services/` business logic, `models/` SQLAlchemy tables, `core/` config, DB, logging, errors. |
 | **worker** (`app/worker.py`, `app/jobs/`) | RQ worker for long-running jobs (parsing and importing uploads). Same code base and image as the API. |
-| **beat** (`app/beat.py`) | Once a minute, per active tenant: closes tickets resolved more than 7 days ago and queues the outbox job if emails are waiting (which retries failed sends). |
+| **beat** (`app/beat.py`) | Once a minute, per active tenant: closes stale resolved tickets, checks SLA timers, queues pending notifications and schedules analytics rollups hourly. |
 | **migrate** | One-shot container: creates the upload bucket and runs Alembic as the owner role, then exits. The API starts only after it succeeds. |
 | **console / portal** | React 18 + Vite apps. Talk to the API same-origin through the Vite proxy, which keeps auth cookies first-party. |
 | **packages/ui** | Design tokens (CSS variables) and base components shared by both apps. |
@@ -893,3 +896,84 @@ erDiagram
   escalation_rule ||--o{ escalation : fires
   ticket ||--o{ escalation : escalates
 ```
+
+## KPI analytics and alerts (M12)
+
+Ticket, SLA, chat, CSAT, routing and assignment facts are folded into hourly and daily
+tenant rollups. The dashboard reads those snapshots for tiles, charts, filters and drill
+down. The rollup job rebuilds its recent window on every run, so late status changes,
+CSAT edits and late-arriving events correct the affected buckets. It takes a tenant
+advisory lock, making concurrent retries safe. The hourly run also evaluates active KPI
+alert rules and writes notifications to the existing outbox.
+
+```mermaid
+flowchart LR
+  T[Ticket events, SLA snapshots, CSAT, chat] --> J[Hourly analytics job]
+  J --> L[Rebuild recent hourly and daily buckets]
+  L --> H[(kpi_snapshot_hourly)]
+  L --> D[(kpi_snapshot_daily)]
+  D --> A[Evaluate alert rules]
+  A --> O[(Notification outbox)]
+  H --> API[Analytics API]
+  D --> API
+  API --> UI[Company dashboard]
+  API --> DT[Ticket drill-through]
+```
+
+`kpi_definition` documents each supported formula. Each snapshot stores additive
+counts, business-time duration histograms, and the dimensions used by the dashboard:
+department, priority, channel, issue category and closure code. Snapshots also carry
+weekday and hour dimensions for the busiest-hours heatmap. Backlog is calculated as
+cumulative creation and resolution deltas through the selected boundary. Median and p90
+durations are merged from histograms, so filtered results do not average precomputed
+medians.
+
+```mermaid
+erDiagram
+  tenant ||--o{ kpi_snapshot_hourly : aggregates
+  tenant ||--o{ kpi_snapshot_daily : aggregates
+  tenant ||--o{ alert_rule : configures
+  alert_rule ||--o{ kpi_alert : fires
+  kpi_definition {
+    text code UK
+    text name
+    text unit
+    text formula_notes
+  }
+  kpi_snapshot_hourly {
+    uuid tenant_id FK
+    timestamptz bucket_at
+    jsonb dimensions
+    jsonb first_reply_histogram
+    jsonb resolution_histogram
+    int ticket_created
+    int backlog_delta
+  }
+  kpi_snapshot_daily {
+    uuid tenant_id FK
+    timestamptz bucket_at
+    jsonb dimensions
+    int first_reply_met
+    int resolution_breached
+    int csat_sum
+    int chat_sessions
+  }
+  alert_rule {
+    uuid tenant_id FK
+    text kpi_code
+    jsonb scope
+    jsonb condition
+    jsonb channels
+  }
+  kpi_alert {
+    uuid tenant_id FK
+    uuid rule_id FK
+    timestamptz period_at
+    float value
+  }
+```
+
+The API scopes analytics to the tenant and, for agents and leads, their assigned
+department. The browser keeps filters in the URL and formats dates in the tenant
+timezone. The Overview layout is fixed; chart exports use the same filtered data shown
+in each chart.

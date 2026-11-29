@@ -20,3 +20,4 @@ New ADRs take the next number. Superseded ADRs stay, marked with their replaceme
 | [0013](0013-calibrated-confidence-threshold.md) | Calibrated routing confidence threshold | Accepted |
 | [0014](0014-business-time-sla.md) | Business-time SLA calculation | Accepted |
 | [0015](0015-sla-risk-model.md) | SLA risk model and bands | Accepted |
+| [0016](0016-rollup-based-analytics.md) | Rollup-based analytics | Accepted |

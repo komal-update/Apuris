@@ -12,6 +12,7 @@ import { LoginPage } from "./pages/auth/LoginPage";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { AnalyticsAlertsPage } from "./pages/AnalyticsAlertsPage";
 import { KbEditorPage } from "./pages/kb/KbEditorPage";
 import { KbListPage } from "./pages/kb/KbListPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -73,6 +74,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="analytics/alerts" element={<AnalyticsAlertsPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="onboarding/uploads/:uploadId" element={<UploadDetailPage />} />
         <Route path="issue-tree" element={<IssueTreePage />} />

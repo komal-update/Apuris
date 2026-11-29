@@ -556,9 +556,13 @@ async def transition(
         await sla_engine.set_waiting(db, ticket, False, now())
     if to == "resolved":
         ticket.resolved_at = now()
+        ticket.resolution_business_minutes = await sla_engine.elapsed_business_minutes(
+            db, ticket, ticket.created_at, ticket.resolved_at
+        )
         await _mark_timer(db, ticket, "resolution", ticket.resolved_at)
     if reopening:
         ticket.resolved_at = None
+        ticket.resolution_business_minutes = None
         ticket.closure_code_id = None
         ticket.resolution_note = None
         ticket.source_payload = {
@@ -857,6 +861,9 @@ async def add_comment(
 
     if actor.type == "user" and not is_internal and ticket.first_responded_at is None:
         ticket.first_responded_at = comment.created_at
+        ticket.first_response_business_minutes = await sla_engine.elapsed_business_minutes(
+            db, ticket, ticket.created_at, comment.created_at
+        )
         await _mark_timer(db, ticket, "first_response", comment.created_at)
         tenant = await db.get(Tenant, ticket.tenant_id)
         customer = await db.get(Customer, ticket.customer_id)
@@ -945,9 +952,7 @@ async def list_tickets(
             .scalar_subquery()
         )
         query = query.where(
-            select(SlaRisk.id)
-            .where(SlaRisk.id == score_id, SlaRisk.band == f.risk_band)
-            .exists()
+            select(SlaRisk.id).where(SlaRisk.id == score_id, SlaRisk.band == f.risk_band).exists()
         )
     if not f.global_access:
         if f.department_scope is None:
@@ -1021,8 +1026,12 @@ async def list_tickets(
                     .correlate(Ticket)
                     .scalar_subquery()
                 )
-                probability = select(SlaRisk.probability).where(SlaRisk.id == score_id).scalar_subquery()
-                query = query.order_by(probability.desc().nulls_last(), due.asc().nulls_last(), Ticket.number.desc())
+                probability = (
+                    select(SlaRisk.probability).where(SlaRisk.id == score_id).scalar_subquery()
+                )
+                query = query.order_by(
+                    probability.desc().nulls_last(), due.asc().nulls_last(), Ticket.number.desc()
+                )
             else:
                 query = query.order_by(due.asc().nulls_last(), Ticket.number.desc())
             offset = -cursor if cursor is not None and cursor < 0 else 0
