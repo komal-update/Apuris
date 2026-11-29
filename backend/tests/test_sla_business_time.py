@@ -65,6 +65,4 @@ def test_invalid_inputs_are_rejected():
             weekly_schedule={},
         )
     with pytest.raises(ValueError, match="timezone-aware"):
-        add_business_minutes(
-            datetime(2026, 1, 1), 1, timezone="UTC", weekly_schedule={}
-        )
+        add_business_minutes(datetime(2026, 1, 1), 1, timezone="UTC", weekly_schedule={})

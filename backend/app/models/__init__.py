@@ -1,7 +1,13 @@
 """Import every model here so Alembic's metadata sees it."""
 
+from app.models.analytics import (
+    AlertRule,
+    KpiAlert,
+    KpiDefinition,
+    KpiSnapshotDaily,
+    KpiSnapshotHourly,
+)
 from app.models.base import Base, TenantScoped
-from app.models.analytics import AlertRule, KpiAlert, KpiDefinition, KpiSnapshotDaily, KpiSnapshotHourly
 from app.models.chat import (
     BotAttempt,
     ChatMessage,
@@ -95,11 +101,11 @@ __all__ = [
     "IssueNodeTicket",
     "IssueTreeVersion",
     "JobRun",
+    "KbArticle",
     "KpiAlert",
     "KpiDefinition",
     "KpiSnapshotDaily",
     "KpiSnapshotHourly",
-    "KbArticle",
     "MLModel",
     "MLRoutingConfig",
     "Macro",

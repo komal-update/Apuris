@@ -43,20 +43,30 @@ class EscalationOut(BaseModel):
 def _validate_rule(condition: dict[str, Any], actions: list[dict[str, Any]]) -> None:
     allowed_conditions = {"risk_band", "minutes_to_breach_lt", "breached"}
     if not condition or set(condition) - allowed_conditions:
-        raise AppError("Use a supported risk band, time-to-breach or breached condition.", code="invalid_escalation_condition")
+        raise AppError(
+            "Use a supported risk band, time-to-breach or breached condition.",
+            code="invalid_escalation_condition",
+        )
     if condition.get("risk_band") not in (None, "low", "medium", "high"):
-        raise AppError("Risk band must be low, medium or high.", code="invalid_escalation_condition")
+        raise AppError(
+            "Risk band must be low, medium or high.", code="invalid_escalation_condition"
+        )
     if "minutes_to_breach_lt" in condition and float(condition["minutes_to_breach_lt"]) <= 0:
         raise AppError("Minutes to breach must be positive.", code="invalid_escalation_condition")
     allowed_actions = {"notify_lead", "raise_priority", "reassign_queue"}
-    if any(not isinstance(action, dict) or action.get("type") not in allowed_actions for action in actions):
+    if any(
+        not isinstance(action, dict) or action.get("type") not in allowed_actions
+        for action in actions
+    ):
         raise AppError("Choose a supported escalation action.", code="invalid_escalation_action")
 
 
 @router.get("/escalation-rules", response_model=list[RuleOut])
 async def list_rules(db: DB, staff: Read) -> list[RuleOut]:
     rows = await db.scalars(
-        select(EscalationRule).where(EscalationRule.tenant_id == staff.tenant.id).order_by(EscalationRule.name)
+        select(EscalationRule)
+        .where(EscalationRule.tenant_id == staff.tenant.id)
+        .order_by(EscalationRule.name)
     )
     return [RuleOut.model_validate(row) for row in rows]
 

@@ -207,8 +207,10 @@ async def sla_risk(
     if not 0 <= body.thresholds.get("medium", -1) < body.thresholds.get("high", 2) <= 1:
         raise HTTPException(status_code=422, detail="invalid risk thresholds")
     probability = baseline_risk_score(body.features)
-    band = "high" if probability >= body.thresholds["high"] else (
-        "medium" if probability >= body.thresholds["medium"] else "low"
+    band = (
+        "high"
+        if probability >= body.thresholds["high"]
+        else ("medium" if probability >= body.thresholds["medium"] else "low")
     )
     used = round(body.features.get("fraction_used", 0) * 100)
     remaining = round(body.features.get("minutes_remaining", 0))

@@ -150,9 +150,7 @@ async def test_sla_pause_reply_resolution_and_reopen_cycle(client, workspace_tic
         )
         assert all(row.paused_at is not None for row in rows if row.met_at is None)
 
-    resumed = await client.post(
-        f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers
-    )
+    resumed = await client.post(f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers)
     assert resumed.status_code == 200
     reply = await client.post(
         f"{url}/comments", json={"body_md": "I have checked the issue."}, headers=ws.headers
@@ -165,9 +163,7 @@ async def test_sla_pause_reply_resolution_and_reopen_cycle(client, workspace_tic
         headers=ws.headers,
     )
     assert resolved.status_code == 200
-    reopen = await client.post(
-        f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers
-    )
+    reopen = await client.post(f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers)
     assert reopen.status_code == 200
     detail = (await client.get(url, headers=ws.headers)).json()
     timer_by_kind = {timer["kind"]: timer for timer in detail["sla_timers"]}

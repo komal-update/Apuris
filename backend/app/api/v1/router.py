@@ -3,8 +3,8 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
-    auth,
     analytics,
+    auth,
     chat,
     help,
     issue_tree,

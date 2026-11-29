@@ -409,9 +409,11 @@ async def get_business_hours(
         await db.execute(
             select(BusinessHours).where(
                 BusinessHours.tenant_id == tenant_id,
-                BusinessHours.department_id == department_id
-                if department_id is not None
-                else BusinessHours.department_id.is_(None),
+                (
+                    BusinessHours.department_id == department_id
+                    if department_id is not None
+                    else BusinessHours.department_id.is_(None)
+                ),
             )
         )
     ).scalar_one_or_none()
@@ -423,7 +425,9 @@ async def get_business_hours(
             timezone=inherited.timezone if inherited else DEFAULT_TIMEZONE,
             weekly_schedule=inherited.weekly_schedule if inherited else DEFAULT_SCHEDULE,
             holidays=inherited.holidays if inherited else [],
-            risk_thresholds=inherited.risk_thresholds if inherited else {"medium": 0.4, "high": 0.7},
+            risk_thresholds=(
+                inherited.risk_thresholds if inherited else {"medium": 0.4, "high": 0.7}
+            ),
         )
         db.add(hours)
         await db.flush()

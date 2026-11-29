@@ -137,11 +137,17 @@ async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary
         else None
     )
     timers = {timer.ticket_id: timer for timer in timer_rows.scalars()} if timer_rows else {}
-    risk_ids = {timer.latest_risk_score_id for timer in timers.values() if timer.latest_risk_score_id}
-    risks = {
-        row.id: row
-        for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
-    } if risk_ids else {}
+    risk_ids = {
+        timer.latest_risk_score_id for timer in timers.values() if timer.latest_risk_score_id
+    }
+    risks = (
+        {
+            row.id: row
+            for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
+        }
+        if risk_ids
+        else {}
+    )
     items = []
     for t in rows:
         item = TicketSummary.model_validate(t)
@@ -177,23 +183,29 @@ async def _timer_outputs(db: AsyncSession, ticket_id: uuid.UUID) -> list[TimerOu
     timers = await tickets.list_timers(db, ticket_id)
     ticket = await tickets.get(db, ticket_id)
     risk_ids = {timer.latest_risk_score_id for timer in timers if timer.latest_risk_score_id}
-    risks = {
-        row.id: row
-        for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
-    } if risk_ids else {}
+    risks = (
+        {
+            row.id: row
+            for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
+        }
+        if risk_ids
+        else {}
+    )
     outputs = []
     for timer in timers:
         risk = risks.get(timer.latest_risk_score_id) if timer.latest_risk_score_id else None
-        outputs.append(TimerOut(
-            kind=timer.kind,
-            due_at=timer.due_at,
-            met_at=timer.met_at,
-            breached=timer.breached,
-            remaining_minutes=await sla_engine.remaining_business_minutes(db, ticket, timer),
-            risk_probability=risk.probability if risk else None,
-            risk_band=risk.band if risk else None,
-            risk_drivers=risk.drivers if risk else [],
-        ))
+        outputs.append(
+            TimerOut(
+                kind=timer.kind,
+                due_at=timer.due_at,
+                met_at=timer.met_at,
+                breached=timer.breached,
+                remaining_minutes=await sla_engine.remaining_business_minutes(db, ticket, timer),
+                risk_probability=risk.probability if risk else None,
+                risk_band=risk.band if risk else None,
+                risk_drivers=risk.drivers if risk else [],
+            )
+        )
     return outputs
 
 

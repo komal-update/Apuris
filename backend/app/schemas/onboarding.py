@@ -263,9 +263,7 @@ class BusinessHoursIn(BaseModel):
     timezone: str = "Asia/Kolkata"
     weekly_schedule: dict[Weekday, list[TimeRange]]
     holidays: list[Holiday] = Field(default_factory=list, max_length=366)
-    risk_thresholds: dict[str, float] = Field(
-        default_factory=lambda: {"medium": 0.4, "high": 0.7}
-    )
+    risk_thresholds: dict[str, float] = Field(default_factory=lambda: {"medium": 0.4, "high": 0.7})
 
     @field_validator("timezone")
     @classmethod

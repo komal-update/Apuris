@@ -17,6 +17,10 @@ def run_sla_cycle(tenant_id: str, score: bool = False) -> dict[str, int]:
             scored_count = await sla_engine.score_tenant(db, parsed) if score else 0
             escalated_count = await sla_engine.fire_escalations(db, parsed)
             await db.commit()
-            return {"breached": breached_count, "scored": scored_count, "escalated": escalated_count}
+            return {
+                "breached": breached_count,
+                "scored": scored_count,
+                "escalated": escalated_count,
+            }
 
     return asyncio.run(_run())
