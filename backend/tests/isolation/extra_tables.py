@@ -32,6 +32,9 @@ TABLES: list[str] = [
     "sla_timer",
     "notification_outbox",
     "domain_event",
+    # M8
+    "csat_response",
+    "notification_preference",
     # M9
     "ml_model",
     "model_version",

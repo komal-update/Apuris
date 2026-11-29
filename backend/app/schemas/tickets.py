@@ -64,6 +64,8 @@ class ChatTranscriptMessage(BaseModel):
 
 
 class NotificationPreferences(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     ticket_updates: bool = True
     csat_requests: bool = True
 
