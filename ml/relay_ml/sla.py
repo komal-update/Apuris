@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
@@ -28,7 +28,10 @@ def add_business_minutes(
         raise ValueError("start must be timezone-aware")
     if minutes == 0:
         return start
-    zone = ZoneInfo(timezone)
+    try:
+        zone = ZoneInfo(timezone)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"unknown time zone: {timezone}") from exc
     holiday_dates = holidays or set()
     current = start.astimezone(UTC)
     remaining = timedelta(minutes=minutes)
@@ -58,7 +61,10 @@ def business_minutes_between(
     if end <= start:
         return 0
     # Count full elapsed minutes by measuring the addition inverse on minute ticks.
-    zone = ZoneInfo(timezone)
+    try:
+        zone = ZoneInfo(timezone)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"unknown time zone: {timezone}") from exc
     holiday_dates = holidays or set()
     current = start.astimezone(UTC)
     end_utc = end.astimezone(UTC)

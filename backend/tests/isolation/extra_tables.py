@@ -49,4 +49,14 @@ TABLES: list[str] = [
     "ticket_link",
     "staff_notification",
     "staff_notification_preference",
+    # M11
+    "sla_snapshot",
+    "sla_risk",
+    "escalation_rule",
+    "escalation",
+    # M12
+    "kpi_snapshot_hourly",
+    "kpi_snapshot_daily",
+    "alert_rule",
+    "kpi_alert",
 ]

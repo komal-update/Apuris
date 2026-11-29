@@ -145,6 +145,8 @@ class AlertRuleOut(AlertRuleIn):
 
 
 class AlertOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     rule_id: uuid.UUID
     kpi_code: str
