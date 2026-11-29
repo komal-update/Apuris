@@ -227,6 +227,37 @@ Only the published tree's visible nodes and published articles are returned.
 | GET | `/api/v1/portal/tenants/{slug}/help/search?q=&limit=5` | `{issues[], articles[]}` with `title, slug, context, excerpt, score`; `q` 1-200 chars |
 | POST | `/api/v1/portal/tenants/{slug}/help/events` | `202`. `{type: issue_view, step_helped or step_not_helped, issue_id, step_no?, session_id?}`; a customer token, if sent, attributes the event |
 
+### Tickets (M6)
+
+Staff routes need `ticket:read` (GET) or `ticket:write`. Customer routes take a portal
+customer token and only ever return the caller's own tickets. Another customer's or
+another tenant's ticket is `404`. Status changes that the state machine doesn't allow
+are `409 invalid_transition`, and moves the caller may not make are
+`403 transition_not_allowed` (see [ADR 0010](decisions/0010-ticket-state-machine.md)).
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/tickets` | Newest first. Filters: `status`, `department_id`, `priority`, `assignee_id`, `unassigned`, `created_from`, `created_to`, `q` (display ID or text). `cursor` is the previous page's `next_cursor`; `limit` 1-100 |
+| POST | `/api/v1/tickets` | Raise a ticket for `customer_email` (created if new); optional `priority`, `channel` |
+| GET | `/api/v1/tickets/{id}` | Detail: customer, issue path, steps tried, comments (with internal notes), attachments, events, SLA timers, `allowed_transitions` |
+| POST | `/api/v1/tickets/{id}/transition` | `{to}` |
+| POST | `/api/v1/tickets/{id}/assign` | `{assignee_id}` (null unassigns) |
+| PATCH | `/api/v1/tickets/{id}` | `{department_id?, priority?}`; a department change sets `routed_by=human` |
+| GET, POST | `/api/v1/tickets/{id}/comments` | `{body_md, is_internal, attachments[]}`; the first public reply emails the customer |
+| POST | `/api/v1/tickets/attachments/presign` | `{filename, size_bytes}` → presigned POST (`url`, `fields`, `file_key`) |
+| POST | `/api/v1/tickets/{id}/attachments` | `{attachments: [{file_key, original_name}]}` after uploading |
+| GET | `/api/v1/tickets/{id}/attachments/{attachment_id}/download` | `{url, expires_in}`, valid for 5 minutes |
+| GET | `/api/v1/portal/tickets` | My tickets |
+| POST | `/api/v1/portal/tickets` | `{issue_node_id?, subject, description (≥15 chars), steps_tried[], attachments[] (≤5), chat_session_id?, transcript_ref?, confirmed_summary?}` |
+| GET | `/api/v1/portal/tickets/{id}` | My ticket, without internal notes, their attachments or internal events |
+| POST | `/api/v1/portal/tickets/{id}/comments` | Reply; it moves a ticket that is waiting on the customer back to in progress |
+| POST | `/api/v1/portal/tickets/{id}/transition` | Only `resolved → in_progress` (reopen, within 7 days) or `resolved → closed` |
+| POST | `/api/v1/portal/tickets/attachments/presign` | As for staff |
+| GET | `/api/v1/portal/tickets/{id}/attachments/{attachment_id}/download` | As for staff |
+
+Attachment codes: `unsupported_file` (images and PDFs only), `file_too_large` (10 MB),
+`too_many_files`, `invalid_file_key`, `upload_missing`, `file_already_attached`.
+
 ## TypeScript client
 
 ```ts

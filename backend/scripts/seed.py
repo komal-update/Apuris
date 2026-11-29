@@ -17,9 +17,14 @@ Stage B (M4): Tunewave's history goes through the real issue-tree generator; the
 then attaches curated fix steps, hides clusters of vague tickets, adds eight KB
 articles and publishes v1 (publishing straight away is a seed-only shortcut: real
 tenants review the draft in the console). Brightcart publishes its starter tree.
+
+Stage B (M6): about 40 Tunewave tickets (IDs TW-…) and 5 Brightcart tickets (BC-…) in
+every status, with replies, internal notes and a few image attachments, raised and
+worked through the real ticket service.
 """
 
 import asyncio
+import io
 import logging
 import os
 import re
@@ -46,12 +51,24 @@ from app.models import (
     DatasetUpload,
     Department,
     HistoricalTicket,
+    IssueNode,
     IssueNodeTicket,
     OnboardingState,
+    Tenant,
+    Ticket,
     User,
 )
 from app.seed import tunewave
-from app.services import auth, departments, help_centre, issue_tree, kb, onboarding, tenants
+from app.services import (
+    auth,
+    departments,
+    help_centre,
+    issue_tree,
+    kb,
+    onboarding,
+    tenants,
+    tickets,
+)
 from app.services.audit import Actor
 from app.services.auth import ClientInfo, SignupInput
 
@@ -389,6 +406,104 @@ async def reindex(tenant_id: uuid.UUID) -> None:
     logger.info("seed_search_indexed", extra={"issues": issues, "articles": len(articles)})
 
 
+# A 1x1 transparent PNG, the demo "screenshot".
+DEMO_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
+)
+DESCRIPTIONS = [
+    "This started yesterday and I have tried a few things already. Can you help?",
+    "It keeps happening every time I open the app on my phone. Please look into it.",
+    "I followed the help article but it didn't work for me. Details below.",
+    "Not sure what changed, this was working fine last week.",
+]
+DEMO_CUSTOMERS = [
+    ("aarav@tunewave.test", "Aarav Mehta"),
+    ("customer@tunewave.test", "Demo Customer"),
+    ("priya@tunewave.test", "Priya Nair"),
+    ("rohan@tunewave.test", "Rohan Das"),
+]
+# Where each demo ticket ends up, in turn.
+LIFECYCLES = [
+    [],
+    ["in_progress"],
+    ["in_progress", "waiting_on_customer"],
+    ["in_progress", "resolved"],
+    ["in_progress", "resolved", "closed"],
+    ["in_progress"],
+]
+
+
+async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int) -> None:
+    if slug == "tunewave":
+        for email, name in DEMO_CUSTOMERS:
+            await ensure_customer(tenant_id, slug, email, name)
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        if (await db.execute(select(Ticket.id).limit(1))).first():
+            logger.info("seed_tickets_skipped", extra={"slug": slug})
+            return
+        tenant = await db.get(Tenant, tenant_id)
+        assert tenant is not None  # noqa: S101 - seed script
+        tenant.ticket_prefix = prefix
+        owner = await _owner_actor(db, tenant_id)
+        version = await issue_tree.get_by_status(db, "published")
+        leaves = (
+            list(
+                (
+                    await db.execute(
+                        select(IssueNode)
+                        .where(
+                            IssueNode.version_id == version.id,
+                            IssueNode.depth == 3,
+                            IssueNode.is_active.is_(True),
+                        )
+                        .order_by(IssueNode.sort_order, IssueNode.title)
+                    )
+                ).scalars()
+            )
+            if version
+            else []
+        )
+        customers = list((await db.execute(select(Customer).order_by(Customer.email))).scalars())
+        store = get_object_store()
+        for i in range(count):
+            customer = customers[i % len(customers)]
+            leaf = leaves[(i * 7) % len(leaves)] if leaves and i % 8 else None
+            files = []
+            if i % 5 == 0:
+                key, _post, _ = tickets.presign_attachment(tenant_id, "screenshot.png", 100)
+                store.upload(key, io.BytesIO(DEMO_PNG), "image/png")
+                files.append(tickets.FileRef(key, "screenshot.png"))
+            ticket = await tickets.create(
+                db,
+                tenant,
+                customer,
+                tickets.NewTicket(
+                    subject=leaf.title if leaf else "Something else is wrong",
+                    description=DESCRIPTIONS[i % len(DESCRIPTIONS)],
+                    issue_node_id=leaf.id if leaf else None,
+                    attachments=files,
+                ),
+                Actor("customer", customer.id),
+            )
+            steps = LIFECYCLES[i % len(LIFECYCLES)]
+            if steps:
+                await tickets.assign(db, ticket, owner.id, owner)
+            for step_no, to in enumerate(steps):
+                await tickets.transition(db, ticket, to, owner)
+                if step_no == 0:
+                    await tickets.add_comment(
+                        db, ticket, "Thanks for reaching out, we're looking into this now.", owner
+                    )
+            if i % len(LIFECYCLES) == 5:
+                await tickets.add_comment(
+                    db, ticket, "Checked the account: looks like a known issue.", owner, True
+                )
+        await db.commit()
+    logger.info("seed_tickets", extra={"slug": slug, "count": count})
+
+
 async def seed() -> None:
     for demo in (TUNEWAVE, BRIGHTCART):
         tenant_id, created = await ensure_tenant(demo)
@@ -403,6 +518,10 @@ async def seed() -> None:
             await seed_brightcart(tenant_id)
             await seed_brightcart_tree(tenant_id)
         await reindex(tenant_id)
+        if demo is TUNEWAVE:
+            await seed_tickets(tenant_id, demo.slug, "TW", 40)
+        else:
+            await seed_tickets(tenant_id, demo.slug, "BC", 5)
     await get_engine().dispose()
     get_sync_engine().dispose()
 

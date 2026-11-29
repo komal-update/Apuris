@@ -48,7 +48,10 @@ make seed
 
 The seed imports Tunewave's ~18k fictional tickets, generates its issue tree with the
 real pipeline (the first run downloads the ~470 MB embedding model into the `hfcache`
-volume) and publishes it, plus Brightcart's starter tree. Demo logins (password
+volume) and publishes it, plus Brightcart's starter tree. It also adds about 40 Tunewave
+tickets (`TW-…`, under **Tickets** in the console and **Your tickets** in the portal) and
+5 Brightcart tickets. Customer emails are written to the `worker` logs in development
+(`docker compose logs worker | grep email_sent`). Demo logins (password
 `Passw0rd!`): `owner@tunewave.test` and `owner@brightcart.test` in the console, and
 `aarav@tunewave.test` in the Tunewave portal.
 

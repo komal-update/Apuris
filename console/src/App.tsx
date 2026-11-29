@@ -20,6 +20,8 @@ import { UploadDetailPage } from "./pages/onboarding/UploadDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TeamPage } from "./pages/TeamPage";
 import { IssueTreePage } from "./pages/tree/IssueTreePage";
+import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
+import { TicketListPage } from "./pages/tickets/TicketListPage";
 import { makeQueryClient } from "./queryClient";
 
 // Component gallery for checking tokens, focus states and both themes; dev builds only.
@@ -74,6 +76,8 @@ export function AppRoutes() {
         <Route path="issue-tree" element={<IssueTreePage />} />
         <Route path="kb" element={<KbListPage />} />
         <Route path="kb/:articleId" element={<KbEditorPage />} />
+        <Route path="tickets" element={<TicketListPage />} />
+        <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

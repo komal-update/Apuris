@@ -42,6 +42,7 @@ export function useIssue(issueSlug: string) {
           params: { path: { slug, issue_slug: issueSlug } },
         }),
       ),
+    enabled: Boolean(issueSlug),
     retry: false,
   });
 }

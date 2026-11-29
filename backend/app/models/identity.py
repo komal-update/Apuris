@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     func,
@@ -34,6 +35,9 @@ class Tenant(UUIDPrimaryKey, Timestamps, Base):
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     brand_color: Mapped[str | None] = mapped_column(String(7))
     logo_url: Mapped[str | None] = mapped_column(String(500))
+    # Ticket IDs look like "TW-1001": this prefix, then the last number handed out.
+    ticket_prefix: Mapped[str | None] = mapped_column(String(6))
+    ticket_seq: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")
 
 
 class User(UUIDPrimaryKey, Timestamps, TenantScoped, Base):

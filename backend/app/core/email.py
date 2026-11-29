@@ -18,6 +18,7 @@ class Email:
     to: str
     subject: str
     body: str
+    html: str | None = None
 
 
 class EmailBackend(Protocol):
@@ -54,6 +55,8 @@ class SmtpEmailBackend:
         message["To"] = email.to
         message["Subject"] = email.subject
         message.set_content(email.body)
+        if email.html:
+            message.add_alternative(email.html, subtype="html")
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
             if settings.smtp_starttls:
                 smtp.starttls()

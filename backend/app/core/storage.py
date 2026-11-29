@@ -67,6 +67,9 @@ class ObjectStore(Protocol):
         self, key: str, content_type: str, max_bytes: int, expires_in: int
     ) -> PresignedPost: ...
 
+    def presign_get(self, key: str, filename: str, expires_in: int) -> str:
+        """A short-lived URL the browser can download the object from."""
+
     def size(self, key: str) -> int | None:
         """Object size in bytes, or None if it doesn't exist."""
 
@@ -96,6 +99,18 @@ class S3ObjectStore:
             ExpiresIn=expires_in,
         )
         return PresignedPost(url=signed["url"], fields=dict(signed["fields"]))
+
+    def presign_get(self, key: str, filename: str, expires_in: int) -> str:
+        safe = filename.replace('"', "")
+        return get_public_s3().generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": key,
+                "ResponseContentDisposition": f'attachment; filename="{safe}"',
+            },
+            ExpiresIn=expires_in,
+        )
 
     def size(self, key: str) -> int | None:
         try:
@@ -135,6 +150,9 @@ class MemoryObjectStore:
         return PresignedPost(
             url="memory://upload", fields={"key": key, "Content-Type": content_type}
         )
+
+    def presign_get(self, key: str, filename: str, expires_in: int) -> str:
+        return f"memory://download/{key}"
 
     def put(self, key: str, data: bytes) -> None:
         with self._lock:
