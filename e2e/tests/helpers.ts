@@ -15,7 +15,7 @@ export async function signUpInBrowser(page: Page, company: string, slug: string)
   await page.getByLabel("Work email").fill(`owner@${slug}.test`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create workspace" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome, E2E/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Company overview" })).toBeVisible();
 }
 
 /** Sign up through the API; returns the access token. */

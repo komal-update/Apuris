@@ -4,6 +4,195 @@
  */
 
 export interface paths {
+  "/api/v1/analytics/alert-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Alert Rules */
+    get: operations["list_alert_rules"];
+    put?: never;
+    /** Create Alert Rule */
+    post: operations["create_alert_rule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/alert-rules/{rule_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Update Alert Rule */
+    put: operations["update_alert_rule"];
+    post?: never;
+    /** Delete Alert Rule */
+    delete: operations["delete_alert_rule"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/alerts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Alerts */
+    get: operations["list_alerts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/alerts/evaluate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Evaluate Alerts Now */
+    post: operations["evaluate_alerts_now"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/breakdown": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Breakdown */
+    get: operations["breakdown"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/decomposition": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Decomposition */
+    get: operations["decomposition"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/definitions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Kpi Definitions */
+    get: operations["kpi_definitions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/heatmap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Heatmap */
+    get: operations["heatmap"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/kpis": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Kpis */
+    get: operations["kpis"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/series": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Series */
+    get: operations["series"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analytics/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Drillthrough Tickets */
+    get: operations["drillthrough_tickets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/audit-log": {
     parameters: {
       query?: never;
@@ -1586,6 +1775,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sla/escalation-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Rules */
+    get: operations["list_rules"];
+    put?: never;
+    /** Create Rule */
+    post: operations["create_rule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sla/escalation-rules/{rule_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Update Rule */
+    put: operations["update_rule"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sla/escalations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Escalations */
+    get: operations["list_escalations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/starter-templates": {
     parameters: {
       query?: never;
@@ -2084,6 +2325,88 @@ export interface components {
        */
       status: "accepted";
     };
+    /** AlertOut */
+    AlertOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Kpi Code */
+      kpi_code: string;
+      /** Message */
+      message: string;
+      /**
+       * Period At
+       * Format: date-time
+       */
+      period_at: string;
+      /**
+       * Rule Id
+       * Format: uuid
+       */
+      rule_id: string;
+      /** Value */
+      value: number;
+    };
+    /** AlertRuleIn */
+    AlertRuleIn: {
+      /** Channels */
+      channels?: ("email" | "slack")[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Kpi Code */
+      kpi_code: string;
+      /** Name */
+      name: string;
+      /** Recipients */
+      recipients?: string[];
+      /** Scope */
+      scope?: {
+        [key: string]: unknown;
+      };
+    };
+    /** AlertRuleOut */
+    AlertRuleOut: {
+      /** Channels */
+      channels?: ("email" | "slack")[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Kpi Code */
+      kpi_code: string;
+      /** Name */
+      name: string;
+      /** Recipients */
+      recipients?: string[];
+      /** Scope */
+      scope?: {
+        [key: string]: unknown;
+      };
+    };
     /** ApplyTemplateResponse */
     ApplyTemplateResponse: {
       /** Departments Created */
@@ -2222,6 +2545,24 @@ export interface components {
       token_type: "bearer";
       user: components["schemas"]["UserOut"];
     };
+    /** BreakdownItem */
+    BreakdownItem: {
+      /** Key */
+      key: string | null;
+      /** Label */
+      label: string;
+      /** Value */
+      value: number | null;
+    };
+    /** BreakdownResponse */
+    BreakdownResponse: {
+      /** Code */
+      code: string;
+      /** Dimension */
+      dimension: string;
+      /** Items */
+      items: components["schemas"]["BreakdownItem"][];
+    };
     /** BulkActionIn */
     BulkActionIn: {
       /**
@@ -2244,6 +2585,10 @@ export interface components {
     BusinessHoursIn: {
       /** Holidays */
       holidays?: components["schemas"]["Holiday"][];
+      /** Risk Thresholds */
+      risk_thresholds?: {
+        [key: string]: number;
+      };
       /**
        * Timezone
        * @default Asia/Kolkata
@@ -2263,6 +2608,10 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Risk Thresholds */
+      risk_thresholds?: {
+        [key: string]: number;
+      };
       /**
        * Timezone
        * @default Asia/Kolkata
@@ -2737,6 +3086,32 @@ export interface components {
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
     };
+    /** EscalationOut */
+    EscalationOut: {
+      /** Actions Taken */
+      actions_taken: {
+        [key: string]: unknown;
+      }[];
+      /** At */
+      at: unknown;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Level */
+      level: number;
+      /**
+       * Rule Id
+       * Format: uuid
+       */
+      rule_id: string;
+      /**
+       * Ticket Id
+       * Format: uuid
+       */
+      ticket_id: string;
+    };
     /** EventOut */
     EventOut: {
       /** Actor Id */
@@ -2808,6 +3183,36 @@ export interface components {
        * @constant
        */
       status: "ok";
+    };
+    /** HeatmapCell */
+    HeatmapCell: {
+      /** Column */
+      column: string;
+      /**
+       * Column Label
+       * @default
+       */
+      column_label: string;
+      /** Row */
+      row: string;
+      /**
+       * Row Label
+       * @default
+       */
+      row_label: string;
+      /** Value */
+      value: number | null;
+    };
+    /** HeatmapResponse */
+    HeatmapResponse: {
+      /** Cells */
+      cells: components["schemas"]["HeatmapCell"][];
+      /** Code */
+      code: string;
+      /** Column Dimension */
+      column_dimension: string;
+      /** Row Dimension */
+      row_dimension: string;
     };
     /** HelpEventIn */
     HelpEventIn: {
@@ -3031,6 +3436,48 @@ export interface components {
       body_md?: string | null;
       /** Title */
       title?: string | null;
+    };
+    /** KpiDefinitionOut */
+    KpiDefinitionOut: {
+      /** Code */
+      code: string;
+      /** Description */
+      description: string;
+      /** Formula Notes */
+      formula_notes: string;
+      /** Name */
+      name: string;
+      /** Unit */
+      unit: string;
+    };
+    /** KpiResponse */
+    KpiResponse: {
+      /** Data As Of */
+      data_as_of: string | null;
+      /**
+       * Grain
+       * @enum {string}
+       */
+      grain: "hour" | "day";
+      /** Items */
+      items: components["schemas"]["KpiValue"][];
+    };
+    /** KpiValue */
+    KpiValue: {
+      /** Change Percent */
+      change_percent: number | null;
+      /** Code */
+      code: string;
+      /** Name */
+      name: string;
+      /** Previous */
+      previous: number | null;
+      /** Sparkline */
+      sparkline?: (number | null)[];
+      /** Unit */
+      unit: string;
+      /** Value */
+      value: number | null;
     };
     /** LiveTokenOut */
     LiveTokenOut: {
@@ -3691,6 +4138,47 @@ export interface components {
       /** Confidence Threshold */
       confidence_threshold?: number | null;
     };
+    /** RuleIn */
+    RuleIn: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      }[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Name */
+      name: string;
+    };
+    /** RuleOut */
+    RuleOut: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      }[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Name */
+      name: string;
+    };
     /** SampleTicket */
     SampleTicket: {
       /** Body */
@@ -3739,10 +4227,10 @@ export interface components {
       shared: boolean;
       /**
        * Sort
-       * @default first_reply_due
+       * @default risk
        * @enum {string}
        */
-      sort: "first_reply_due" | "created";
+      sort: "risk" | "first_reply_due" | "created";
     };
     /** SavedViewOut */
     SavedViewOut: {
@@ -3788,6 +4276,25 @@ export interface components {
       issues: components["schemas"]["SearchResult"][];
       /** Query */
       query: string;
+    };
+    /** SeriesPoint */
+    SeriesPoint: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Secondary */
+      secondary?: number | null;
+      /** Value */
+      value: number | null;
+    };
+    /** SeriesResponse */
+    SeriesResponse: {
+      /** Code */
+      code: string;
+      /** Points */
+      points: components["schemas"]["SeriesPoint"][];
     };
     /** SignupRequest */
     SignupRequest: {
@@ -4067,6 +4574,8 @@ export interface components {
       first_reply_breached: boolean;
       /** First Reply Due At */
       first_reply_due_at?: string | null;
+      /** First Reply Remaining Minutes */
+      first_reply_remaining_minutes?: number | null;
       /** First Responded At */
       first_responded_at: string | null;
       /**
@@ -4099,6 +4608,14 @@ export interface components {
       routing_explanation?: {
         [key: string]: unknown;
       };
+      /** Sla Risk Band */
+      sla_risk_band?: string | null;
+      /** Sla Risk Drivers */
+      sla_risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Sla Risk Probability */
+      sla_risk_probability?: number | null;
       /** Sla Timers */
       sla_timers: components["schemas"]["TimerOut"][];
       /** Source Payload */
@@ -4141,6 +4658,34 @@ export interface components {
       /** Next Cursor */
       next_cursor: number | null;
     };
+    /** TicketListItem */
+    TicketListItem: {
+      /** Channel */
+      channel: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Display Id */
+      display_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Priority */
+      priority: string;
+      /** Status */
+      status: string;
+      /** Subject */
+      subject: string;
+    };
+    /** TicketListResponse */
+    TicketListResponse: {
+      /** Items */
+      items: components["schemas"]["TicketListItem"][];
+    };
     /** TicketSummary */
     TicketSummary: {
       assignee?: components["schemas"]["Ref"] | null;
@@ -4162,6 +4707,8 @@ export interface components {
       first_reply_breached: boolean;
       /** First Reply Due At */
       first_reply_due_at?: string | null;
+      /** First Reply Remaining Minutes */
+      first_reply_remaining_minutes?: number | null;
       /**
        * Id
        * Format: uuid
@@ -4178,6 +4725,14 @@ export interface components {
       routed_by?: string | null;
       /** Routing Confidence */
       routing_confidence?: number | null;
+      /** Sla Risk Band */
+      sla_risk_band?: string | null;
+      /** Sla Risk Drivers */
+      sla_risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Sla Risk Probability */
+      sla_risk_probability?: number | null;
       /**
        * Status
        * @enum {string}
@@ -4221,6 +4776,16 @@ export interface components {
       kind: string;
       /** Met At */
       met_at: string | null;
+      /** Remaining Minutes */
+      remaining_minutes: number;
+      /** Risk Band */
+      risk_band?: string | null;
+      /** Risk Drivers */
+      risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Risk Probability */
+      risk_probability?: number | null;
     };
     /** TokenResponse */
     TokenResponse: {
@@ -4570,6 +5135,576 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  list_alert_rules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlertRuleOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_alert_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlertRuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlertRuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_alert_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlertRuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlertRuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_alert_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_alerts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlertOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  evaluate_alerts_now: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  breakdown: {
+    parameters: {
+      query: {
+        code: string;
+        dimension: "department" | "priority" | "channel" | "category" | "closure_code";
+        from?: string | null;
+        to?: string | null;
+        grain?: "hour" | "day";
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BreakdownResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decomposition: {
+    parameters: {
+      query: {
+        code: string;
+        path?: string;
+        from?: string | null;
+        to?: string | null;
+        grain?: "hour" | "day";
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BreakdownResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  kpi_definitions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KpiDefinitionOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  heatmap: {
+    parameters: {
+      query: {
+        code: string;
+        row_dimension: "weekday" | "hour" | "priority" | "closure_code";
+        column_dimension: "weekday" | "hour" | "priority" | "closure_code";
+        from?: string | null;
+        to?: string | null;
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HeatmapResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  kpis: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        to?: string | null;
+        grain?: "hour" | "day";
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KpiResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  series: {
+    parameters: {
+      query: {
+        code: string;
+        from?: string | null;
+        to?: string | null;
+        grain?: "hour" | "day";
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SeriesResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  drillthrough_tickets: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        to?: string | null;
+        department_id?: string | null;
+        priority?: string | null;
+        channel?: string | null;
+        category_id?: string | null;
+        closure_code_id?: string | null;
+        code?: string | null;
+        weekday?: number | null;
+        hour?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketListResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_audit_log: {
     parameters: {
       query?: {
@@ -4978,7 +6113,9 @@ export interface operations {
   };
   get_business_hours: {
     parameters: {
-      query?: never;
+      query?: {
+        department_id?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -5016,7 +6153,9 @@ export interface operations {
   };
   replace_business_hours: {
     parameters: {
-      query?: never;
+      query?: {
+        department_id?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -9100,6 +10239,168 @@ export interface operations {
       };
     };
   };
+  list_rules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_escalations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EscalationOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_starter_templates: {
     parameters: {
       query?: never;
@@ -9605,6 +10906,7 @@ export interface operations {
         q?: string | null;
         channel?: string | null;
         low_confidence?: boolean;
+        risk_band?: string | null;
         open_only?: boolean;
         sort?: string;
         cursor?: number | null;

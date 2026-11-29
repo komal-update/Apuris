@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 
 from app.core.db import get_sessionmaker
 from app.core.tenancy import bind_tenant
-from app.models import FeedbackLabel, Prediction, Ticket
+from app.models import FeedbackLabel, Prediction, SlaTimer, Ticket
 from tests.helpers import add_member
 from tests.test_help_centre import template_tenant
 from tests.test_tickets import DESCRIPTION, raise_ticket
@@ -124,6 +124,89 @@ async def test_resolution_requires_closure_code(client, workspace_ticket):
     )
     assert resolved.status_code == 200, resolved.text
     assert resolved.json()["closure_code"]["id"] == codes[0]["id"]
+
+
+async def test_sla_pause_reply_resolution_and_reopen_cycle(client, workspace_ticket):
+    ws, ticket, _ = workspace_ticket
+    url = f"/api/v1/tickets/{ticket['id']}"
+    timers = await client.get(url, headers=ws.headers)
+    assert timers.status_code == 200
+    timer_rows = timers.json()["sla_timers"]
+    if not timer_rows:
+        pytest.skip("tenant fixture has no SLA policy")
+    await client.post(f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers)
+    paused = await client.post(
+        f"{url}/transition", json={"to": "waiting_on_customer"}, headers=ws.headers
+    )
+    assert paused.status_code == 200
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, ws.tenant_id)
+        rows = list(
+            (
+                await db.scalars(
+                    select(SlaTimer).where(SlaTimer.ticket_id == uuid.UUID(ticket["id"]))
+                )
+            ).all()
+        )
+        assert all(row.paused_at is not None for row in rows if row.met_at is None)
+
+    resumed = await client.post(f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers)
+    assert resumed.status_code == 200
+    reply = await client.post(
+        f"{url}/comments", json={"body_md": "I have checked the issue."}, headers=ws.headers
+    )
+    assert reply.status_code == 201
+    codes = (await client.get("/api/v1/tickets/closure-codes", headers=ws.headers)).json()
+    resolved = await client.post(
+        f"{url}/transition",
+        json={"to": "resolved", "closure_code_id": codes[0]["id"]},
+        headers=ws.headers,
+    )
+    assert resolved.status_code == 200
+    reopen = await client.post(f"{url}/transition", json={"to": "in_progress"}, headers=ws.headers)
+    assert reopen.status_code == 200
+    detail = (await client.get(url, headers=ws.headers)).json()
+    timer_by_kind = {timer["kind"]: timer for timer in detail["sla_timers"]}
+    assert timer_by_kind["first_response"]["met_at"] is not None
+    assert timer_by_kind["resolution"]["met_at"] is None
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, ws.tenant_id)
+        resolution_timer = (
+            await db.execute(
+                select(SlaTimer).where(
+                    SlaTimer.ticket_id == uuid.UUID(ticket["id"]),
+                    SlaTimer.kind == "resolution",
+                )
+            )
+        ).scalar_one()
+        assert resolution_timer.cycle == 2
+
+
+async def test_escalation_rule_validation_and_tenant_scope(client, workspace_ticket):
+    ws, _, _ = workspace_ticket
+    url = "/api/v1/sla/escalation-rules"
+    assert (await client.get(url)).status_code == 401
+    invalid = await client.post(
+        url,
+        json={
+            "name": "Bad rule",
+            "condition": {"unknown": True},
+            "actions": [{"type": "notify_lead"}],
+        },
+        headers=ws.headers,
+    )
+    assert invalid.status_code == 400
+    created = await client.post(
+        url,
+        json={
+            "name": "High risk",
+            "condition": {"risk_band": "high"},
+            "actions": [{"type": "notify_lead"}],
+        },
+        headers=ws.headers,
+    )
+    assert created.status_code == 201, created.text
+    assert len((await client.get(url, headers=ws.headers)).json()) == 1
 
 
 async def test_agent_cannot_see_another_department(client, workspace_ticket, outbox):

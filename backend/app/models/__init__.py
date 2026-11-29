@@ -1,5 +1,12 @@
 """Import every model here so Alembic's metadata sees it."""
 
+from app.models.analytics import (
+    AlertRule,
+    KpiAlert,
+    KpiDefinition,
+    KpiSnapshotDaily,
+    KpiSnapshotHourly,
+)
 from app.models.base import Base, TenantScoped
 from app.models.chat import (
     BotAttempt,
@@ -47,11 +54,15 @@ from app.models.tickets import (
     ClosureCode,
     CsatResponse,
     DomainEvent,
+    EscalationRule,
     FeedbackLabel,
     Macro,
     NotificationOutbox,
     NotificationPreference,
     SavedView,
+    SlaEscalation,
+    SlaRisk,
+    SlaSnapshot,
     SlaTimer,
     StaffNotification,
     StaffNotificationPreference,
@@ -63,6 +74,7 @@ from app.models.tickets import (
 
 __all__ = [
     "AgentPresence",
+    "AlertRule",
     "ApiKey",
     "Attachment",
     "AuditLog",
@@ -80,6 +92,7 @@ __all__ = [
     "Department",
     "DepartmentAlias",
     "DomainEvent",
+    "EscalationRule",
     "FeedbackLabel",
     "HelpEvent",
     "HistoricalTicket",
@@ -89,6 +102,10 @@ __all__ = [
     "IssueTreeVersion",
     "JobRun",
     "KbArticle",
+    "KpiAlert",
+    "KpiDefinition",
+    "KpiSnapshotDaily",
+    "KpiSnapshotHourly",
     "MLModel",
     "MLRoutingConfig",
     "Macro",
@@ -104,7 +121,10 @@ __all__ = [
     "RolePermission",
     "SavedView",
     "SearchDocument",
+    "SlaEscalation",
     "SlaPolicy",
+    "SlaRisk",
+    "SlaSnapshot",
     "SlaTimer",
     "StaffNotification",
     "StaffNotificationPreference",

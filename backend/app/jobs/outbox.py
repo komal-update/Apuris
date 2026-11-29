@@ -11,6 +11,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 
+import httpx
 from sqlalchemy import select
 
 from app.core.db import get_sync_sessionmaker
@@ -23,6 +24,13 @@ logger = logging.getLogger("relay.jobs.outbox")
 
 MAX_ATTEMPTS = 5
 BATCH = 100
+
+
+async def _post_slack(webhook: str, message: str) -> None:
+    # Slack's incoming webhook is the only outbound host accepted by the API.
+    async with httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
+        response = await client.post(webhook, json={"text": message})
+        response.raise_for_status()
 
 
 def deliver_outbox(tenant_id: str) -> int:
@@ -38,10 +46,13 @@ def deliver_outbox(tenant_id: str) -> int:
             .with_for_update(skip_locked=True)
         ).scalars()
         for row in rows:
-            email = render(row.template, {**row.payload, "to": row.to})
             row.attempts += 1
             try:
-                asyncio.run(get_email_backend().send(email))
+                if row.channel == "slack":
+                    asyncio.run(_post_slack(row.to, str(row.payload.get("message", "Relay alert"))))
+                else:
+                    email = render(row.template, {**row.payload, "to": row.to})
+                    asyncio.run(get_email_backend().send(email))
             except Exception as exc:
                 logger.warning("outbox_send_failed", extra={"id": str(row.id), "error": str(exc)})
                 row.last_error = str(exc)[:500]

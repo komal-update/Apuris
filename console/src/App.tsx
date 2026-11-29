@@ -12,6 +12,7 @@ import { LoginPage } from "./pages/auth/LoginPage";
 import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { AnalyticsAlertsPage } from "./pages/AnalyticsAlertsPage";
 import { KbEditorPage } from "./pages/kb/KbEditorPage";
 import { KbListPage } from "./pages/kb/KbListPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -23,6 +24,7 @@ import { IssueTreePage } from "./pages/tree/IssueTreePage";
 import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
 import { TicketListPage } from "./pages/tickets/TicketListPage";
 import { RoutingPage } from "./pages/RoutingPage";
+import { SlaSettingsPage } from "./pages/SlaSettingsPage";
 import { makeQueryClient } from "./queryClient";
 
 // Component gallery for checking tokens, focus states and both themes; dev builds only.
@@ -72,6 +74,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="analytics/alerts" element={<AnalyticsAlertsPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="onboarding/uploads/:uploadId" element={<UploadDetailPage />} />
         <Route path="issue-tree" element={<IssueTreePage />} />
@@ -80,6 +83,7 @@ export function AppRoutes() {
         <Route path="tickets" element={<TicketListPage />} />
         <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
         <Route path="routing" element={<RoutingPage />} />
+        <Route path="sla" element={<SlaSettingsPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

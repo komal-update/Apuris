@@ -24,7 +24,7 @@ describe("routing and auth", () => {
   it("restores a session from the refresh cookie", async () => {
     mockApi(signedIn);
     renderApp("/");
-    expect(await screen.findByRole("heading", { name: "Welcome, Maya" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Company overview" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
     for (const name of ["Dashboard", "Onboarding", "Team", "Settings"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("login", () => {
     await userEvent.type(screen.getByLabelText("Work email"), "owner@tunewave.test");
     await userEvent.type(screen.getByLabelText("Password"), "Passw0rd!");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByRole("heading", { name: "Welcome, Maya" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Company overview" })).toBeInTheDocument();
     expect(calls.find((c) => c.path === "/api/v1/auth/login")?.body).toEqual({
       workspace: "tunewave",
       email: "owner@tunewave.test",

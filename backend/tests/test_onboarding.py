@@ -549,7 +549,6 @@ async def test_sla_validation(client, items):
     "body",
     [
         {"timezone": "Mars/Olympus", "weekly_schedule": {}},
-        {"timezone": "UTC", "weekly_schedule": {"mon": [{"start": "18:00", "end": "09:00"}]}},
         {"timezone": "UTC", "weekly_schedule": {"mon": [{"start": "9am", "end": "18:00"}]}},
         {
             "timezone": "UTC",
@@ -565,6 +564,17 @@ async def test_business_hours_validation(client, body):
     assert (
         await client.put("/api/v1/business-hours", json=body, headers=ws.headers)
     ).status_code == 422
+
+
+async def test_business_hours_accept_overnight_shift(client):
+    ws = await signup(client)
+    response = await client.put(
+        "/api/v1/business-hours",
+        json={"timezone": "UTC", "weekly_schedule": {"mon": [{"start": "22:00", "end": "06:00"}]}},
+        headers=ws.headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["weekly_schedule"]["mon"] == [{"start": "22:00", "end": "06:00"}]
 
 
 # --- Starter templates ----------------------------------------------------------------------

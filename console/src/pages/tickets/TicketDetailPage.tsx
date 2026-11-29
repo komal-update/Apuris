@@ -394,7 +394,27 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
                   <dd>
                     {formatDate(timer.due_at)}
                     {timer.met_at && " (met)"}
+                    {timer.risk_band && (
+                      <>
+                        {" · "}
+                        <Badge
+                          tone={
+                            timer.risk_band === "high"
+                              ? "crit"
+                              : timer.risk_band === "medium"
+                                ? "warn"
+                                : "neutral"
+                          }
+                        >
+                          {timer.risk_band} risk · {Math.round((timer.risk_probability ?? 0) * 100)}
+                          %
+                        </Badge>
+                      </>
+                    )}
                   </dd>
+                  {(timer.risk_drivers ?? []).length > 0 && (
+                    <dd>{(timer.risk_drivers ?? []).map((driver) => driver.label).join(" · ")}</dd>
+                  )}
                 </div>
               ))}
               <div>

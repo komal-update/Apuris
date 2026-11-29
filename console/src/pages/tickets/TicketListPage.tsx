@@ -28,6 +28,7 @@ interface Filters {
   created_from: string;
   q: string;
   low_confidence: boolean;
+  risk_band: string;
 }
 const EMPTY: Filters = {
   status: "",
@@ -38,11 +39,14 @@ const EMPTY: Filters = {
   created_from: "",
   q: "",
   low_confidence: false,
+  risk_band: "",
 };
 
 function timeLeft(ticket: Ticket) {
   if (!ticket.first_reply_due_at || ticket.first_reply_breached) return "Overdue";
-  const minutes = Math.round((new Date(ticket.first_reply_due_at).getTime() - Date.now()) / 60000);
+  const minutes =
+    ticket.first_reply_remaining_minutes ??
+    Math.round((new Date(ticket.first_reply_due_at).getTime() - Date.now()) / 60000);
   if (minutes <= 0) return "Overdue";
   return minutes < 60 ? `${minutes}m left` : `${Math.floor(minutes / 60)}h ${minutes % 60}m left`;
 }
@@ -73,8 +77,9 @@ export function TicketListPage() {
       created_from: filters.created_from ? new Date(filters.created_from).toISOString() : undefined,
       q: filters.q.trim() || undefined,
       low_confidence: filters.low_confidence || undefined,
+      risk_band: (filters.risk_band || undefined) as "low" | "medium" | "high" | undefined,
       open_only: !filters.status,
-      sort: "first_reply_due" as const,
+      sort: "risk" as const,
     }),
     [filters, me.user.id],
   );
@@ -108,7 +113,7 @@ export function TicketListPage() {
           body: {
             name: viewName,
             filters: { ...filters },
-            sort: "first_reply_due",
+            sort: "risk",
             shared: sharedView,
             is_default: false,
           },
@@ -240,6 +245,13 @@ export function TicketListPage() {
             value={filters.channel}
             onChange={(e) => set("channel")(e.target.value)}
           />
+          <Select
+            label="Risk band"
+            placeholder="Any"
+            options={["low", "medium", "high"].map((value) => ({ value, label: value }))}
+            value={filters.risk_band}
+            onChange={(e) => set("risk_band")(e.target.value)}
+          />
           <Input
             label="Created since"
             type="date"
@@ -352,7 +364,27 @@ export function TicketListPage() {
                 </Badge>
               ),
             },
-            { key: "risk", header: "Risk", render: () => <Badge>Pending M11</Badge> },
+            {
+              key: "risk",
+              header: "Risk",
+              render: (ticket) => (
+                <Badge
+                  tone={
+                    ticket.sla_risk_band === "high"
+                      ? "crit"
+                      : ticket.sla_risk_band === "medium"
+                        ? "warn"
+                        : "neutral"
+                  }
+                  title={(ticket.sla_risk_drivers ?? []).map((driver) => driver.label).join(" · ")}
+                  aria-label={`SLA breach risk: ${ticket.sla_risk_band ?? "scoring"} ${ticket.sla_risk_probability == null ? "" : `${Math.round(ticket.sla_risk_probability * 100)} percent`}`}
+                >
+                  {ticket.sla_risk_band
+                    ? `${ticket.sla_risk_band} · ${Math.round((ticket.sla_risk_probability ?? 0) * 100)}%`
+                    : "Scoring"}
+                </Badge>
+              ),
+            },
             {
               key: "assignee",
               header: "Assignee",

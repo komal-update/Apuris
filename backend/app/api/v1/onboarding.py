@@ -87,6 +87,7 @@ def _hours_out(hours: BusinessHours) -> BusinessHoursOut:
         timezone=hours.timezone,
         weekly_schedule=cast(dict[Weekday, list[TimeRange]], hours.weekly_schedule),
         holidays=hours.holidays,
+        risk_thresholds=hours.risk_thresholds,
     )
 
 
@@ -364,17 +365,24 @@ async def replace_sla_policies(body: SlaPolicyReplace, db: DB, staff: Write) -> 
 
 
 @router.get("/business-hours", response_model=BusinessHoursOut, summary="Business hours")
-async def get_business_hours(db: DB, staff: Read) -> BusinessHoursOut:
-    hours = await onboarding.get_business_hours(db, staff.tenant.id)
+async def get_business_hours(
+    db: DB, staff: Read, department_id: uuid.UUID | None = None
+) -> BusinessHoursOut:
+    hours = await onboarding.get_business_hours(db, staff.tenant.id, department_id)
     out = _hours_out(hours)
     await db.commit()
     return out
 
 
 @router.put("/business-hours", response_model=BusinessHoursOut, summary="Replace business hours")
-async def replace_business_hours(body: BusinessHoursIn, db: DB, staff: Write) -> BusinessHoursOut:
+async def replace_business_hours(
+    body: BusinessHoursIn,
+    db: DB,
+    staff: Write,
+    department_id: uuid.UUID | None = None,
+) -> BusinessHoursOut:
     hours = await onboarding.replace_business_hours(
-        db, staff.tenant.id, body.model_dump(mode="json"), staff.actor
+        db, staff.tenant.id, body.model_dump(mode="json"), staff.actor, department_id
     )
     out = _hours_out(hours)
     await db.commit()

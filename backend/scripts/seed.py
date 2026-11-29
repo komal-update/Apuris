@@ -47,6 +47,7 @@ from app.core.logging import configure_logging
 from app.core.security import hash_password
 from app.core.storage import get_object_store
 from app.core.tenancy import bind_tenant
+from app.jobs.analytics import refresh_rollups
 from app.jobs.issue_tree import generate_issue_tree
 from app.jobs.onboarding import import_upload, profile_upload
 from app.models import (
@@ -913,6 +914,8 @@ async def seed() -> None:
         else:
             await seed_tickets(tenant_id, demo.slug, "BC", 5)
             await seed_routing(tenant_id, train_history=False)
+        rollups = await asyncio.to_thread(refresh_rollups, str(tenant_id))
+        logger.info("seed_analytics_rollups", extra={"slug": demo.slug, **rollups})
     await get_engine().dispose()
     get_sync_engine().dispose()
 

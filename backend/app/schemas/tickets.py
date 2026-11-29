@@ -190,6 +190,10 @@ class TimerOut(BaseModel):
     due_at: datetime
     met_at: datetime | None
     breached: bool
+    remaining_minutes: int
+    risk_probability: float | None = None
+    risk_band: str | None = None
+    risk_drivers: list[dict[str, str]] = Field(default_factory=list)
 
 
 class Ref(BaseModel):
@@ -223,6 +227,10 @@ class TicketSummary(BaseModel):
     customer: CustomerRef | None = None
     first_reply_due_at: datetime | None = None
     first_reply_breached: bool = False
+    first_reply_remaining_minutes: int | None = None
+    sla_risk_probability: float | None = None
+    sla_risk_band: str | None = None
+    sla_risk_drivers: list[dict[str, str]] = Field(default_factory=list)
 
 
 class TicketList(BaseModel):

@@ -30,7 +30,7 @@ from app.models import (
     IssueTreeVersion,
     NotificationOutbox,
     Prediction,
-    SlaPolicy,
+    SlaRisk,
     SlaTimer,
     StaffNotification,
     StaffNotificationPreference,
@@ -41,7 +41,7 @@ from app.models import (
     TicketLink,
     User,
 )
-from app.services import notifications
+from app.services import notifications, sla_engine
 from app.services.audit import Actor
 from app.services.routing import RouteDecision, RouteInput, get_router
 
@@ -354,29 +354,8 @@ async def _next_number(db: AsyncSession, tenant: Tenant) -> tuple[int, str]:
 
 
 async def _start_sla(db: AsyncSession, ticket: Ticket) -> SlaTimer | None:
-    """Timers from the priority's SLA policy. Business hours are ignored until M11."""
-    policy = (
-        await db.execute(select(SlaPolicy).where(SlaPolicy.priority == ticket.priority))
-    ).scalar_one_or_none()
-    ticket.sla_policy_id = policy.id if policy else None
-    if policy is None:
-        return None
-    first = SlaTimer(
-        tenant_id=ticket.tenant_id,
-        ticket_id=ticket.id,
-        kind="first_response",
-        due_at=ticket.created_at + timedelta(minutes=policy.first_response_mins),
-    )
-    db.add(first)
-    db.add(
-        SlaTimer(
-            tenant_id=ticket.tenant_id,
-            ticket_id=ticket.id,
-            kind="resolution",
-            due_at=ticket.created_at + timedelta(minutes=policy.resolution_mins),
-        )
-    )
-    return first
+    """Create business-time deadlines for the ticket's priority policy."""
+    return await sla_engine.create_timers(db, ticket)
 
 
 async def create(
@@ -521,11 +500,8 @@ async def _round_robin(db: AsyncSession, ticket: Ticket, department: Department)
 
 
 async def _mark_timer(db: AsyncSession, ticket: Ticket, kind: str, met: datetime | None) -> None:
-    await db.execute(
-        update(SlaTimer)
-        .where(SlaTimer.ticket_id == ticket.id, SlaTimer.kind == kind)
-        .values(met_at=met)
-    )
+    if met is not None:
+        await sla_engine.stop(db, ticket, kind, met)
 
 
 async def transition(
@@ -574,14 +550,36 @@ async def transition(
         ticket.resolution_note = resolution_note.strip() if resolution_note else None
 
     ticket.status = to
+    if to == "waiting_on_customer":
+        await sla_engine.set_waiting(db, ticket, True, now())
+    elif old == "waiting_on_customer" and to == "in_progress":
+        await sla_engine.set_waiting(db, ticket, False, now())
     if to == "resolved":
         ticket.resolved_at = now()
+        ticket.resolution_business_minutes = await sla_engine.elapsed_business_minutes(
+            db, ticket, ticket.created_at, ticket.resolved_at
+        )
         await _mark_timer(db, ticket, "resolution", ticket.resolved_at)
     if reopening:
         ticket.resolved_at = None
+        ticket.resolution_business_minutes = None
         ticket.closure_code_id = None
         ticket.resolution_note = None
-        await _mark_timer(db, ticket, "resolution", None)
+        ticket.source_payload = {
+            **ticket.source_payload,
+            "reopen_count": int(ticket.source_payload.get("reopen_count", 0)) + 1,
+        }
+        await db.execute(
+            update(SlaTimer)
+            .where(SlaTimer.ticket_id == ticket.id, SlaTimer.kind == "resolution")
+            .values(
+                met_at=None,
+                breached=False,
+                paused_at=None,
+                cycle=SlaTimer.cycle + 1,
+            )
+        )
+        await sla_engine.recompute_timers(db, ticket)
     if to == "closed":
         ticket.closed_at = now()
     _event(db, ticket, "status", actor, old, to)
@@ -719,6 +717,7 @@ async def set_department(
     ticket.routed_by = "human"
     ticket.routing_confidence = None
     _event(db, ticket, "routed", actor, old.name if old else None, new.name)
+    await sla_engine.recompute_timers(db, ticket)
     if prediction is not None or source in ("triage_assign", "review"):
         _feedback(db, ticket, prediction, "department", str(new.id), source, actor, reason)
     await db.flush()
@@ -731,22 +730,7 @@ async def set_priority(db: AsyncSession, ticket: Ticket, priority: str, actor: A
         return ticket
     ticket.priority = priority
     prediction = await _prediction(db, ticket.id, "priority")
-    # Move the timers to the new priority's targets (still counted from creation).
-    policy = (
-        await db.execute(select(SlaPolicy).where(SlaPolicy.priority == priority))
-    ).scalar_one_or_none()
-    ticket.sla_policy_id = policy.id if policy else None
-    if policy is not None:
-        minutes = {
-            "first_response": policy.first_response_mins,
-            "resolution": policy.resolution_mins,
-        }
-        for kind, mins in minutes.items():
-            await db.execute(
-                update(SlaTimer)
-                .where(SlaTimer.ticket_id == ticket.id, SlaTimer.kind == kind)
-                .values(due_at=ticket.created_at + timedelta(minutes=mins))
-            )
+    await sla_engine.recompute_timers(db, ticket)
     _event(db, ticket, "priority", actor, old, priority)
     if prediction is not None:
         _feedback(db, ticket, prediction, "priority", priority, "priority_change", actor)
@@ -877,6 +861,9 @@ async def add_comment(
 
     if actor.type == "user" and not is_internal and ticket.first_responded_at is None:
         ticket.first_responded_at = comment.created_at
+        ticket.first_response_business_minutes = await sla_engine.elapsed_business_minutes(
+            db, ticket, ticket.created_at, comment.created_at
+        )
         await _mark_timer(db, ticket, "first_response", comment.created_at)
         tenant = await db.get(Tenant, ticket.tenant_id)
         customer = await db.get(Customer, ticket.customer_id)
@@ -920,6 +907,7 @@ class TicketFilters:
     open_first: bool = False
     channel: str | None = None
     low_confidence: bool = False
+    risk_band: str | None = None
     department_scope: uuid.UUID | None = None
     global_access: bool = True
     open_only: bool = False
@@ -956,6 +944,16 @@ async def list_tickets(
         query = query.where(Ticket.channel == f.channel)
     if f.low_confidence:
         query = query.where(Ticket.routed_by == "model_low_confidence")
+    if f.risk_band:
+        score_id = (
+            select(SlaTimer.latest_risk_score_id)
+            .where(SlaTimer.ticket_id == Ticket.id, SlaTimer.kind == "first_response")
+            .correlate(Ticket)
+            .scalar_subquery()
+        )
+        query = query.where(
+            select(SlaRisk.id).where(SlaRisk.id == score_id, SlaRisk.band == f.risk_band).exists()
+        )
     if not f.global_access:
         if f.department_scope is None:
             query = query.where(false())
@@ -974,7 +972,8 @@ async def list_tickets(
                 document.op("@@")(func.websearch_to_tsquery("english", text)),
             )
         )
-    if cursor is not None and not f.open_first and f.sort != "first_reply_due":
+    ordered_sort = f.sort in ("first_reply_due", "risk")
+    if cursor is not None and not f.open_first and not ordered_sort:
         query = query.where(Ticket.number < cursor)
     if f.open_first:
         active = Ticket.status.in_(("submitted", "with_team", "in_progress", "waiting_on_customer"))
@@ -1013,21 +1012,35 @@ async def list_tickets(
                 ).scalars()
             )
     else:
-        if f.sort == "first_reply_due":
+        if f.sort in ("first_reply_due", "risk"):
             due = (
                 select(SlaTimer.due_at)
                 .where(SlaTimer.ticket_id == Ticket.id, SlaTimer.kind == "first_response")
                 .correlate(Ticket)
                 .scalar_subquery()
             )
-            query = query.order_by(due.asc().nulls_last(), Ticket.number.desc())
+            if f.sort == "risk":
+                score_id = (
+                    select(SlaTimer.latest_risk_score_id)
+                    .where(SlaTimer.ticket_id == Ticket.id, SlaTimer.kind == "first_response")
+                    .correlate(Ticket)
+                    .scalar_subquery()
+                )
+                probability = (
+                    select(SlaRisk.probability).where(SlaRisk.id == score_id).scalar_subquery()
+                )
+                query = query.order_by(
+                    probability.desc().nulls_last(), due.asc().nulls_last(), Ticket.number.desc()
+                )
+            else:
+                query = query.order_by(due.asc().nulls_last(), Ticket.number.desc())
             offset = -cursor if cursor is not None and cursor < 0 else 0
             rows = list((await db.execute(query.offset(offset).limit(limit + 1))).scalars())
         else:
             query = query.order_by(Ticket.number.desc())
             rows = list((await db.execute(query.limit(limit + 1))).scalars())
     next_cursor = rows[limit - 1].number if len(rows) > limit else None
-    if f.sort == "first_reply_due" and len(rows) > limit:
+    if ordered_sort and len(rows) > limit:
         offset = -cursor if cursor is not None and cursor < 0 else 0
         next_cursor = -(offset + limit)
     if (

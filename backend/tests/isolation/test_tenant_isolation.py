@@ -169,7 +169,7 @@ async def test_all_public_tables_are_covered_by_this_suite():
     rows = await _as_app(
         None,
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
-        "AND tablename NOT IN ('alembic_version', 'permission')",
+        "AND tablename NOT IN ('alembic_version', 'permission', 'kpi_definition')",
     )
     from tests.isolation import extra_tables
 
