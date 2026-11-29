@@ -16,11 +16,11 @@ from sqlalchemy.dialects.postgresql import insert
 from app.api.deps import (
     DB,
     Client,
-    CurrentStaff,
     PortalCustomer,
     Staff,
     _bearer,
     current_customer,
+    require_permission,
 )
 from app.api.v1.portal import _response
 from app.api.v1.tickets import _send_emails
@@ -84,6 +84,7 @@ async def context(slug: str, db: DB, request: Request) -> Context:
 
 
 Ctx = Annotated[Context, Depends(context)]
+WidgetAdmin = Annotated[Staff, Depends(require_permission("onboarding:write"))]
 
 
 async def snapshot(db: DB, item: ChatSession, token: str | None = None) -> ChatOut:
@@ -513,13 +514,7 @@ async def frame_policy(slug: str, key: str, db: DB) -> Response:
     )
 
 
-def admin(staff: Staff) -> None:
-    if not staff.can("onboarding:write"):
-        raise ForbiddenError("Only workspace administrators can manage the widget.")
-
-
 async def widget_settings(db: DB, staff: Staff) -> ChatSettings:
-    admin(staff)
     config = await chat.settings(db)
     if config is None:
         await db.execute(
@@ -546,7 +541,7 @@ def widget_output(config: ChatSettings, slug: str) -> WidgetSettingsOut:
 
 
 @console_router.get("/settings", response_model=WidgetSettingsOut)
-async def get_settings_route(db: DB, staff: CurrentStaff) -> WidgetSettingsOut:
+async def get_settings_route(db: DB, staff: WidgetAdmin) -> WidgetSettingsOut:
     result = widget_output(await widget_settings(db, staff), staff.tenant.slug)
     await db.commit()
     return result
@@ -554,7 +549,7 @@ async def get_settings_route(db: DB, staff: CurrentStaff) -> WidgetSettingsOut:
 
 @console_router.put("/settings", response_model=WidgetSettingsOut)
 async def put_settings_route(
-    body: WidgetSettingsIn, db: DB, staff: CurrentStaff
+    body: WidgetSettingsIn, db: DB, staff: WidgetAdmin
 ) -> WidgetSettingsOut:
     config = await widget_settings(db, staff)
     config.allowed_origins = sorted({widget.origin(item) for item in body.allowed_origins})
