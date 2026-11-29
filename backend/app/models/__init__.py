@@ -32,9 +32,19 @@ from app.models.onboarding import (
     OnboardingState,
     SlaPolicy,
 )
+from app.models.tickets import (
+    Attachment,
+    DomainEvent,
+    NotificationOutbox,
+    SlaTimer,
+    Ticket,
+    TicketComment,
+    TicketEvent,
+)
 
 __all__ = [
     "ApiKey",
+    "Attachment",
     "AuditLog",
     "AuthSession",
     "Base",
@@ -43,6 +53,7 @@ __all__ = [
     "DatasetUpload",
     "Department",
     "DepartmentAlias",
+    "DomainEvent",
     "HelpEvent",
     "HistoricalTicket",
     "Invitation",
@@ -51,6 +62,7 @@ __all__ = [
     "IssueTreeVersion",
     "JobRun",
     "KbArticle",
+    "NotificationOutbox",
     "OnboardingState",
     "Permission",
     "ResolutionStep",
@@ -58,8 +70,12 @@ __all__ = [
     "RolePermission",
     "SearchDocument",
     "SlaPolicy",
+    "SlaTimer",
     "Tenant",
     "TenantScoped",
+    "Ticket",
+    "TicketComment",
+    "TicketEvent",
     "User",
     "UserRole",
 ]

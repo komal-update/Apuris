@@ -18,4 +18,12 @@ TABLES: list[str] = [
     # M5
     "search_document",
     "help_event",
+    # M6
+    "ticket",
+    "ticket_event",
+    "ticket_comment",
+    "attachment",
+    "sla_timer",
+    "notification_outbox",
+    "domain_event",
 ]

@@ -142,6 +142,16 @@ services:
       redis:
         condition: service_healthy
 
+  # Once a minute: auto-close old resolved tickets and retry pending emails.
+  beat:
+    <<: *backend
+    command: ["watchfiles", "--filter", "python", "python -m app.beat", "app"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
   console:
     <<: *web
     # WEB_MODE=preview (CI E2E) serves a production build on the same port instead of

@@ -16,6 +16,8 @@ PERMISSIONS: dict[str, str] = {
     "issue_tree:write": "Generate, edit and publish the issue tree",
     "kb:read": "View knowledge-base articles",
     "kb:write": "Create, edit and publish knowledge-base articles",
+    "ticket:read": "View tickets, their conversation and attachments",
+    "ticket:write": "Reply to, assign, route and change the status of tickets",
 }
 
 _READ = ["tenant:read", "team:read", "onboarding:read", "issue_tree:read", "kb:read"]
@@ -23,9 +25,8 @@ _READ = ["tenant:read", "team:read", "onboarding:read", "issue_tree:read", "kb:r
 DEFAULT_ROLES: dict[str, list[str]] = {
     "owner": list(PERMISSIONS),
     "admin": list(PERMISSIONS),
-    # Agents get ticket permissions in Stage B; for now they can look around.
-    "agent": _READ,
-    "viewer": _READ,
+    "agent": [*_READ, "ticket:read", "ticket:write"],
+    "viewer": [*_READ, "ticket:read"],
 }
 
 ROLE_ORDER = ["owner", "admin", "agent", "viewer"]
