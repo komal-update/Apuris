@@ -105,9 +105,7 @@ class DemoTenant:
 TUNEWAVE = DemoTenant(
     "Tunewave", "tunewave", "music_streaming", "201-1000", "Maya Fernandes", "#7c3aed"
 )
-BRIGHTCART = DemoTenant(
-    "Brightcart", "brightcart", "ecommerce", "1-10", "Arjun Rao", "#ea580c"
-)
+BRIGHTCART = DemoTenant("Brightcart", "brightcart", "ecommerce", "1-10", "Arjun Rao", "#ea580c")
 
 
 async def ensure_tenant(demo: DemoTenant) -> tuple[uuid.UUID, bool]:
@@ -143,9 +141,7 @@ async def ensure_customer(
     email = email or f"customer@{slug}.test"
     async with get_sessionmaker()() as db:
         await bind_tenant(db, tenant_id)
-        found = (
-            await db.execute(select(Customer).where(Customer.email == email))
-        ).first()
+        found = (await db.execute(select(Customer).where(Customer.email == email))).first()
         if found:
             return
         db.add(
@@ -242,22 +238,16 @@ async def seed_tunewave(tenant_id: uuid.UUID) -> None:
                     "name": item["name"],
                     "description": item["description"],
                     "email_alias": f"{item['name'].split()[0].lower()}@tunewave.test",
-                    "aliases": tunewave.DEPARTMENTS[item["name"]]
-                    + item.get("aliases", []),
+                    "aliases": tunewave.DEPARTMENTS[item["name"]] + item.get("aliases", []),
                 },
                 actor,
             )
-        await _finish(
-            db, tenant_id, actor, ["upload", "map", "validate", "departments", "sla"]
-        )
+        await _finish(db, tenant_id, actor, ["upload", "map", "validate", "departments", "sla"])
         await db.commit()
         report = imported.validation_report or {}
         logger.info(
             "seed_tunewave_imported",
-            extra={
-                k: report.get(k)
-                for k in ("rows_total", "rows_imported", "rows_rejected")
-            },
+            extra={k: report.get(k) for k in ("rows_total", "rows_imported", "rows_rejected")},
         )
 
 
@@ -321,17 +311,13 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
             )
         ).scalars()
         votes = Counter(
-            next(
-                (key for pattern, key in patterns if pattern.match(subject or "")), None
-            )
+            next((key for pattern, key in patterns if pattern.match(subject or "")), None)
             for subject in subjects
         )
         key, count = votes.most_common(1)[0] if votes else (None, 0)
         total = sum(votes.values())
         if key is None or count < 0.5 * total or leaf.default_department_id is None:
-            await issue_tree.update_node(
-                db, tenant_id, leaf.id, {"is_active": False}, actor
-            )
+            await issue_tree.update_node(db, tenant_id, leaf.id, {"is_active": False}, actor)
             hidden += 1
             continue
         steps = [{"instruction_md": text} for text in tunewave.STEPS.get(key, [])]
@@ -345,23 +331,17 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
     # Hide groups and categories left without active children.
     for depth in (2, 1):
         nodes = await issue_tree.nodes_of(db, version_id)
-        active_parents = {
-            n.parent_id for n in nodes if n.is_active and n.depth == depth + 1
-        }
+        active_parents = {n.parent_id for n in nodes if n.is_active and n.depth == depth + 1}
         for parent in [n for n in nodes if n.depth == depth and n.is_active]:
             if parent.id not in active_parents:
-                await issue_tree.update_node(
-                    db, tenant_id, parent.id, {"is_active": False}, actor
-                )
+                await issue_tree.update_node(db, tenant_id, parent.id, {"is_active": False}, actor)
     # Categories: name them after the team most of their active issues go to (what an
     # admin would do in the editor; keyword titles like "Code & step" are only defaults).
     names = {d.id: d.name for d in (await db.execute(select(Department))).scalars()}
     nodes = await issue_tree.nodes_of(db, version_id)
     parent_of = {n.id: n.parent_id for n in nodes}
     used: set[str] = set()
-    for category in sorted(
-        (n for n in nodes if n.depth == 1), key=lambda n: -n.ticket_count
-    ):
+    for category in sorted((n for n in nodes if n.depth == 1), key=lambda n: -n.ticket_count):
         teams = Counter(
             n.default_department_id
             for n in nodes
@@ -376,9 +356,7 @@ async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, acto
             groups = [n for n in nodes if n.parent_id == category.id and n.is_active]
             name = max(groups, key=lambda g: g.ticket_count).title if groups else None
         if name and name != category.title:
-            await issue_tree.update_node(
-                db, tenant_id, category.id, {"title": name}, actor
-            )
+            await issue_tree.update_node(db, tenant_id, category.id, {"title": name}, actor)
         if name:
             used.add(name)
     return {"hidden_leaves": hidden}
@@ -388,9 +366,7 @@ async def seed_tunewave_tree(tenant_id: uuid.UUID) -> None:
     async with get_sessionmaker()() as db:
         await bind_tenant(db, tenant_id)
         if await issue_tree.get_by_status(db, "published"):
-            logger.info(
-                "seed_tunewave_tree_skipped", extra={"reason": "already published"}
-            )
+            logger.info("seed_tunewave_tree_skipped", extra={"reason": "already published"})
             return
     version_id = await _generate_draft(tenant_id)
     async with get_sessionmaker()() as db:
@@ -400,9 +376,7 @@ async def seed_tunewave_tree(tenant_id: uuid.UUID) -> None:
         for title, body in tunewave.KB_ARTICLES:
             if title in existing:
                 continue
-            article = await kb.create(
-                db, tenant_id, {"title": title, "body_md": body}, actor
-            )
+            article = await kb.create(db, tenant_id, {"title": title, "body_md": body}, actor)
             await kb.set_status(db, tenant_id, article.id, "published", actor)
         version = await issue_tree.publish(db, tenant_id, version_id, actor)
         stats = version.stats
@@ -443,9 +417,7 @@ async def reindex(tenant_id: uuid.UUID) -> None:
         for article in articles:
             await help_centre.index_article(db, tenant_id, article, article.id)
         await db.commit()
-    logger.info(
-        "seed_search_indexed", extra={"issues": issues, "articles": len(articles)}
-    )
+    logger.info("seed_search_indexed", extra={"issues": issues, "articles": len(articles)})
 
 
 # A 1x1 transparent PNG, the demo "screenshot".
@@ -476,9 +448,7 @@ LIFECYCLES = [
 ]
 
 
-async def seed_tickets(
-    tenant_id: uuid.UUID, slug: str, prefix: str, count: int
-) -> None:
+async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int) -> None:
     if slug == "tunewave":
         for email, name in DEMO_CUSTOMERS:
             await ensure_customer(tenant_id, slug, email, name)
@@ -509,18 +479,14 @@ async def seed_tickets(
             if version
             else []
         )
-        customers = list(
-            (await db.execute(select(Customer).order_by(Customer.email))).scalars()
-        )
+        customers = list((await db.execute(select(Customer).order_by(Customer.email))).scalars())
         store = get_object_store()
         for i in range(count):
             customer = customers[i % len(customers)]
             leaf = leaves[(i * 7) % len(leaves)] if leaves and i % 8 else None
             files = []
             if i % 5 == 0:
-                key, _post, _ = tickets.presign_attachment(
-                    tenant_id, "screenshot.png", 100
-                )
+                key, _post, _ = tickets.presign_attachment(tenant_id, "screenshot.png", 100)
                 store.upload(key, io.BytesIO(DEMO_PNG), "image/png")
                 files.append(tickets.FileRef(key, "screenshot.png"))
             ticket = await tickets.create(
@@ -538,9 +504,7 @@ async def seed_tickets(
             steps = LIFECYCLES[i % len(LIFECYCLES)]
             if steps:
                 if ticket.department_id:
-                    await tickets.set_department(
-                        db, ticket, ticket.department_id, owner
-                    )
+                    await tickets.set_department(db, ticket, ticket.department_id, owner)
                 await tickets.assign(db, ticket, owner.id, owner)
             for step_no, to in enumerate(steps):
                 await tickets.transition(db, ticket, to, owner)
@@ -573,9 +537,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             return
         tenant = await db.get(Tenant, tenant_id)
         assert tenant is not None  # noqa: S101 - seed script
-        customers = list(
-            (await db.scalars(select(Customer).order_by(Customer.email))).all()
-        )
+        customers = list((await db.scalars(select(Customer).order_by(Customer.email))).all())
         users = list((await db.scalars(select(User).order_by(User.created_at))).all())
         leaves = list(
             (
@@ -592,9 +554,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             ).all()
         )
         if not customers or not users or not leaves:
-            logger.warning(
-                "seed_chat_skipped", extra={"reason": "demo tree or identities missing"}
-            )
+            logger.warning("seed_chat_skipped", extra={"reason": "demo tree or identities missing"})
             return
         for index in range(int(existing_count or 0), 30):
             outcome_group = index // 10
@@ -615,11 +575,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             current: IssueNode | None = leaf
             while current:
                 path_nodes.append(current)
-                current = (
-                    await db.get(IssueNode, current.parent_id)
-                    if current.parent_id
-                    else None
-                )
+                current = await db.get(IssueNode, current.parent_id) if current.parent_id else None
             path_nodes.reverse()
             path_labels = [node.title for node in path_nodes]
             instructions = list(
@@ -637,9 +593,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             await chat_service.path(db, session, [node.id for node in path_nodes])
             chat_service.patch(session, path=path_labels, steps=[], attempt=0)
             await chat_service.message(db, session, "customer", leaf.title)
-            await chat_service.message(
-                db, session, "bot", "I found a guide that may help."
-            )
+            await chat_service.message(db, session, "bot", "I found a guide that may help.")
             if outcome_group == 2:
                 session.state = "ABANDONED"
                 session.outcome = "abandoned"
@@ -675,11 +629,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
                                 else None
                             ),
                             attempt_no=attempt_no + 1,
-                            outcome=(
-                                "helped"
-                                if attempt_no == solved_at - 1
-                                else "not_helped"
-                            ),
+                            outcome=("helped" if attempt_no == solved_at - 1 else "not_helped"),
                         )
                     )
                 session.state = "SOLVED"
@@ -688,16 +638,16 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
                 session.ended_at = datetime.now(UTC)
                 continue
 
-            summary = f"{leaf.title}: I followed the suggested steps, but the problem is still happening."
+            summary = (
+                f"{leaf.title}: I followed the suggested steps, but the problem is still happening."
+            )
             tried = step_texts[: min(2, len(step_texts))]
             for attempt_no, _instruction in enumerate(tried):
                 db.add(
                     BotAttempt(
                         tenant_id=tenant_id,
                         session_id=session.id,
-                        resolution_step_id=(
-                            instructions[attempt_no].id if instructions else None
-                        ),
+                        resolution_step_id=(instructions[attempt_no].id if instructions else None),
                         attempt_no=attempt_no + 1,
                         outcome="not_helped",
                     )
@@ -726,9 +676,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
                     db, ticket, confirmed_department_id, Actor("user", users[0].id)
                 )
             await tickets.assign(db, ticket, users[0].id, Actor("user", users[0].id))
-            await tickets.transition(
-                db, ticket, "in_progress", Actor("user", users[0].id)
-            )
+            await tickets.transition(db, ticket, "in_progress", Actor("user", users[0].id))
             session.state = "SENT"
             session.outcome = "ticket"
             session.ticket_id = ticket.id
@@ -749,9 +697,7 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             )
             db.add(draft)
             if index % 2 == 1:
-                await tickets.transition(
-                    db, ticket, "resolved", Actor("user", users[0].id)
-                )
+                await tickets.transition(db, ticket, "resolved", Actor("user", users[0].id))
                 db.add(
                     CsatResponse(
                         tenant_id=tenant_id,
@@ -815,9 +761,7 @@ async def seed_routing(tenant_id: uuid.UUID, *, train_history: bool) -> None:
         if train_history:
             live = await db.scalar(
                 select(ModelVersion.id)
-                .where(
-                    ModelVersion.tenant_id == tenant_id, ModelVersion.is_live.is_(True)
-                )
+                .where(ModelVersion.tenant_id == tenant_id, ModelVersion.is_live.is_(True))
                 .limit(1)
             )
             if live is None:
@@ -843,9 +787,7 @@ async def seed() -> None:
         tenant_id, created = await ensure_tenant(demo)
         await ensure_customer(tenant_id, demo.slug)
         if demo is TUNEWAVE:
-            await ensure_customer(
-                tenant_id, demo.slug, "aarav@tunewave.test", "Aarav Mehta"
-            )
+            await ensure_customer(tenant_id, demo.slug, "aarav@tunewave.test", "Aarav Mehta")
         logger.info("seed_tenant", extra={"slug": demo.slug, "new": created})
         if demo is TUNEWAVE:
             await seed_tunewave(tenant_id)
