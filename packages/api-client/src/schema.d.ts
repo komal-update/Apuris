@@ -642,6 +642,93 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/live/token": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Live Token */
+    post: operations["live_token"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/macros": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Macros */
+    get: operations["list_macros"];
+    put?: never;
+    /** Create Macro */
+    post: operations["create_macro"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notification-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff Notification Preferences */
+    get: operations["staff_notification_preferences"];
+    /** Update Staff Notification Preferences */
+    put: operations["update_staff_notification_preferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notifications */
+    get: operations["notifications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/{notification_id}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read Notification */
+    post: operations["read_notification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/onboarding/state": {
     parameters: {
       query?: never;
@@ -1394,6 +1481,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/presence": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Presence */
+    put: operations["set_presence"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/routing/retrain": {
     parameters: {
       query?: never;
@@ -1427,6 +1531,41 @@ export interface paths {
     head?: never;
     /** Update Routing Settings */
     patch: operations["update_routing_settings"];
+    trace?: never;
+  };
+  "/api/v1/saved-views": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Views */
+    get: operations["list_views"];
+    put?: never;
+    /** Create View */
+    post: operations["create_view"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/saved-views/{view_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete View */
+    delete: operations["delete_view"];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/sla-policies": {
@@ -1567,6 +1706,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/team/members/{member_id}/department": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Assign a team member to a department */
+    patch: operations["change_member_department"];
+    trace?: never;
+  };
   "/api/v1/team/members/{member_id}/reactivate": {
     parameters: {
       query?: never;
@@ -1631,6 +1787,40 @@ export interface paths {
     put?: never;
     /** Get an upload URL for a ticket attachment */
     post: operations["presign_ticket_attachment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Apply an action to tickets */
+    post: operations["bulk_tickets"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/closure-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Active closure codes */
+    get: operations["list_closure_codes"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1718,6 +1908,91 @@ export interface paths {
     put?: never;
     /** Reply to the customer, or add an internal note */
     post: operations["create_ticket_comment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Link Ticket */
+    post: operations["link_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/macros/{macro_id}/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Apply Macro */
+    post: operations["apply_macro"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/macros/{macro_id}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Preview Macro */
+    get: operations["preview_macro"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/merge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Merge Ticket */
+    post: operations["merge_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/routing-review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Review Routing */
+    post: operations["review_routing"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1947,6 +2222,24 @@ export interface components {
       token_type: "bearer";
       user: components["schemas"]["UserOut"];
     };
+    /** BulkActionIn */
+    BulkActionIn: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "assign" | "status" | "priority" | "department";
+      /** Closure Code Id */
+      closure_code_id?: string | null;
+      /** Reason */
+      reason?: string | null;
+      /** Resolution Note */
+      resolution_note?: string | null;
+      /** Ticket Ids */
+      ticket_ids: string[];
+      /** Value */
+      value?: string | null;
+    };
     /** BusinessHoursIn */
     BusinessHoursIn: {
       /** Holidays */
@@ -2019,13 +2312,18 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** ChangeDepartmentRequest */
+    ChangeDepartmentRequest: {
+      /** Department Id */
+      department_id: string | null;
+    };
     /** ChangeRoleRequest */
     ChangeRoleRequest: {
       /**
        * Role
        * @enum {string}
        */
-      role: "owner" | "admin" | "agent" | "viewer";
+      role: "owner" | "admin" | "lead" | "agent" | "viewer";
     };
     /** ChatAction */
     ChatAction: {
@@ -2170,6 +2468,18 @@ export interface components {
       /** Sender */
       sender: string;
     };
+    /** ClosureCodeOut */
+    ClosureCodeOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Name */
+      name: string;
+    };
     /** ColumnProfile */
     ColumnProfile: {
       /** Examples */
@@ -2183,6 +2493,8 @@ export interface components {
       attachments?: components["schemas"]["FileRefIn"][];
       /** Body Md */
       body_md: string;
+      /** Expected Revision */
+      expected_revision?: number | null;
       /**
        * Is Internal
        * @default false
@@ -2312,6 +2624,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Tier */
+      tier?: string | null;
     };
     /** DepartmentCreate */
     DepartmentCreate: {
@@ -2349,6 +2663,8 @@ export interface components {
       is_active: boolean;
       /** Name */
       name: string;
+      /** Round Robin Enabled */
+      round_robin_enabled: boolean;
       /** Ticket Count */
       ticket_count: number;
     };
@@ -2364,6 +2680,8 @@ export interface components {
       is_active?: boolean | null;
       /** Name */
       name?: string | null;
+      /** Round Robin Enabled */
+      round_robin_enabled?: boolean | null;
     };
     /** DownloadOut */
     DownloadOut: {
@@ -2585,7 +2903,7 @@ export interface components {
        * Role
        * @enum {string}
        */
-      role: "owner" | "admin" | "agent" | "viewer";
+      role: "owner" | "admin" | "lead" | "agent" | "viewer";
     };
     /** IssueLink */
     IssueLink: {
@@ -2714,6 +3032,13 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** LiveTokenOut */
+    LiveTokenOut: {
+      /** Expires In */
+      expires_in: number;
+      /** Token */
+      token: string;
+    };
     /** LoginRequest */
     LoginRequest: {
       /**
@@ -2725,6 +3050,58 @@ export interface components {
       password: string;
       /** Workspace */
       workspace: string;
+    };
+    /** MacroApplyIn */
+    MacroApplyIn: {
+      /** Expected Revision */
+      expected_revision?: number | null;
+      /**
+       * Is Internal
+       * @default false
+       */
+      is_internal: boolean;
+    };
+    /** MacroIn */
+    MacroIn: {
+      /** Actions */
+      actions?: {
+        [key: string]: unknown;
+      };
+      /** Body Md */
+      body_md: string;
+      /** Department Id */
+      department_id?: string | null;
+      /** Title */
+      title: string;
+    };
+    /** MacroOut */
+    MacroOut: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      };
+      /** Body Md */
+      body_md: string;
+      /** Department Id */
+      department_id: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Usage Count */
+      usage_count: number;
+    };
+    /** MacroPreviewOut */
+    MacroPreviewOut: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      };
+      /** Body Md */
+      body_md: string;
     };
     /** MappingRequest */
     MappingRequest: {
@@ -2766,6 +3143,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Department Id */
+      department_id: string | null;
       /** Email */
       email: string;
       /** Full Name */
@@ -2781,6 +3160,14 @@ export interface components {
       last_login_at: string | null;
       /** Role */
       role: string | null;
+    };
+    /** MergeIn */
+    MergeIn: {
+      /**
+       * Duplicate Ticket Id
+       * Format: uuid
+       */
+      duplicate_ticket_id: string;
     };
     /** MergeRequest */
     MergeRequest: {
@@ -2951,6 +3338,82 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** NotificationList */
+    NotificationList: {
+      /** Items */
+      items: components["schemas"]["NotificationOut"][];
+      /** Unread */
+      unread: number;
+    };
+    /** NotificationOut */
+    NotificationOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Payload */
+      payload: {
+        [key: string]: unknown;
+      };
+      /** Read At */
+      read_at: string | null;
+      /** Ticket Id */
+      ticket_id: string | null;
+      /** Type */
+      type: string;
+    };
+    /** NotificationPreferenceIn */
+    NotificationPreferenceIn: {
+      /**
+       * Assignment Email
+       * @default true
+       */
+      assignment_email: boolean;
+      /**
+       * Customer Reply Email
+       * @default true
+       */
+      customer_reply_email: boolean;
+      /**
+       * Escalation Email
+       * @default true
+       */
+      escalation_email: boolean;
+      /**
+       * Mention Email
+       * @default true
+       */
+      mention_email: boolean;
+    };
+    /** NotificationPreferenceOut */
+    NotificationPreferenceOut: {
+      /**
+       * Assignment Email
+       * @default true
+       */
+      assignment_email: boolean;
+      /**
+       * Customer Reply Email
+       * @default true
+       */
+      customer_reply_email: boolean;
+      /**
+       * Escalation Email
+       * @default true
+       */
+      escalation_email: boolean;
+      /**
+       * Mention Email
+       * @default true
+       */
+      mention_email: boolean;
+    };
     /** NotificationPreferences */
     NotificationPreferences: {
       /**
@@ -3047,6 +3510,36 @@ export interface components {
       created: number;
       /** Items */
       items: components["schemas"]["DepartmentOut"][];
+    };
+    /** PresenceIn */
+    PresenceIn: {
+      /**
+       * Capacity
+       * @default 10
+       */
+      capacity: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "online" | "away" | "offline";
+    };
+    /** PresenceOut */
+    PresenceOut: {
+      /** Capacity */
+      capacity: number;
+      /**
+       * Last Seen At
+       * Format: date-time
+       */
+      last_seen_at: string;
+      /** Status */
+      status: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
     };
     /** PresignRequest */
     PresignRequest: {
@@ -3169,6 +3662,18 @@ export interface components {
       /** Version */
       version?: string | null;
     };
+    /** RoutingReviewIn */
+    RoutingReviewIn: {
+      /**
+       * Accept
+       * @default false
+       */
+      accept: boolean;
+      /** Department Id */
+      department_id?: string | null;
+      /** Reason */
+      reason?: string | null;
+    };
     /** RoutingSettingsOut */
     RoutingSettingsOut: {
       /** Classifier Enabled */
@@ -3213,6 +3718,51 @@ export interface components {
     SampleTicketList: {
       /** Items */
       items: components["schemas"]["SampleTicket"][];
+    };
+    /** SavedViewIn */
+    SavedViewIn: {
+      /** Filters */
+      filters?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Is Default
+       * @default false
+       */
+      is_default: boolean;
+      /** Name */
+      name: string;
+      /**
+       * Shared
+       * @default false
+       */
+      shared: boolean;
+      /**
+       * Sort
+       * @default first_reply_due
+       * @enum {string}
+       */
+      sort: "first_reply_due" | "created";
+    };
+    /** SavedViewOut */
+    SavedViewOut: {
+      /** Filters */
+      filters: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Default */
+      is_default: boolean;
+      /** Name */
+      name: string;
+      /** Sort */
+      sort: string;
+      /** User Id */
+      user_id: string | null;
     };
     /** SearchResult */
     SearchResult: {
@@ -3493,6 +4043,7 @@ export interface components {
       chat_transcript?: components["schemas"]["ChatTranscriptMessage"][];
       /** Closed At */
       closed_at: string | null;
+      closure_code?: components["schemas"]["Ref"] | null;
       /** Comments */
       comments: components["schemas"]["CommentOut"][];
       /**
@@ -3509,6 +4060,13 @@ export interface components {
       display_id: string;
       /** Events */
       events: components["schemas"]["EventOut"][];
+      /**
+       * First Reply Breached
+       * @default false
+       */
+      first_reply_breached: boolean;
+      /** First Reply Due At */
+      first_reply_due_at?: string | null;
       /** First Responded At */
       first_responded_at: string | null;
       /**
@@ -3520,17 +4078,23 @@ export interface components {
       issue_node_id: string | null;
       /** Issue Path */
       issue_path: string[];
+      /** Predicted Department Id */
+      predicted_department_id?: string | null;
       /**
        * Priority
        * @enum {string}
        */
       priority: "P1" | "P2" | "P3" | "P4";
+      /** Resolution Note */
+      resolution_note?: string | null;
       /** Resolved At */
       resolved_at: string | null;
+      /** Revision */
+      revision: number;
       /** Routed By */
       routed_by: string;
       /** Routing Confidence */
-      routing_confidence: number | null;
+      routing_confidence?: number | null;
       /** Routing Explanation */
       routing_explanation?: {
         [key: string]: unknown;
@@ -3557,6 +4121,19 @@ export interface components {
        */
       updated_at: string;
     };
+    /** TicketLinkIn */
+    TicketLinkIn: {
+      /**
+       * Linked Ticket Id
+       * Format: uuid
+       */
+      linked_ticket_id: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "duplicate" | "related";
+    };
     /** TicketList */
     TicketList: {
       /** Items */
@@ -3574,9 +4151,17 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      customer?: components["schemas"]["CustomerRef"] | null;
       department?: components["schemas"]["Ref"] | null;
       /** Display Id */
       display_id: string;
+      /**
+       * First Reply Breached
+       * @default false
+       */
+      first_reply_breached: boolean;
+      /** First Reply Due At */
+      first_reply_due_at?: string | null;
       /**
        * Id
        * Format: uuid
@@ -3587,6 +4172,12 @@ export interface components {
        * @enum {string}
        */
       priority: "P1" | "P2" | "P3" | "P4";
+      /** Revision */
+      revision: number;
+      /** Routed By */
+      routed_by?: string | null;
+      /** Routing Confidence */
+      routing_confidence?: number | null;
       /**
        * Status
        * @enum {string}
@@ -3607,6 +4198,8 @@ export interface components {
       department_id?: string | null;
       /** Priority */
       priority?: ("P1" | "P2" | "P3" | "P4") | null;
+      /** Reason */
+      reason?: string | null;
     };
     /** TimeRange */
     TimeRange: {
@@ -3644,8 +4237,12 @@ export interface components {
     };
     /** TransitionIn */
     TransitionIn: {
+      /** Closure Code Id */
+      closure_code_id?: string | null;
       /** Reason */
       reason?: string | null;
+      /** Resolution Note */
+      resolution_note?: string | null;
       /**
        * To
        * @enum {string}
@@ -3823,6 +4420,8 @@ export interface components {
     };
     /** UserOut */
     UserOut: {
+      /** Department Id */
+      department_id: string | null;
       /** Email */
       email: string;
       /** Full Name */
@@ -5818,6 +6417,280 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["KbArticleOut"];
         };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  live_token: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LiveTokenOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_macros: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MacroOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_macro: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MacroIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MacroOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_notification_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferenceOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_staff_notification_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationPreferenceIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferenceOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  notifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_notification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        notification_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Client error */
       "4XX": {
@@ -7869,6 +8742,48 @@ export interface operations {
       };
     };
   };
+  set_presence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PresenceIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresenceOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   retrain_routing: {
     parameters: {
       query?: never;
@@ -7966,6 +8881,124 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["RoutingSettingsOut"];
         };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_views: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedViewOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_view: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SavedViewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedViewOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_view: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        view_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Client error */
       "4XX": {
@@ -8385,6 +9418,50 @@ export interface operations {
       };
     };
   };
+  change_member_department: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        member_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangeDepartmentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MemberOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   reactivate_member: {
     parameters: {
       query?: never;
@@ -8526,6 +9603,10 @@ export interface operations {
         created_to?: string | null;
         /** @description Ticket ID or text */
         q?: string | null;
+        channel?: string | null;
+        low_confidence?: boolean;
+        open_only?: boolean;
+        sort?: string;
         cursor?: number | null;
         limit?: number;
       };
@@ -8626,6 +9707,86 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AttachmentPresignOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  bulk_tickets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkActionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketSummary"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_closure_codes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClosureCodeOut"][];
         };
       };
       /** @description Client error */
@@ -8923,6 +10084,224 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CommentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  link_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketLinkIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  apply_macro: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+        macro_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MacroApplyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  preview_macro: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+        macro_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MacroPreviewOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  merge_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MergeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  review_routing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoutingReviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
         };
       };
       /** @description Client error */

@@ -83,6 +83,11 @@ same jobs the onboarding wizard uses. Brightcart is onboarded with the e-commerc
 starter template. Sign up a new workspace in the console to go through the wizard
 yourself; `e2e/fixtures/sample_tickets.csv` is a small file to try it with.
 
+Stage D M10 adds a live department queue and split ticket workspace. The seed creates six
+agents, two leads, online presence, reusable macros and round-robin settings. Queue rows are
+ordered by first-reply deadline until the M11 risk scorer lands; M11 SLA prediction and M12
+analytics are not yet enabled.
+
 In development, emails (invitations, password resets, portal sign-in codes) are not
 sent; they are written to the backend log. Find them with
 `docker compose logs backend | grep email_sent`.
