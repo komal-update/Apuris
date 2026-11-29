@@ -73,6 +73,7 @@ async def _departments_out(db: DB) -> list[DepartmentOut]:
             description=d.description,
             email_alias=d.email_alias,
             is_active=d.is_active,
+            round_robin_enabled=d.round_robin_enabled,
             aliases=aliases,
             ticket_count=count,
         )

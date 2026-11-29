@@ -42,6 +42,7 @@ from app.core.security import (
 from app.core.tenancy import bind_tenant
 from app.models import (
     AuthSession,
+    ClosureCode,
     Customer,
     Invitation,
     Permission,
@@ -58,6 +59,13 @@ from app.services.permissions import DEFAULT_ROLES, PERMISSIONS
 logger = logging.getLogger("relay.auth")
 
 ROTATION_GRACE = timedelta(seconds=20)
+CLOSURE_CODE_NAMES = (
+    "Fixed by agent",
+    "Customer guided",
+    "Workaround provided",
+    "Known issue",
+    "Duplicate",
+)
 
 
 class InvalidCredentials(UnauthorizedError):
@@ -314,6 +322,7 @@ async def signup(
         raise ConflictError("That workspace name is taken.", code="slug_taken") from exc
 
     roles = await _create_default_roles(db, tenant_id)
+    db.add_all([ClosureCode(tenant_id=tenant_id, name=name) for name in CLOSURE_CODE_NAMES])
     user = User(
         id=uuid.uuid4(),
         tenant_id=tenant_id,

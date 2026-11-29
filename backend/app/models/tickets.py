@@ -34,7 +34,19 @@ TICKET_STATUSES = (
     "closed",
 )
 CHANNELS = ("portal", "email", "chat", "api")
-EVENT_TYPES = ("created", "status", "assigned", "routed", "priority", "comment", "attachment")
+EVENT_TYPES = (
+    "created",
+    "status",
+    "assigned",
+    "routed",
+    "priority",
+    "comment",
+    "attachment",
+    "reviewed",
+    "linked",
+    "merged",
+    "macro",
+)
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -85,6 +97,135 @@ class Ticket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     first_responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closure_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("closure_code.id", ondelete="SET NULL")
+    )
+    resolution_note: Mapped[str | None] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class ClosureCode(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "closure_code"
+    __table_args__ = (UniqueConstraint("tenant_id", "name"),)
+
+    name: Mapped[str] = mapped_column(String(80))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+
+class FeedbackLabel(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "feedback_label"
+    __table_args__ = (
+        CheckConstraint("task IN ('department', 'priority')", name="task"),
+        CheckConstraint(
+            "source IN ('reroute', 'priority_change', 'triage_assign', 'review')",
+            name="source",
+        ),
+        Index("ix_feedback_label_tenant_ticket", "tenant_id", "ticket_id", "at"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE")
+    )
+    prediction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("prediction.id", ondelete="SET NULL")
+    )
+    task: Mapped[str] = mapped_column(String(20))
+    predicted_label: Mapped[str] = mapped_column(String(100))
+    correct_label: Mapped[str] = mapped_column(String(100))
+    source: Mapped[str] = mapped_column(String(24))
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE")
+    )
+    reason: Mapped[str | None] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SavedView(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "saved_view"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id", "name"),)
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    sort: Mapped[str] = mapped_column(String(30), default="first_reply_due")
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class Macro(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "macro"
+
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("department.id", ondelete="CASCADE")
+    )
+    title: Mapped[str] = mapped_column(String(120))
+    body_md: Mapped[str] = mapped_column(Text)
+    actions: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    usage_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class AgentPresence(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "agent_presence"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "user_id"),
+        CheckConstraint("status IN ('online', 'away', 'offline')", name="status"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(10), default="offline", server_default="offline")
+    capacity: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    last_assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TicketLink(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "ticket_link"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "ticket_id", "linked_ticket_id", "type"),
+        CheckConstraint("type IN ('duplicate', 'related')", name="type"),
+        CheckConstraint("ticket_id <> linked_ticket_id", name="different_tickets"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE"), index=True
+    )
+    linked_ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE"), index=True
+    )
+    type: Mapped[str] = mapped_column(String(12))
+
+
+class StaffNotification(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "staff_notification"
+    __table_args__ = (Index("ix_staff_notification_user_unread", "user_id", "read_at"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE")
+    )
+    type: Mapped[str] = mapped_column(String(30))
+    ticket_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE")
+    )
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StaffNotificationPreference(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "staff_notification_preference"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE")
+    )
+    assignment_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    customer_reply_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    mention_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    escalation_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
 class TicketEvent(UUIDPrimaryKey, Timestamps, TenantScoped, Base):

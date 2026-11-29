@@ -25,8 +25,9 @@ _READ = ["tenant:read", "team:read", "onboarding:read", "issue_tree:read", "kb:r
 DEFAULT_ROLES: dict[str, list[str]] = {
     "owner": list(PERMISSIONS),
     "admin": list(PERMISSIONS),
+    "lead": [*_READ, "ticket:read", "ticket:write"],
     "agent": [*_READ, "ticket:read", "ticket:write"],
     "viewer": [*_READ, "ticket:read"],
 }
 
-ROLE_ORDER = ["owner", "admin", "agent", "viewer"]
+ROLE_ORDER = ["owner", "admin", "lead", "agent", "viewer"]

@@ -37,6 +37,9 @@ class Department(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     email_alias: Mapped[str | None] = mapped_column(String(320))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    round_robin_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
 
 
 class DepartmentAlias(UUIDPrimaryKey, Timestamps, TenantScoped, Base):

@@ -40,4 +40,13 @@ TABLES: list[str] = [
     "model_version",
     "ml_routing_config",
     "prediction",
+    # M10
+    "closure_code",
+    "feedback_label",
+    "saved_view",
+    "macro",
+    "agent_presence",
+    "ticket_link",
+    "staff_notification",
+    "staff_notification_preference",
 ]

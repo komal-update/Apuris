@@ -146,6 +146,7 @@ class DepartmentOut(BaseModel):
     description: str
     email_alias: str | None
     is_active: bool
+    round_robin_enabled: bool
     aliases: list[str] = Field(description="Raw department values from uploads mapped here.")
     ticket_count: int
 
@@ -168,6 +169,7 @@ class DepartmentUpdate(PatchModel):
     description: Description | None = None
     email_alias: Email | None = None
     is_active: bool | None = None
+    round_robin_enabled: bool | None = None
     aliases: list[Alias] | None = Field(default=None, max_length=200)
 
 

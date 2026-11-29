@@ -91,6 +91,16 @@ class Staff(StaffIdentity):
     def can(self, permission: str) -> bool:
         return permission in self.permissions
 
+    @property
+    def sees_all_departments(self) -> bool:
+        # Stage D constrains operational agent/lead queues. The legacy read-only
+        # viewer role remains tenant-wide and still cannot mutate tickets.
+        return bool({"owner", "admin", "viewer"} & set(self.roles))
+
+    @property
+    def department_id(self) -> object | None:
+        return self.user.department_id
+
 
 async def current_staff(
     request: Request,
