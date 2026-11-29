@@ -1,55 +1,83 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button, Card, Input, Select, Table } from "@relay/ui";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { unwrap, type Schemas } from "@relay/api-client";
+import { Badge, Button, Card, Checkbox, Input, Select, Table, useToast } from "@relay/ui";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../../api";
 import { useMe } from "../../auth/useAuth";
 import pageStyles from "../Page.module.css";
 import {
-  formatDate,
   PRIORITY_OPTIONS,
   STATUS_LABELS,
   STATUS_OPTIONS,
   useDepartments,
+  useMembers,
   type Status,
 } from "./data";
+import { useTicketLive } from "./live";
 import styles from "./Tickets.module.css";
 
+type Ticket = Schemas["TicketSummary"];
 interface Filters {
   status: string;
   department_id: string;
   priority: string;
   assignee: string;
+  channel: string;
   created_from: string;
   q: string;
+  low_confidence: boolean;
 }
-
 const EMPTY: Filters = {
   status: "",
   department_id: "",
   priority: "",
   assignee: "",
+  channel: "",
   created_from: "",
   q: "",
+  low_confidence: false,
 };
+
+function timeLeft(ticket: Ticket) {
+  if (!ticket.first_reply_due_at || ticket.first_reply_breached) return "Overdue";
+  const minutes = Math.round((new Date(ticket.first_reply_due_at).getTime() - Date.now()) / 60000);
+  if (minutes <= 0) return "Overdue";
+  return minutes < 60 ? `${minutes}m left` : `${Math.floor(minutes / 60)}h ${minutes % 60}m left`;
+}
 
 export function TicketListPage() {
   const me = useMe();
+  const toast = useToast();
+  const queryClient = useQueryClient();
   const departments = useDepartments();
+  const members = useMembers();
   const [filters, setFilters] = useState<Filters>(EMPTY);
-  const set = (key: keyof Filters) => (value: string) => setFilters({ ...filters, [key]: value });
-
-  const query = {
-    status: (filters.status || undefined) as Status | undefined,
-    department_id: filters.department_id || undefined,
-    priority: (filters.priority || undefined) as "P1" | "P2" | "P3" | "P4" | undefined,
-    assignee_id: filters.assignee === "me" ? me.user.id : undefined,
-    unassigned: filters.assignee === "none" ? true : undefined,
-    created_from: filters.created_from ? new Date(filters.created_from).toISOString() : undefined,
-    q: filters.q.trim() || undefined,
-  };
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState("");
+  const [bulkValue, setBulkValue] = useState("");
+  const [viewName, setViewName] = useState("");
+  const [sharedView, setSharedView] = useState(false);
+  useTicketLive();
+  const set = (key: keyof Filters) => (value: string | boolean) =>
+    setFilters({ ...filters, [key]: value });
+  const query = useMemo(
+    () => ({
+      status: (filters.status || undefined) as Status | undefined,
+      department_id: filters.department_id || undefined,
+      priority: (filters.priority || undefined) as "P1" | "P2" | "P3" | "P4" | undefined,
+      assignee_id: filters.assignee === "me" ? me.user.id : undefined,
+      unassigned: filters.assignee === "none" || undefined,
+      channel: (filters.channel || undefined) as "portal" | "email" | "chat" | "api" | undefined,
+      created_from: filters.created_from ? new Date(filters.created_from).toISOString() : undefined,
+      q: filters.q.trim() || undefined,
+      low_confidence: filters.low_confidence || undefined,
+      open_only: !filters.status,
+      sort: "first_reply_due" as const,
+    }),
+    [filters, me.user.id],
+  );
   const tickets = useInfiniteQuery({
     queryKey: ["tickets", query],
     initialPageParam: undefined as number | undefined,
@@ -59,17 +87,114 @@ export function TicketListPage() {
       ),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
-  const rows = tickets.data?.pages.flatMap((p) => p.items) ?? [];
+  const rows = useMemo(
+    () => tickets.data?.pages.flatMap((page) => page.items) ?? [],
+    [tickets.data?.pages],
+  );
+  useEffect(() => {
+    sessionStorage.setItem(
+      "relay.queue.ticketIds",
+      JSON.stringify(rows.map((ticket) => ticket.id)),
+    );
+  }, [rows]);
+  const views = useQuery({
+    queryKey: ["saved-views"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/saved-views")),
+  });
+  const saveView = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/api/v1/saved-views", {
+          body: {
+            name: viewName,
+            filters: { ...filters },
+            sort: "first_reply_due",
+            shared: sharedView,
+            is_default: false,
+          },
+        }),
+      ),
+    onSuccess: () => {
+      setViewName("");
+      setSharedView(false);
+      void queryClient.invalidateQueries({ queryKey: ["saved-views"] });
+    },
+    onError: (error) =>
+      toast.push({ tone: "crit", title: error instanceof Error ? error.message : "Failed" }),
+  });
+  const bulk = useMutation({
+    mutationFn: async () => {
+      let reason: string | undefined;
+      if (bulkAction === "department") {
+        reason = window.prompt("Why are these tickets being moved?")?.trim() || undefined;
+        if (!reason) throw new Error("A reroute reason is required.");
+      }
+      return unwrap(
+        await api.POST("/api/v1/tickets/bulk", {
+          body: {
+            ticket_ids: [...selected],
+            action: bulkAction as "assign" | "status" | "priority" | "department",
+            value: bulkValue || null,
+            reason,
+            closure_code_id: null,
+            resolution_note: null,
+          },
+        }),
+      );
+    },
+    onSuccess: () => {
+      setSelected(new Set());
+      void queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    },
+    onError: (error) =>
+      toast.push({ tone: "crit", title: error instanceof Error ? error.message : "Failed" }),
+  });
+  const bulkOptions =
+    bulkAction === "priority"
+      ? PRIORITY_OPTIONS
+      : bulkAction === "status"
+        ? STATUS_OPTIONS.filter((item) => item.value !== "resolved")
+        : bulkAction === "department"
+          ? (departments.data ?? []).map((item) => ({ value: item.id, label: item.name }))
+          : bulkAction === "assign"
+            ? (members.data ?? []).map((item) => ({ value: item.id, label: item.full_name }))
+            : [];
 
   return (
     <div className={pageStyles.page}>
       <header className={pageStyles.header}>
         <div>
-          <h1>Tickets</h1>
-          <p>Customer requests, newest first.</p>
+          <h1>Queue</h1>
+          <p>Open work ordered by the nearest first-reply deadline.</p>
         </div>
       </header>
       <Card>
+        <div className={styles.viewBar}>
+          <Select
+            label="Saved view"
+            placeholder="Default queue"
+            options={(views.data ?? []).map((view) => ({ value: view.id, label: view.name }))}
+            onChange={(event) => {
+              const view = views.data?.find((item) => item.id === event.target.value);
+              if (view) setFilters({ ...EMPTY, ...(view.filters as Partial<Filters>) });
+            }}
+          />
+          <Input
+            label="Save current view as"
+            value={viewName}
+            onChange={(event) => setViewName(event.target.value)}
+          />
+          {me.roles.some((role) => ["lead", "admin", "owner"].includes(role)) && (
+            <Checkbox
+              label="Shared"
+              checked={sharedView}
+              onChange={(event) => setSharedView(event.target.checked)}
+            />
+          )}
+          <Button variant="secondary" disabled={!viewName.trim()} onClick={() => saveView.mutate()}>
+            Save view
+          </Button>
+        </div>
         <div className={styles.filters} role="search" aria-label="Filter tickets">
           <Input
             label="Search"
@@ -79,14 +204,14 @@ export function TicketListPage() {
           />
           <Select
             label="Status"
-            placeholder="Any"
+            placeholder="Open"
             options={STATUS_OPTIONS}
             value={filters.status}
             onChange={(e) => set("status")(e.target.value)}
           />
           <Select
             label="Department"
-            placeholder="Any"
+            placeholder="My departments"
             options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
             value={filters.department_id}
             onChange={(e) => set("department_id")(e.target.value)}
@@ -108,37 +233,136 @@ export function TicketListPage() {
             value={filters.assignee}
             onChange={(e) => set("assignee")(e.target.value)}
           />
+          <Select
+            label="Channel"
+            placeholder="Any"
+            options={["portal", "email", "chat", "api"].map((value) => ({ value, label: value }))}
+            value={filters.channel}
+            onChange={(e) => set("channel")(e.target.value)}
+          />
           <Input
             label="Created since"
             type="date"
             value={filters.created_from}
             onChange={(e) => set("created_from")(e.target.value)}
           />
+          <Checkbox
+            label="Low-confidence routing"
+            checked={filters.low_confidence}
+            onChange={(e) => set("low_confidence")(e.target.checked)}
+          />
         </div>
       </Card>
+      {selected.size > 0 && (
+        <Card>
+          <div className={styles.bulkBar}>
+            <strong>{selected.size} selected</strong>
+            <Select
+              label="Bulk action"
+              placeholder="Choose"
+              options={[
+                { value: "assign", label: "Assign" },
+                { value: "status", label: "Change status" },
+                { value: "priority", label: "Change priority" },
+                { value: "department", label: "Move department" },
+              ]}
+              value={bulkAction}
+              onChange={(e) => {
+                setBulkAction(e.target.value);
+                setBulkValue("");
+              }}
+            />
+            <Select
+              label="Value"
+              placeholder="Choose"
+              options={bulkOptions}
+              value={bulkValue}
+              onChange={(e) => setBulkValue(e.target.value)}
+            />
+            <Button disabled={!bulkAction || !bulkValue} onClick={() => bulk.mutate()}>
+              Apply
+            </Button>
+          </div>
+        </Card>
+      )}
       <Card>
         <Table
-          caption="Tickets"
+          caption="Risk-ordered ticket queue"
           hideCaption
           rows={rows}
-          rowKey={(t) => t.id}
+          rowKey={(ticket) => ticket.id}
           empty={tickets.isPending ? "Loading…" : "No tickets match."}
           columns={[
             {
-              key: "id",
-              header: "Ticket",
-              render: (t) => <Link to={`/tickets/${t.id}`}>{t.display_id}</Link>,
+              key: "select",
+              header: "Select",
+              render: (ticket) => (
+                <Checkbox
+                  label={`Select ${ticket.display_id}`}
+                  checked={selected.has(ticket.id)}
+                  onChange={(e) => {
+                    const next = new Set(selected);
+                    if (e.target.checked) next.add(ticket.id);
+                    else next.delete(ticket.id);
+                    setSelected(next);
+                  }}
+                />
+              ),
             },
-            { key: "subject", header: "Subject", render: (t) => t.subject },
+            {
+              key: "id",
+              header: "ID",
+              render: (ticket) => <Link to={`/tickets/${ticket.id}`}>{ticket.display_id}</Link>,
+            },
+            {
+              key: "customer",
+              header: "Customer / channel",
+              render: (ticket) => (
+                <span>
+                  {ticket.customer?.full_name ?? ticket.customer?.email ?? "Customer"}
+                  <small className={styles.secondary}> · {ticket.channel}</small>
+                </span>
+              ),
+            },
+            { key: "subject", header: "Issue / subject", render: (ticket) => ticket.subject },
+            {
+              key: "team",
+              header: "Team / confidence",
+              render: (ticket) => (
+                <span>
+                  {ticket.department?.name ?? "Triage"}
+                  {ticket.routing_confidence != null && (
+                    <span
+                      className={styles.confidence}
+                      aria-label={`${Math.round(ticket.routing_confidence * 100)}% routing confidence`}
+                    >
+                      <i style={{ width: `${ticket.routing_confidence * 100}%` }} />
+                    </span>
+                  )}
+                </span>
+              ),
+            },
+            { key: "priority", header: "Priority", render: (ticket) => ticket.priority },
+            {
+              key: "sla",
+              header: "Time left",
+              render: (ticket) => (
+                <Badge tone={timeLeft(ticket) === "Overdue" ? "crit" : "warn"}>
+                  {timeLeft(ticket)}
+                </Badge>
+              ),
+            },
+            { key: "risk", header: "Risk", render: () => <Badge>Pending M11</Badge> },
+            {
+              key: "assignee",
+              header: "Assignee",
+              render: (ticket) => ticket.assignee?.name ?? "—",
+            },
             {
               key: "status",
               header: "Status",
-              render: (t) => <Badge>{STATUS_LABELS[t.status]}</Badge>,
+              render: (ticket) => <Badge>{STATUS_LABELS[ticket.status]}</Badge>,
             },
-            { key: "priority", header: "Priority", render: (t) => t.priority },
-            { key: "department", header: "Department", render: (t) => t.department?.name ?? "—" },
-            { key: "assignee", header: "Assignee", render: (t) => t.assignee?.name ?? "—" },
-            { key: "created", header: "Created", render: (t) => formatDate(t.created_at) },
           ]}
         />
         {tickets.hasNextPage && (

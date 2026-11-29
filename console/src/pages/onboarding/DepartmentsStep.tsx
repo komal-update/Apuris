@@ -1,5 +1,5 @@
 import { ApiError, unwrap } from "@relay/api-client";
-import { Badge, Button, Card, Input, Select, Textarea, useToast } from "@relay/ui";
+import { Badge, Button, Card, Checkbox, Input, Select, Textarea, useToast } from "@relay/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -120,17 +120,24 @@ function DepartmentRow({
   const [name, setName] = useState(department.name);
   const [description, setDescription] = useState(department.description);
   const [email, setEmail] = useState(department.email_alias ?? "");
+  const [roundRobin, setRoundRobin] = useState(department.round_robin_enabled);
   const dirty =
     name !== department.name ||
     description !== department.description ||
-    email !== (department.email_alias ?? "");
+    email !== (department.email_alias ?? "") ||
+    roundRobin !== department.round_robin_enabled;
 
   const save = useMutation({
     mutationFn: async () =>
       unwrap(
         await api.PATCH("/api/v1/departments/{department_id}", {
           params: { path: { department_id: department.id } },
-          body: { name, description, email_alias: email || null },
+          body: {
+            name,
+            description,
+            email_alias: email || null,
+            round_robin_enabled: roundRobin,
+          },
         }),
       ),
     onSuccess: () => {
@@ -186,6 +193,13 @@ function DepartmentRow({
           onChange={(e) => setEmail(e.target.value)}
           disabled={!canEdit}
           placeholder="billing@company.com"
+        />
+        <Checkbox
+          label="Round-robin assignment"
+          hint="Automatically assign new tickets to online agents with spare capacity."
+          checked={roundRobin}
+          onChange={(event) => setRoundRobin(event.target.checked)}
+          disabled={!canEdit}
         />
         <div className={styles.deptMeta}>
           <span className={styles.small}>
