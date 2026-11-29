@@ -23,9 +23,7 @@ class Classification:
 
 
 class Classifier(Protocol):
-    def classify(
-        self, text: str, profiles: list[DepartmentProfile]
-    ) -> Classification | None: ...
+    def classify(self, text: str, profiles: list[DepartmentProfile]) -> Classification | None: ...
 
 
 @dataclass
@@ -33,14 +31,10 @@ class ZeroShot:
     embedder: Embedder
     temperature: float = 0.08
 
-    def classify(
-        self, text: str, profiles: list[DepartmentProfile]
-    ) -> Classification | None:
+    def classify(self, text: str, profiles: list[DepartmentProfile]) -> Classification | None:
         if not profiles or not text.strip():
             return None
-        vectors = self.embedder.embed(
-            [redact(text), *(redact(p.text) for p in profiles)]
-        )
+        vectors = self.embedder.embed([redact(text), *(redact(p.text) for p in profiles)])
         scores = vectors[1:] @ vectors[0]
         best = int(np.argmax(scores))
         logits = (scores - scores[best]) / self.temperature
