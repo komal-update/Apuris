@@ -6,7 +6,7 @@ const apiTarget = process.env.VITE_API_PROXY ?? "http://localhost:8000";
 const proxy = Object.fromEntries(
   ["/api", "/healthz", "/readyz"].map((path) => [
     path,
-    { target: apiTarget, changeOrigin: false, xfwd: true },
+    { target: apiTarget, changeOrigin: false, xfwd: true, ws: path === "/api" },
   ]),
 );
 
