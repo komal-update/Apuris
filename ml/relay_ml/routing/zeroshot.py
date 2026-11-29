@@ -1,7 +1,7 @@
 """Department routing without labelled examples."""
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, cast
 
 import numpy as np
 from scipy.optimize import minimize_scalar
@@ -35,7 +35,7 @@ class ZeroShot:
     temperature: float = 0.08
 
     def _scores(self, text: str, profiles: list[DepartmentProfile]) -> np.ndarray:
-        return self._batch_scores([text], profiles)[0]
+        return cast(np.ndarray, self._batch_scores([text], profiles)[0])
 
     def _batch_scores(self, texts: list[str], profiles: list[DepartmentProfile]) -> np.ndarray:
         vectors = self.embedder.embed(

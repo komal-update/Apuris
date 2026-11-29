@@ -3,11 +3,11 @@
 import argparse
 import uuid
 
-from app.core.config import get_settings  # type: ignore[import-not-found]
-from app.core.db import get_sync_sessionmaker  # type: ignore[import-not-found]
-from app.core.tenancy import bind_tenant_sync  # type: ignore[import-not-found]
-from app.jobs.routing import train_routing  # type: ignore[import-not-found]
-from app.models import JobRun, Tenant  # type: ignore[import-not-found]
+from app.core.config import get_settings
+from app.core.db import get_sync_sessionmaker
+from app.core.tenancy import bind_tenant_sync
+from app.jobs.routing import train_routing
+from app.models import JobRun, Tenant
 from sqlalchemy import create_engine, select
 
 

@@ -3,7 +3,7 @@
 import hashlib
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
@@ -180,7 +180,7 @@ def _calibrated_probabilities(probabilities: np.ndarray, temperature: float) -> 
     logits = np.log(np.clip(probabilities, 1e-8, 1.0)) / temperature
     logits -= logits.max(axis=1, keepdims=True)
     calibrated = np.exp(logits)
-    return calibrated / calibrated.sum(axis=1, keepdims=True)
+    return cast(np.ndarray, calibrated / calibrated.sum(axis=1, keepdims=True))
 
 
 def train_best(
