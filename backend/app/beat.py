@@ -1,14 +1,14 @@
 """Once-a-minute housekeeping: `python -m app.beat`.
 
-For every active tenant: close tickets resolved more than 7 days ago, then queue the
-outbox job, which also retries emails that failed earlier.
+For every active tenant: close tickets resolved more than 7 days ago, then, if it has
+unsent emails (new ones, or earlier failures to retry), queue the outbox job.
 """
 
 import asyncio
 import logging
 import uuid
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
@@ -16,6 +16,7 @@ from app.core.jobs import enqueue
 from app.core.logging import configure_logging
 from app.core.tenancy import bind_tenant
 from app.jobs.outbox import deliver_outbox
+from app.models import NotificationOutbox
 from app.services import tickets
 
 logger = logging.getLogger("relay.beat")
@@ -31,10 +32,17 @@ async def tick() -> None:
             async with get_sessionmaker()() as db:
                 await bind_tenant(db, tenant_id)
                 closed = await tickets.close_stale_resolved(db)
+                pending = await db.execute(
+                    select(NotificationOutbox.id)
+                    .where(NotificationOutbox.status == "pending")
+                    .limit(1)
+                )
+                has_pending = pending.first() is not None
                 await db.commit()
             if closed:
                 logger.info("tickets_auto_closed", extra={"tenant_id": str(tenant_id), "n": closed})
-            await enqueue(deliver_outbox, str(tenant_id))
+            if has_pending:
+                await enqueue(deliver_outbox, str(tenant_id))
         except Exception:
             logger.exception("beat_tenant_failed", extra={"tenant_id": str(tenant_id)})
 

@@ -31,3 +31,6 @@ infra/seed/tunewave_tickets.csv
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+
+# E2E: followed stack logs (sign-in codes, emails)
+e2e/.logs/
