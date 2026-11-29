@@ -1,8 +1,8 @@
 """Business-time arithmetic shared by SLA training and replay tools."""
 
 from datetime import UTC, date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
@@ -100,7 +100,9 @@ def _clock_minute(value: str) -> int:
 
 
 def holiday_dates(values: list[dict[str, str]] | list[str]) -> set[date]:
-    return {date.fromisoformat(value if isinstance(value, str) else value["date"]) for value in values}
+    return {
+        date.fromisoformat(value if isinstance(value, str) else value["date"]) for value in values
+    }
 
 
 RISK_FEATURES = (
@@ -123,9 +125,7 @@ RISK_FEATURES = (
 )
 
 
-def train_risk_models(
-    rows: list[dict[str, Any]], *, high_threshold: float = 0.7
-) -> dict[str, Any]:
+def train_risk_models(rows: list[dict[str, Any]], *, high_threshold: float = 0.7) -> dict[str, Any]:
     """Fit calibrated LR and gradient boosting models using chronological holdout."""
     if len(rows) < 20:
         raise ValueError("at least 20 timestamped snapshots are required")
@@ -147,7 +147,9 @@ def train_risk_models(
         raise ValueError("chronological split must contain both breached and non-breached rows")
     candidates = {
         "logistic_regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
-        "hist_gradient_boosting": HistGradientBoostingClassifier(max_iter=150, l2_regularization=0.2),
+        "hist_gradient_boosting": HistGradientBoostingClassifier(
+            max_iter=150, l2_regularization=0.2
+        ),
     }
     output: dict[str, Any] = {}
     for name, estimator in candidates.items():
@@ -156,14 +158,14 @@ def train_risk_models(
         probability = calibrated.predict_proba(x_test)[:, 1]
         high = probability >= high_threshold
         metrics: dict[str, Any] = {
-                "auc": float(roc_auc_score(y_test, probability)),
-                "high_precision": float(precision_score(y_test, high, zero_division=0)),
-                "high_recall": float(recall_score(y_test, high, zero_division=0)),
-                "high_threshold": high_threshold,
-                "train_rows": len(train),
-                "test_rows": len(test),
-                "features": list(RISK_FEATURES),
-            }
+            "auc": float(roc_auc_score(y_test, probability)),
+            "high_precision": float(precision_score(y_test, high, zero_division=0)),
+            "high_recall": float(recall_score(y_test, high, zero_division=0)),
+            "high_threshold": high_threshold,
+            "train_rows": len(train),
+            "test_rows": len(test),
+            "features": list(RISK_FEATURES),
+        }
         metrics.update(evaluate_risk_model(calibrated, test, high_threshold=high_threshold))
         output[name] = {"model": calibrated, "metrics": metrics}
     return output
@@ -210,7 +212,9 @@ def evaluate_risk_model(
         "high_precision": float(precision_score(labels, high, zero_division=0)),
         "high_recall": float(recall_score(labels, high, zero_division=0)),
         "g5_share": float(len(early) / breached_tickets) if breached_tickets else 0.0,
-        "median_warning_lead_minutes": float(np.median(list(ticket_earliest.values()))) if ticket_earliest else 0.0,
+        "median_warning_lead_minutes": (
+            float(np.median(list(ticket_earliest.values()))) if ticket_earliest else 0.0
+        ),
         "time_used_75_precision": float(precision_score(labels, baseline_flag, zero_division=0)),
         "time_used_75_recall": float(recall_score(labels, baseline_flag, zero_division=0)),
     }
