@@ -94,9 +94,19 @@ test("edit a draft, send it, track live updates and rate the resolved ticket", a
   });
   expect(reply.status()).toBe(201);
   await expect(page.getByText("We've checked the order and are fixing this now.")).toBeVisible();
+  const closureCodes = await request.get("/api/v1/tickets/closure-codes", { headers });
+  expect(closureCodes.ok()).toBe(true);
+  const fixedCode = ((await closureCodes.json()) as { id: string; name: string }[]).find(
+    (code) => code.name === "Fixed by agent",
+  );
+  expect(fixedCode).toBeTruthy();
   const resolved = await request.post(`/api/v1/tickets/${ticketId}/transition`, {
     headers,
-    data: { to: "resolved" },
+    data: {
+      to: "resolved",
+      closure_code_id: fixedCode!.id,
+      resolution_note: "Order cancellation is being handled.",
+    },
   });
   expect(resolved.ok()).toBe(true);
   await expect(page.getByText("Resolved").first()).toBeVisible();
