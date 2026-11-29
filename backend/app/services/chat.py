@@ -534,12 +534,21 @@ async def confirm(db: AsyncSession, session: ChatSession) -> Ticket:
         if draft.predicted_department_id
         else None
     )
+    route_label = draft.explanation.get("routed_by", "model")
+    if route_label not in ("rule", "model", "model_low_confidence", "human"):
+        route_label = "model"
     route = (
         RouteDecision(
             department.id,
-            "model" if draft.explanation.get("strategy") == "ZeroShot" else "rule",
+            route_label,
             draft.confidence,
             priority(draft),
+            (
+                uuid.UUID(draft.explanation["model_version_id"])
+                if draft.explanation.get("model_version_id")
+                else None
+            ),
+            explanation=draft.explanation,
         )
         if department and department.is_active
         else None

@@ -1,7 +1,7 @@
 import { Badge, Button } from "@relay/ui";
 import { NavLink, Outlet } from "react-router-dom";
 
-import { useAuth, useMe } from "../auth/useAuth";
+import { useAuth, useCan, useMe } from "../auth/useAuth";
 import { cx } from "../lib/cx";
 import styles from "./AppShell.module.css";
 
@@ -17,6 +17,7 @@ const NAV = [
 
 export function AppShell() {
   const me = useMe();
+  const canManageRouting = useCan("onboarding:write");
   const { signOut } = useAuth();
   return (
     <div className={styles.shell}>
@@ -35,17 +36,19 @@ export function AppShell() {
         </div>
         <nav aria-label="Main">
           <ul className={styles.nav}>
-            {NAV.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) => cx(styles.link, isActive && styles.active)}
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
+            {[...NAV, ...(canManageRouting ? [{ to: "/routing", label: "Routing" }] : [])].map(
+              (item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => cx(styles.link, isActive && styles.active)}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
         <div className={styles.user}>

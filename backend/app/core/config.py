@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     # Load the embedding model when the API starts, so the first search is fast.
     warm_embeddings: bool = False
 
+    # Stage M9 inference is a separate FastAPI service in compose. Local API tests
+    # exercise the configured RuleRouter fallback when that optional service is absent.
+    ml_service_url: str = "http://localhost:8001"
+    ml_service_token: SecretStr = SecretStr("relay-ml-development-token")
+
     @property
     def sync_database_url(self) -> str:
         """The app-role URL with the psycopg driver, for RQ jobs (which are synchronous)."""

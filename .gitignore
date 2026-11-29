@@ -25,6 +25,7 @@ test-results/
 
 # Generated seed data (regenerate with `make seed`)
 infra/seed/tunewave_tickets.csv
+infra/seed/tunewave_chat_routing_eval.csv
 
 # Editors / OS
 .idea/

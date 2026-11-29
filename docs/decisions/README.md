@@ -15,3 +15,6 @@ New ADRs take the next number. Superseded ADRs stay, marked with their replaceme
 | [0008](0008-upload-and-import-pipeline.md) | Ticket upload and import pipeline | Accepted |
 | [0009](0009-issue-tree-clustering-and-optional-llm.md) | Issue-tree clustering approach and LLM-optional design | Accepted |
 | [0010](0010-ticket-state-machine.md) | Ticket state machine | Accepted |
+| [0011](0011-deterministic-chat.md) | Deterministic chat with optional LLM | Accepted |
+| [0012](0012-classifier-strategy-by-data-size.md) | Classifier strategy by data size | Accepted |
+| [0013](0013-calibrated-confidence-threshold.md) | Calibrated routing confidence threshold | Accepted |

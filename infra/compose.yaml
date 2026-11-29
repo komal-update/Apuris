@@ -24,6 +24,8 @@ x-backend-env: &backend-env
   RELAY_LLM_MODEL: ${RELAY_LLM_MODEL:-}
   RELAY_LLM_API_KEY: ${RELAY_LLM_API_KEY:-}
   RELAY_LLM_BASE_URL: ${RELAY_LLM_BASE_URL:-}
+  ML_SERVICE_URL: http://ml-service:8001
+  ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-relay-ml-development-token}
 
 x-backend: &backend
   build:
@@ -133,6 +135,16 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  ml-service:
+    <<: *backend
+    command: ["uvicorn", "app.ml_service:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *backend-env
+      WARM_EMBEDDINGS: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   worker:
     <<: *backend

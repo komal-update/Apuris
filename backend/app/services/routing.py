@@ -5,14 +5,16 @@ classifier will be another `Router` returned here, so callers don't change.
 """
 
 import uuid
-from dataclasses import dataclass
-from typing import Literal, Protocol
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Department, IssueNode
+from app.core.config import get_settings
+from app.models import Department, IssueNode, MLRoutingConfig
 
 TRIAGE_NAME = "Triage"
 TRIAGE_DESCRIPTION = "New tickets that didn't match an issue wait here for a person to route."
@@ -24,14 +26,21 @@ class RouteInput:
     issue_node_id: uuid.UUID | None
     subject: str
     description: str
+    routing_text: str | None = None
 
 
 @dataclass(frozen=True)
 class RouteDecision:
     department_id: uuid.UUID
-    routed_by: Literal["rule", "model", "human"]
+    routed_by: Literal["rule", "model", "model_low_confidence", "human"]
     confidence: float | None
     priority: str | None
+    model_version_id: uuid.UUID | None = None
+    priority_model_version_id: uuid.UUID | None = None
+    explanation: dict[str, Any] = field(default_factory=dict)
+    priority_confidence: float | None = None
+    priority_explanation: dict[str, Any] = field(default_factory=dict)
+    predicted_department_id: uuid.UUID | None = None
 
 
 class Router(Protocol):
@@ -72,5 +81,92 @@ class RuleRouter:
         return RouteDecision(triage.id, "rule", None, priority)
 
 
+class MLRouter:
+    """Calls the isolated classifier, sends low-confidence work to Triage, and fails closed to rules."""
+
+    def __init__(self, fallback: Router | None = None) -> None:
+        self.fallback = fallback or RuleRouter()
+
+    async def route(self, db: AsyncSession, ticket: RouteInput) -> RouteDecision:
+        config = (
+            await db.execute(
+                select(MLRoutingConfig).where(MLRoutingConfig.tenant_id == ticket.tenant_id)
+            )
+        ).scalar_one_or_none()
+        enabled = config.classifier_enabled if config else True
+        threshold = config.confidence_threshold if config else 0.60
+        if not enabled:
+            return await self.fallback.route(db, ticket)
+        settings = get_settings()
+        text = ticket.routing_text or f"{ticket.subject}\n{ticket.description}"
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(0.5)) as client:
+                response = await client.post(
+                    f"{settings.ml_service_url.rstrip('/')}/classify",
+                    headers={
+                        "X-Relay-ML-Key": settings.ml_service_token.get_secret_value(),
+                        "X-Relay-Tenant-ID": str(ticket.tenant_id),
+                    },
+                    json={
+                        "tenant_id": str(ticket.tenant_id),
+                        "text": text,
+                        "issue_node_id": (
+                            str(ticket.issue_node_id) if ticket.issue_node_id else None
+                        ),
+                    },
+                )
+                response.raise_for_status()
+                body = response.json()
+            confidence = float(body["confidence"])
+            department_id = uuid.UUID(body["department_id"])
+            version = uuid.UUID(body["model_version_id"]) if body.get("model_version_id") else None
+            priority_version = (
+                uuid.UUID(body["priority_model_version_id"])
+                if body.get("priority_model_version_id")
+                else None
+            )
+            priority = body.get("priority")
+            department = await db.get(Department, department_id)
+            if department is None or not department.is_active:
+                raise ValueError("classifier returned an unavailable department")
+            explanation = dict(body.get("explanation", {}))
+            explanation.update(
+                strategy=explanation.get("strategy", "ZeroShot"),
+                model_version_id=str(version) if version else None,
+            )
+            if confidence < threshold:
+                triage = await triage_department(db, ticket.tenant_id)
+                explanation["routed_by"] = "model_low_confidence"
+                return RouteDecision(
+                    triage.id,
+                    "model_low_confidence",
+                    confidence,
+                    priority,
+                    version,
+                    priority_version,
+                    explanation,
+                    body.get("priority_confidence"),
+                    body.get("priority_explanation", {}),
+                    department_id,
+                )
+            explanation["routed_by"] = "model"
+            return RouteDecision(
+                department_id,
+                "model",
+                confidence,
+                priority,
+                version,
+                priority_version,
+                explanation,
+                body.get("priority_confidence"),
+                body.get("priority_explanation", {}),
+                department_id,
+            )
+        except Exception:
+            # Classifier availability cannot block ticket creation; the existing rule
+            # route remains the recovery path until the model service is healthy.
+            return await self.fallback.route(db, ticket)
+
+
 def get_router() -> Router:
-    return RuleRouter()
+    return MLRouter()

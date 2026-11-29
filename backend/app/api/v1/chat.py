@@ -131,6 +131,7 @@ async def snapshot(db: DB, item: ChatSession, token: str | None = None) -> ChatO
             priority=priority,
             confidence=draft.confidence,
             terms=draft.explanation.get("terms", []),
+            similar_tickets=draft.explanation.get("similar_tickets", []),
             reply_minutes=await chat.first_reply(db, priority),
             blocking=draft.blocking,
             consent=draft.consent,

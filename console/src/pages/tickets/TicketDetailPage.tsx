@@ -47,6 +47,11 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
   const departments = useDepartments();
   const members = useMembers();
   const path = { params: { path: { ticket_id: t.id } } };
+  const routingExplanation = t.routing_explanation as {
+    terms?: string[];
+    strategy?: string;
+    similar_tickets?: { subject: string; department?: string | null; similarity: number }[];
+  };
 
   const save = useMutation({
     mutationFn: async (change: () => Promise<unknown>) => change(),
@@ -233,6 +238,23 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
                 </dd>
               </div>
             </dl>
+            {routingExplanation.terms?.length ? (
+              <details>
+                <summary>Routing explanation</summary>
+                <p>Model: {routingExplanation.strategy ?? "classifier"}</p>
+                <p>Contributing terms: {routingExplanation.terms.join(", ")}</p>
+                {!!routingExplanation.similar_tickets?.length && (
+                  <ul>
+                    {routingExplanation.similar_tickets.map((example, index) => (
+                      <li key={`${example.subject}-${index}`}>
+                        {example.subject} · {Math.round(example.similarity * 100)}% similar
+                        {example.department ? ` · ${example.department}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            ) : null}
           </Card>
         </div>
       </div>

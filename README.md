@@ -50,7 +50,9 @@ The seed imports Tunewave's ~18k fictional tickets, generates its issue tree wit
 real pipeline (the first run downloads the ~470 MB embedding model into the `hfcache`
 volume) and publishes it, plus Brightcart's starter tree. It also adds about 40 Tunewave
 tickets (`TW-…`, under **Tickets** in the console and **Your tickets** in the portal) and
-5 Brightcart tickets. Customer emails are written to the `worker` logs in development
+5 Brightcart tickets, plus 30 Tunewave assistant sessions across solved, ticket and
+abandoned outcomes. The seed trains and activates Tunewave's routing classifier and
+leaves Brightcart on zero-shot routing. Customer emails are written to the `worker` logs in development
 (`docker compose logs worker | grep email_sent`). Demo logins (password
 `Passw0rd!`): `owner@tunewave.test` and `owner@brightcart.test` in the console, and
 `aarav@tunewave.test` in the Tunewave portal.
@@ -96,6 +98,19 @@ appear in the backend log.
 To try embedding the same assistant, open **Settings → Chat and widget** in the
 console, save the exact origin of your test page, and copy the embed code.
 See [the widget API notes](docs/api.md#guided-assistant-m7) for signed identity.
+
+## Track tickets and review routing (M8–M9)
+
+Sign in to the Tunewave portal to view open tickets first, reply, reopen a recently
+resolved ticket, and rate support. Resolved seeded tickets include CSAT responses;
+newly resolved tickets offer a portal rating and a signed email link. In the console,
+open **Routing** to see the live model metrics and confidence threshold. Brightcart
+demonstrates startup routing without labelled ticket history.
+
+The reproducible routing experiments are in
+[docs/eval/stage-c-routing.md](docs/eval/stage-c-routing.md). Run them with
+`docker compose run --rm backend python /ml/eval_routing.py --chat-csv /seed/tunewave_chat_routing_eval.csv`; retrain a tenant with
+`docker compose run --rm backend python -m relay_ml.routing.train --tenant tunewave`.
 
 ## Everyday commands
 

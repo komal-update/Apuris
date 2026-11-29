@@ -10,6 +10,7 @@ from app.api.v1 import (
     kb,
     onboarding,
     portal,
+    routing,
     team,
     tenant,
     tickets,
@@ -27,5 +28,6 @@ api_router.include_router(portal.router)
 api_router.include_router(help.router)
 api_router.include_router(tickets.router)
 api_router.include_router(tickets.portal_router)
+api_router.include_router(routing.router)
 api_router.include_router(chat.router)
 api_router.include_router(chat.console_router)

@@ -68,6 +68,12 @@ class ChatLine(BaseModel):
     step: int | None = None
 
 
+class ChatSimilarTicket(BaseModel):
+    subject: str
+    department: str | None
+    similarity: float
+
+
 class ChatDraftOut(BaseModel):
     summary: str
     steps_tried: list[str]
@@ -75,6 +81,7 @@ class ChatDraftOut(BaseModel):
     priority: str
     confidence: float | None
     terms: list[str]
+    similar_tickets: list[ChatSimilarTicket] = Field(default_factory=list)
     reply_minutes: int | None
     blocking: bool
     consent: bool

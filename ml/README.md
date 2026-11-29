@@ -11,9 +11,19 @@ web code lives here: the backend loads data, calls these functions and stores re
 | `relay_ml.naming` | c-TF-IDF keywords, extractive customer-voice titles, slugs |
 | `relay_ml.llm` | `LLMClient` protocol: `HeuristicLLM` (default, no model), `AnthropicLLM`, `OpenAICompatibleLLM` |
 | `relay_ml.pipeline` | `generate_tree()`: tickets in, draft category › group › issue tree out |
+| `relay_ml.routing.zeroshot` | Shared classifier interface and zero-shot routing over department profiles |
+| `relay_ml.routing.classifiers` | Calibrated multilingual EmbedLR and word/character TfidfLR |
+| `relay_ml.routing.training` | Embedding dedupe, time-stratified splits, strategy selection and evaluation metrics |
 
 See [ADR 0009](../docs/decisions/0009-issue-tree-clustering-and-optional-llm.md) for the
 design and `eval_tree.py` for the offline evaluation.
+
+Routing training and serving notes are in [ADR 0012](../docs/decisions/0012-classifier-strategy-by-data-size.md),
+[ADR 0013](../docs/decisions/0013-calibrated-confidence-threshold.md) and
+[the Stage C routing evaluation](../docs/eval/stage-c-routing.md). The backend CLI is
+`python -m relay_ml.routing.train --tenant <slug>`; serialized estimators are uploaded
+to MinIO and never stored in this repository. `ml-service` runs the independent
+FastAPI application in `backend/app/ml_service.py`.
 
 ## LLM (optional)
 
