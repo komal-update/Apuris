@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { customerToken, latestCode, sentEmails, waitForEmail } from "./emails";
 import { PASSWORD, signUpViaApi, uniqueSlug } from "./helpers";
@@ -49,7 +49,7 @@ async function shop(request: APIRequestContext, prefix: string) {
   return { slug, headers, customer };
 }
 
-async function portalSignIn(page: import("@playwright/test").Page, email: string) {
+async function portalSignIn(page: Page, email: string) {
   const before = sentEmails(email).filter((e) => /sign-in code/.test(e.subject)).length;
   await page.getByRole("button", { name: "Email me a code" }).first().click();
   await page.getByLabel("Email").fill(email);
