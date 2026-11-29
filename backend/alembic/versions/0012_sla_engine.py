@@ -24,17 +24,37 @@ TABLES = ("escalation_rule", "escalation", "sla_risk", "sla_snapshot")
 def _base() -> list[sa.Column]:
     return [
         sa.Column("id", sa.UUID(), server_default=sa.text("gen_random_uuid()"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
         sa.Column("tenant_id", sa.UUID(), nullable=False),
     ]
 
 
 def upgrade() -> None:
     op.alter_column("saved_view", "sort", server_default="risk")
-    op.add_column("business_hours", sa.Column("risk_thresholds", postgresql.JSONB(), server_default='{"medium":0.4,"high":0.7}', nullable=False))
+    op.add_column(
+        "business_hours",
+        sa.Column(
+            "risk_thresholds",
+            postgresql.JSONB(),
+            server_default='{"medium":0.4,"high":0.7}',
+            nullable=False,
+        ),
+    )
     op.add_column("sla_timer", sa.Column("paused_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("sla_timer", sa.Column("paused_minutes", sa.Integer(), server_default="0", nullable=False))
+    op.add_column(
+        "sla_timer", sa.Column("paused_minutes", sa.Integer(), server_default="0", nullable=False)
+    )
     op.add_column("sla_timer", sa.Column("remaining_minutes", sa.Integer(), nullable=True))
     op.add_column("sla_timer", sa.Column("cycle", sa.Integer(), server_default="1", nullable=False))
     op.add_column("sla_timer", sa.Column("latest_risk_score_id", sa.UUID(), nullable=True))
@@ -56,7 +76,9 @@ def upgrade() -> None:
         sa.Column("rule_id", sa.UUID(), nullable=False),
         sa.Column("level", sa.Integer(), server_default="1", nullable=False),
         sa.Column("actions_taken", postgresql.JSONB(), server_default="[]", nullable=False),
-        sa.Column("at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),
         *_base(),
         sa.ForeignKeyConstraint(["ticket_id"], ["ticket.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["rule_id"], ["escalation_rule.id"], ondelete="CASCADE"),
@@ -74,7 +96,9 @@ def upgrade() -> None:
         sa.Column("probability", sa.Float(), nullable=False),
         sa.Column("band", sa.String(10), nullable=False),
         sa.Column("drivers", postgresql.JSONB(), server_default="[]", nullable=False),
-        sa.Column("at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column(
+            "at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),
         *_base(),
         sa.CheckConstraint("probability >= 0 AND probability <= 1", name="probability_range"),
         sa.CheckConstraint("band IN ('low','medium','high')", name="band"),
@@ -106,15 +130,26 @@ def upgrade() -> None:
     )
     op.create_index("ix_sla_snapshot_tenant_slot", "sla_snapshot", ["tenant_id", "slot_at"])
     op.create_index("ix_sla_snapshot_tenant_id", "sla_snapshot", ["tenant_id"])
-    op.create_foreign_key("fk_sla_timer_latest_risk_score_id_sla_risk", "sla_timer", "sla_risk", ["latest_risk_score_id"], ["id"], ondelete="SET NULL")
+    op.create_foreign_key(
+        "fk_sla_timer_latest_risk_score_id_sla_risk",
+        "sla_timer",
+        "sla_risk",
+        ["latest_risk_score_id"],
+        ["id"],
+        ondelete="SET NULL",
+    )
     for table in TABLES:
         for statement in enable_tenant_rls(table):
             op.execute(statement)
-        op.execute(f'GRANT SELECT, INSERT, UPDATE, DELETE ON "{table}" TO "{get_settings().app_db_role}"')
+        op.execute(
+            f'GRANT SELECT, INSERT, UPDATE, DELETE ON "{table}" TO "{get_settings().app_db_role}"'
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint("fk_sla_timer_latest_risk_score_id_sla_risk", "sla_timer", type_="foreignkey")
+    op.drop_constraint(
+        "fk_sla_timer_latest_risk_score_id_sla_risk", "sla_timer", type_="foreignkey"
+    )
     for table in reversed(TABLES):
         for statement in disable_tenant_rls(table):
             op.execute(statement)
