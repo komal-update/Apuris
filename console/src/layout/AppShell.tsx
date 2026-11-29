@@ -7,6 +7,7 @@ import styles from "./AppShell.module.css";
 
 const NAV = [
   { to: "/", label: "Dashboard", end: true },
+  { to: "/tickets", label: "Tickets" },
   { to: "/onboarding", label: "Onboarding" },
   { to: "/issue-tree", label: "Issue tree" },
   { to: "/kb", label: "Knowledge base" },
