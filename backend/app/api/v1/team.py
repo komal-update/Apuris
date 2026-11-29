@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Response, status
 from app.api.deps import DB, Staff, require_permission
 from app.models import Invitation, User
 from app.schemas.team import (
+    ChangeDepartmentRequest,
     ChangeRoleRequest,
     InvitationList,
     InvitationOut,
@@ -29,6 +30,7 @@ def _member(user: User, role: str | None) -> MemberOut:
         email=user.email,
         full_name=user.full_name,
         role=role,
+        department_id=user.department_id,
         is_active=user.is_active,
         last_login_at=user.last_login_at,
         created_at=user.created_at,
@@ -57,6 +59,19 @@ async def change_member_role(
     member_id: uuid.UUID, body: ChangeRoleRequest, db: DB, staff: TeamWrite
 ) -> MemberOut:
     user, role = await team.change_role(db, staff, member_id, body.role, staff.ip)
+    await db.commit()
+    return _member(user, role)
+
+
+@router.patch(
+    "/members/{member_id}/department",
+    response_model=MemberOut,
+    summary="Assign a team member to a department",
+)
+async def change_member_department(
+    member_id: uuid.UUID, body: ChangeDepartmentRequest, db: DB, staff: TeamWrite
+) -> MemberOut:
+    user, role = await team.set_department(db, staff, member_id, body.department_id, staff.ip)
     await db.commit()
     return _member(user, role)
 

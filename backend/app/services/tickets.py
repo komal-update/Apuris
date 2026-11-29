@@ -11,27 +11,34 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import case, or_, select, update
+from sqlalchemy import case, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError, ForbiddenError, NotFoundError
 from app.core.storage import PresignedPost, get_object_store
 from app.models import (
+    AgentPresence,
     Attachment,
     ChatMessage,
+    ClosureCode,
     Customer,
     Department,
     DomainEvent,
+    FeedbackLabel,
     IssueNode,
     IssueTreeVersion,
+    NotificationOutbox,
     Prediction,
     SlaPolicy,
     SlaTimer,
+    StaffNotification,
+    StaffNotificationPreference,
     Tenant,
     Ticket,
     TicketComment,
     TicketEvent,
+    TicketLink,
     User,
 )
 from app.services import notifications
@@ -51,6 +58,54 @@ FILE_TYPES = {
     ".webp": "image/webp",
     ".pdf": "application/pdf",
 }
+
+
+async def _notify_staff(db: AsyncSession, user: User, ticket: Ticket, type_: str) -> None:
+    payload = {"display_id": ticket.display_id, "subject": ticket.subject}
+    db.add(
+        StaffNotification(
+            tenant_id=ticket.tenant_id,
+            user_id=user.id,
+            type=type_,
+            ticket_id=ticket.id,
+            payload=payload,
+        )
+    )
+    preference = (
+        await db.execute(
+            select(StaffNotificationPreference).where(
+                StaffNotificationPreference.user_id == user.id
+            )
+        )
+    ).scalar_one_or_none()
+    field = {
+        "assigned": "assignment_email",
+        "customer_reply": "customer_reply_email",
+        "mention": "mention_email",
+        "escalation": "escalation_email",
+    }[type_]
+    if preference is not None and not bool(getattr(preference, field)):
+        return
+    tenant = await db.get(Tenant, ticket.tenant_id)
+    if tenant is None:
+        return
+    settings = get_settings()
+    db.add(
+        NotificationOutbox(
+            tenant_id=ticket.tenant_id,
+            to=user.email,
+            template=f"staff_{type_}",
+            payload={
+                "tenant_name": tenant.name,
+                "brand_color": tenant.brand_color or "#4f46e5",
+                "customer_name": user.full_name.split()[0],
+                "display_id": ticket.display_id,
+                "subject": ticket.subject,
+                "link": f"{settings.console_base_url}/tickets/{ticket.id}",
+            },
+        )
+    )
+
 
 # (from, to) -> who may make the move. Ownership (customers) and the ticket:write
 # permission (staff) are checked by the caller before it gets here.
@@ -104,6 +159,7 @@ def _event(
     to_value: str | None = None,
 ) -> None:
     ticket.updated_at = now()
+    ticket.revision = (ticket.revision or 0) + 1
     db.add(
         TicketEvent(
             tenant_id=ticket.tenant_id,
@@ -126,6 +182,10 @@ def _event(
                 "to": to_value,
                 "actor_type": actor.type,
                 "actor_id": str(actor.id) if actor.id else None,
+                "revision": ticket.revision,
+                "department_id": str(ticket.department_id) if ticket.department_id else None,
+                "priority": ticket.priority,
+                "status": ticket.status,
             },
         )
     )
@@ -139,6 +199,14 @@ async def get(db: AsyncSession, ticket_id: uuid.UUID) -> Ticket:
     if ticket is None:
         raise NotFoundError("Ticket not found.")
     return ticket
+
+
+def ensure_staff_scope(
+    ticket: Ticket, *, department_id: uuid.UUID | None, global_access: bool
+) -> None:
+    if not global_access and (department_id is None or ticket.department_id != department_id):
+        # Deliberately indistinguishable from a missing/cross-tenant ticket.
+        raise NotFoundError("Ticket not found.")
 
 
 async def get_for_customer(
@@ -403,6 +471,8 @@ async def create(
     department = await db.get(Department, decision.department_id)
     team = department.name if department else "support"
     _event(db, ticket, "routed", Actor.system(), to_value=team)
+    if department and department.round_robin_enabled:
+        await _round_robin(db, ticket, department)
     first_timer = await _start_sla(db, ticket)
     await attach(db, ticket, data.attachments, actor)
     await transition(db, ticket, "with_team", Actor.system())
@@ -413,6 +483,38 @@ async def create(
         )
     await db.flush()
     return ticket
+
+
+async def _round_robin(db: AsyncSession, ticket: Ticket, department: Department) -> None:
+    active = ("submitted", "with_team", "in_progress", "waiting_on_customer")
+    load = (
+        select(func.count(Ticket.id))
+        .where(Ticket.assignee_id == User.id, Ticket.status.in_(active))
+        .correlate(User)
+        .scalar_subquery()
+    )
+    candidate = (
+        await db.execute(
+            select(User, AgentPresence)
+            .join(AgentPresence, AgentPresence.user_id == User.id)
+            .where(
+                User.department_id == department.id,
+                User.is_active.is_(True),
+                AgentPresence.status == "online",
+                load < AgentPresence.capacity,
+            )
+            .order_by(load, AgentPresence.last_assigned_at.asc().nulls_first(), User.id)
+            .with_for_update(skip_locked=True)
+            .limit(1)
+        )
+    ).first()
+    if candidate is None:
+        return
+    user, presence = candidate
+    ticket.assignee_id = user.id
+    presence.last_assigned_at = now()
+    _event(db, ticket, "assigned", Actor.system(), to_value=user.full_name)
+    await _notify_staff(db, user, ticket, "assigned")
 
 
 # --- Status ---------------------------------------------------------------------------
@@ -427,7 +529,14 @@ async def _mark_timer(db: AsyncSession, ticket: Ticket, kind: str, met: datetime
 
 
 async def transition(
-    db: AsyncSession, ticket: Ticket, to: str, actor: Actor, reason: str | None = None
+    db: AsyncSession,
+    ticket: Ticket,
+    to: str,
+    actor: Actor,
+    reason: str | None = None,
+    *,
+    closure_code_id: uuid.UUID | None = None,
+    resolution_note: str | None = None,
 ) -> Ticket:
     old = ticket.status
     allowed = TRANSITIONS.get((old, to))
@@ -449,6 +558,20 @@ async def transition(
             code="reopen_window_passed",
             status_code=409,
         )
+    if to == "resolved":
+        if actor.type == "user" and closure_code_id is None:
+            raise AppError("Choose a closure code.", code="closure_code_required")
+        if actor.type == "customer" and closure_code_id is None:
+            closure_code_id = (
+                await db.execute(
+                    select(ClosureCode.id).where(ClosureCode.name == "Customer guided")
+                )
+            ).scalar_one_or_none()
+        closure = await db.get(ClosureCode, closure_code_id) if closure_code_id else None
+        if closure is None or not closure.is_active:
+            raise AppError("Choose an active closure code.", code="invalid_closure_code")
+        ticket.closure_code_id = closure.id
+        ticket.resolution_note = resolution_note.strip() if resolution_note else None
 
     ticket.status = to
     if to == "resolved":
@@ -456,6 +579,8 @@ async def transition(
         await _mark_timer(db, ticket, "resolution", ticket.resolved_at)
     if reopening:
         ticket.resolved_at = None
+        ticket.closure_code_id = None
+        ticket.resolution_note = None
         await _mark_timer(db, ticket, "resolution", None)
     if to == "closed":
         ticket.closed_at = now()
@@ -529,21 +654,73 @@ async def assign(
         old.full_name if old else None,
         new.full_name if new else None,
     )
+    if new and new.id != actor.id:
+        await _notify_staff(db, new, ticket, "assigned")
     await db.flush()
     return ticket
 
 
+async def _prediction(db: AsyncSession, ticket_id: uuid.UUID, task: str) -> Prediction | None:
+    return (
+        await db.execute(
+            select(Prediction)
+            .where(Prediction.ticket_id == ticket_id, Prediction.task == task)
+            .order_by(Prediction.at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+def _feedback(
+    db: AsyncSession,
+    ticket: Ticket,
+    prediction: Prediction | None,
+    task: str,
+    correct_label: str,
+    source: str,
+    actor: Actor,
+    reason: str | None = None,
+) -> None:
+    if actor.id is None:
+        return
+    predicted = prediction.label if prediction else correct_label
+    db.add(
+        FeedbackLabel(
+            tenant_id=ticket.tenant_id,
+            ticket_id=ticket.id,
+            prediction_id=prediction.id if prediction else None,
+            task=task,
+            predicted_label=predicted,
+            correct_label=correct_label,
+            source=source,
+            actor_id=actor.id,
+            reason=reason.strip() if reason else None,
+        )
+    )
+
+
 async def set_department(
-    db: AsyncSession, ticket: Ticket, department_id: uuid.UUID, actor: Actor
+    db: AsyncSession,
+    ticket: Ticket,
+    department_id: uuid.UUID,
+    actor: Actor,
+    *,
+    reason: str | None = None,
+    source: str = "reroute",
 ) -> Ticket:
     new = await db.get(Department, department_id)
     if new is None:
         raise AppError("Pick a department.", code="invalid_department")
     old = await db.get(Department, ticket.department_id) if ticket.department_id else None
+    prediction = await _prediction(db, ticket.id, "department")
+    if old and old.id == new.id and source != "review":
+        return ticket
     ticket.department_id = new.id
     ticket.routed_by = "human"
     ticket.routing_confidence = None
     _event(db, ticket, "routed", actor, old.name if old else None, new.name)
+    if prediction is not None or source in ("triage_assign", "review"):
+        _feedback(db, ticket, prediction, "department", str(new.id), source, actor, reason)
     await db.flush()
     return ticket
 
@@ -553,6 +730,7 @@ async def set_priority(db: AsyncSession, ticket: Ticket, priority: str, actor: A
     if old == priority:
         return ticket
     ticket.priority = priority
+    prediction = await _prediction(db, ticket.id, "priority")
     # Move the timers to the new priority's targets (still counted from creation).
     policy = (
         await db.execute(select(SlaPolicy).where(SlaPolicy.priority == priority))
@@ -570,8 +748,92 @@ async def set_priority(db: AsyncSession, ticket: Ticket, priority: str, actor: A
                 .values(due_at=ticket.created_at + timedelta(minutes=mins))
             )
     _event(db, ticket, "priority", actor, old, priority)
+    if prediction is not None:
+        _feedback(db, ticket, prediction, "priority", priority, "priority_change", actor)
     await db.flush()
     return ticket
+
+
+async def accept_routing(db: AsyncSession, ticket: Ticket, actor: Actor) -> Ticket:
+    if ticket.department_id is None:
+        raise AppError("This ticket has no department to accept.", code="invalid_department")
+    prediction = await _prediction(db, ticket.id, "department")
+    if prediction is None:
+        raise AppError("This ticket has no model route to review.", code="prediction_missing")
+    _feedback(db, ticket, prediction, "department", str(ticket.department_id), "review", actor)
+    _event(db, ticket, "reviewed", actor, to_value="routing accepted")
+    await db.flush()
+    return ticket
+
+
+async def link_ticket(
+    db: AsyncSession, ticket: Ticket, linked: Ticket, type_: str, actor: Actor
+) -> TicketLink:
+    if ticket.id == linked.id:
+        raise AppError("A ticket cannot link to itself.", code="invalid_ticket_link")
+    left, right = sorted((ticket.id, linked.id), key=str)
+    existing = (
+        await db.execute(
+            select(TicketLink).where(
+                TicketLink.ticket_id == left,
+                TicketLink.linked_ticket_id == right,
+                TicketLink.type == type_,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing:
+        return existing
+    link = TicketLink(
+        tenant_id=ticket.tenant_id,
+        ticket_id=left,
+        linked_ticket_id=right,
+        type=type_,
+    )
+    db.add(link)
+    _event(db, ticket, "linked", actor, to_value=f"{type_}:{linked.display_id}")
+    await db.flush()
+    return link
+
+
+async def merge_duplicate(
+    db: AsyncSession, target: Ticket, duplicate: Ticket, actor: Actor
+) -> Ticket:
+    if target.id == duplicate.id:
+        raise AppError("A ticket cannot be merged into itself.", code="invalid_merge")
+    if duplicate.status == "closed":
+        raise AppError(
+            "The duplicate ticket is already closed.", code="ticket_closed", status_code=409
+        )
+    await link_ticket(db, target, duplicate, "duplicate", actor)
+    await db.execute(
+        update(TicketComment)
+        .where(TicketComment.ticket_id == duplicate.id)
+        .values(ticket_id=target.id)
+    )
+    await db.execute(
+        update(Attachment).where(Attachment.ticket_id == duplicate.id).values(ticket_id=target.id)
+    )
+    code_id = (
+        await db.execute(select(ClosureCode.id).where(ClosureCode.name == "Duplicate"))
+    ).scalar_one()
+    if duplicate.status == "with_team":
+        await transition(db, duplicate, "in_progress", actor)
+    if duplicate.status in ("in_progress", "waiting_on_customer"):
+        await transition(
+            db,
+            duplicate,
+            "resolved",
+            actor,
+            closure_code_id=code_id,
+            resolution_note=f"Merged into {target.display_id}",
+        )
+    if duplicate.status == "resolved":
+        duplicate.closure_code_id = code_id
+        duplicate.resolution_note = f"Merged into {target.display_id}"
+        await transition(db, duplicate, "closed", actor)
+    _event(db, target, "merged", actor, duplicate.display_id, target.display_id)
+    await db.flush()
+    return target
 
 
 # --- Comments -------------------------------------------------------------------------
@@ -622,6 +884,21 @@ async def add_comment(
             notifications.queue(db, "first_reply", tenant, ticket, customer)
     if actor.type == "customer" and ticket.status == "waiting_on_customer":
         await transition(db, ticket, "in_progress", Actor.system())
+    if actor.type == "customer" and ticket.assignee_id:
+        assignee = await db.get(User, ticket.assignee_id)
+        if assignee:
+            await _notify_staff(db, assignee, ticket, "customer_reply")
+    if actor.type == "user" and is_internal:
+        mentioned = {part.casefold() for part in re.findall(r"@([\w.-]+)", body)}
+        if mentioned:
+            members = await db.scalars(select(User).where(User.is_active.is_(True)))
+            for member in members:
+                handles = {
+                    member.email.split("@", 1)[0].casefold(),
+                    member.full_name.split()[0].casefold(),
+                }
+                if mentioned & handles and member.id != actor.id:
+                    await _notify_staff(db, member, ticket, "mention")
     await db.flush()
     return comment
 
@@ -641,16 +918,26 @@ class TicketFilters:
     q: str | None = None
     customer_id: uuid.UUID | None = None
     open_first: bool = False
+    channel: str | None = None
+    low_confidence: bool = False
+    department_scope: uuid.UUID | None = None
+    global_access: bool = True
+    open_only: bool = False
+    sort: str = "created"
 
 
 async def list_tickets(
     db: AsyncSession, filters: TicketFilters, cursor: int | None, limit: int
 ) -> tuple[list[Ticket], int | None]:
-    """Newest first. The cursor is the last ticket number of the previous page."""
+    """List tickets with a ticket-number cursor, or an encoded offset for deadline order."""
     query = select(Ticket)
     f = filters
     if f.status:
         query = query.where(Ticket.status == f.status)
+    elif f.open_only:
+        query = query.where(
+            Ticket.status.in_(("submitted", "with_team", "in_progress", "waiting_on_customer"))
+        )
     if f.department_id:
         query = query.where(Ticket.department_id == f.department_id)
     if f.priority:
@@ -665,17 +952,29 @@ async def list_tickets(
         query = query.where(Ticket.created_at < f.created_to)
     if f.customer_id:
         query = query.where(Ticket.customer_id == f.customer_id)
+    if f.channel:
+        query = query.where(Ticket.channel == f.channel)
+    if f.low_confidence:
+        query = query.where(Ticket.routed_by == "model_low_confidence")
+    if not f.global_access:
+        if f.department_scope is None:
+            query = query.where(false())
+        else:
+            query = query.where(Ticket.department_id == f.department_scope)
     if f.q:
         text = f.q.strip()
         like = f"%{text.replace('%', '').replace('_', '')}%"
+        document = func.to_tsvector(
+            "english", func.concat_ws(" ", Ticket.subject, Ticket.description)
+        )
         query = query.where(
             or_(
                 Ticket.display_id.ilike(text),
-                Ticket.subject.ilike(like),
-                Ticket.description.ilike(like),
+                Ticket.display_id.ilike(like),
+                document.op("@@")(func.websearch_to_tsquery("english", text)),
             )
         )
-    if cursor is not None and not f.open_first:
+    if cursor is not None and not f.open_first and f.sort != "first_reply_due":
         query = query.where(Ticket.number < cursor)
     if f.open_first:
         active = Ticket.status.in_(("submitted", "with_team", "in_progress", "waiting_on_customer"))
@@ -714,9 +1013,23 @@ async def list_tickets(
                 ).scalars()
             )
     else:
-        query = query.order_by(Ticket.number.desc())
-        rows = list((await db.execute(query.limit(limit + 1))).scalars())
+        if f.sort == "first_reply_due":
+            due = (
+                select(SlaTimer.due_at)
+                .where(SlaTimer.ticket_id == Ticket.id, SlaTimer.kind == "first_response")
+                .correlate(Ticket)
+                .scalar_subquery()
+            )
+            query = query.order_by(due.asc().nulls_last(), Ticket.number.desc())
+            offset = -cursor if cursor is not None and cursor < 0 else 0
+            rows = list((await db.execute(query.offset(offset).limit(limit + 1))).scalars())
+        else:
+            query = query.order_by(Ticket.number.desc())
+            rows = list((await db.execute(query.limit(limit + 1))).scalars())
     next_cursor = rows[limit - 1].number if len(rows) > limit else None
+    if f.sort == "first_reply_due" and len(rows) > limit:
+        offset = -cursor if cursor is not None and cursor < 0 else 0
+        next_cursor = -(offset + limit)
     if (
         f.open_first
         and next_cursor is not None

@@ -103,7 +103,9 @@ test("a customer raises a ticket and an agent resolves it", async ({ page, reque
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText("We've cancelled it for you.")).toBeVisible();
   await page.getByRole("button", { name: "Move to In progress" }).click();
-  await page.getByRole("button", { name: "Move to Resolved" }).click();
+  await page.getByLabel("Closure code").selectOption({ label: "Fixed by agent" });
+  await page.getByLabel("Resolution note").fill("Cancellation completed.");
+  await page.getByRole("button", { name: "Resolve ticket" }).click();
   await expect(page.getByText("Resolved").first()).toBeVisible();
 
   await waitForEmail(customer, new RegExp(`New reply on ${displayId}`));

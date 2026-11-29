@@ -19,6 +19,7 @@ type RoleName = Schemas["InviteRequest"]["role"];
 const ROLES: { value: RoleName; label: string }[] = [
   { value: "owner", label: "Owner" },
   { value: "admin", label: "Admin" },
+  { value: "lead", label: "Team lead" },
   { value: "agent", label: "Agent" },
   { value: "viewer", label: "Viewer" },
 ];

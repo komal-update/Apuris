@@ -102,6 +102,7 @@ class UserOut(BaseModel):
     id: uuid.UUID
     email: str
     full_name: str
+    department_id: uuid.UUID | None
     is_active: bool
     last_login_at: datetime | None
 

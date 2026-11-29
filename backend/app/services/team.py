@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.email import Email, send_email
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import CompositeToken, hash_token, new_secret
-from app.models import Invitation, Role, Tenant, User, UserRole
+from app.models import Department, Invitation, Role, Tenant, User, UserRole
 from app.services import audit
 from app.services.audit import Actor
 from app.services.auth import StaffIdentity, revoke_all_sessions
@@ -158,6 +158,38 @@ async def set_active(
     )
     await db.flush()
     return user, role
+
+
+async def set_department(
+    db: AsyncSession,
+    actor: StaffIdentity,
+    member_id: uuid.UUID,
+    department_id: uuid.UUID | None,
+    ip: str | None,
+) -> tuple[User, str | None]:
+    user, roles = await _member(db, member_id)
+    if department_id is not None:
+        department = await db.get(Department, department_id)
+        if department is None or not department.is_active:
+            raise NotFoundError("Department not found.")
+    previous = user.department_id
+    user.department_id = department_id
+    audit.record(
+        db,
+        tenant_id=user.tenant_id,
+        actor=Actor("user", actor.user.id, ip),
+        action="member.department_changed",
+        entity="user",
+        entity_id=user.id,
+        diff={
+            "department_id": {
+                "from": str(previous) if previous else None,
+                "to": str(department_id) if department_id else None,
+            }
+        },
+    )
+    await db.flush()
+    return user, roles[0] if roles else None
 
 
 async def list_invitations(db: AsyncSession) -> list[tuple[Invitation, str]]:

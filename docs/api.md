@@ -345,3 +345,31 @@ are loaded lazily from MinIO; no model file is returned to the browser.
 
 Run training directly with `python -m relay_ml.routing.train --tenant <slug>`. The
 console's **Routing → Retrain routing** action submits the same worker job.
+
+## Agent queue and workspace (M10)
+
+All routes require a staff bearer token. Ticket routes require `ticket:read` or
+`ticket:write`; agent and lead results are restricted to their assigned department.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/tickets` | Filtered cursor queue. Console uses `sort=first_reply_due`; supports status, department, priority, assignee, channel, dates, unassigned, low confidence and text search. |
+| POST | `/tickets/bulk` | Assign, change status/priority, or move department for up to 100 tickets. |
+| POST | `/tickets/{id}/routing-review` | Accept a model route or choose another department with a required reason; writes feedback. |
+| GET | `/tickets/closure-codes` | Active tenant closure codes. |
+| POST | `/tickets/{id}/links` | Link a related or duplicate ticket. |
+| POST | `/tickets/{id}/merge` | Move the duplicate conversation and resolve it with the Duplicate closure code. |
+| GET / POST | `/saved-views` | List or create personal/shared queue views. |
+| DELETE | `/saved-views/{id}` | Delete an owned view; admins may delete shared views. |
+| GET / POST | `/macros` | List applicable macros or create one with validated variables/actions. |
+| GET | `/tickets/{id}/macros/{macro_id}/preview` | Render customer, ticket and agent variables. |
+| POST | `/tickets/{id}/macros/{macro_id}/apply` | Add the rendered reply/note and apply macro actions with collision checking. |
+| PUT | `/presence` | Set online/away/offline state and assignment capacity. |
+| GET | `/notifications` | Latest 50 staff notifications and unread count. |
+| POST | `/notifications/{id}/read` | Mark one notification read. |
+| GET / PUT | `/notification-preferences` | Configure optional assignment, reply, mention and escalation emails. |
+| POST | `/live/token` | Mint a 60-second staff WebSocket token. |
+| WS | `/live?token=…` | Durable ticket changes plus ephemeral viewing/typing presence. |
+
+Comment and macro requests accept `expected_revision`. A stale revision returns `409
+ticket_changed`, allowing the console to warn before a reply is sent over newer work.

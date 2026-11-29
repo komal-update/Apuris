@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import get_engine, get_sessionmaker, get_sync_engine
@@ -49,8 +50,10 @@ from app.core.tenancy import bind_tenant
 from app.jobs.issue_tree import generate_issue_tree
 from app.jobs.onboarding import import_upload, profile_upload
 from app.models import (
+    AgentPresence,
     BotAttempt,
     ChatSession,
+    ClosureCode,
     CsatResponse,
     Customer,
     DatasetUpload,
@@ -60,14 +63,17 @@ from app.models import (
     IssueNodeTicket,
     IssueTreeVersion,
     JobRun,
+    Macro,
     MLRoutingConfig,
     ModelVersion,
     OnboardingState,
     ResolutionStep,
+    Role,
     Tenant,
     Ticket,
     TicketDraft,
     User,
+    UserRole,
 )
 from app.seed import tunewave
 from app.services import (
@@ -90,6 +96,16 @@ logger = logging.getLogger("relay.seed")
 
 PASSWORD = "Passw0rd!"  # noqa: S105 - documented demo password for fictional accounts
 SEED_CLIENT = ClientInfo(ip=None, user_agent="relay-seed")
+TEAM_NAMES = (
+    ("Meera Iyer", "agent"),
+    ("Kabir Shah", "agent"),
+    ("Ananya Bose", "agent"),
+    ("Vikram Menon", "agent"),
+    ("Sara Khan", "agent"),
+    ("Neil Dsouza", "agent"),
+    ("Riya Kapoor", "lead"),
+    ("Arjun Nair", "lead"),
+)
 
 
 @dataclass(frozen=True)
@@ -178,6 +194,77 @@ async def _finish(db, tenant_id: uuid.UUID, actor: Actor, steps: list[str]) -> N
         await onboarding.update_state(
             db, tenant_id, current_step=None, complete_step=step, actor=actor
         )
+
+
+async def seed_team(tenant_id: uuid.UUID, slug: str) -> None:
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        department_rows = list(
+            (
+                await db.scalars(
+                    select(Department)
+                    .where(Department.is_active.is_(True), Department.name != "Triage")
+                    .order_by(Department.name)
+                )
+            ).all()
+        )
+        if not department_rows:
+            return
+        roles = {row.name: row for row in (await db.scalars(select(Role))).all()}
+        for index, (name, role_name) in enumerate(TEAM_NAMES):
+            email = f"{role_name}{index + 1}@{slug}.test"
+            user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+            department = department_rows[index % len(department_rows)]
+            if user is None:
+                user = User(
+                    tenant_id=tenant_id,
+                    email=email,
+                    full_name=name,
+                    password_hash=hash_password(PASSWORD),
+                    department_id=department.id,
+                )
+                db.add(user)
+                await db.flush()
+                db.add(
+                    UserRole(
+                        tenant_id=tenant_id,
+                        user_id=user.id,
+                        role_id=roles[role_name].id,
+                    )
+                )
+            presence = (
+                await db.execute(select(AgentPresence).where(AgentPresence.user_id == user.id))
+            ).scalar_one_or_none()
+            if presence is None:
+                db.add(
+                    AgentPresence(
+                        tenant_id=tenant_id,
+                        user_id=user.id,
+                        status="online" if index < 6 else "away",
+                        capacity=10,
+                    )
+                )
+        for department in department_rows[:2]:
+            department.round_robin_enabled = True
+        if not (await db.execute(select(Macro.id).limit(1))).first():
+            db.add_all(
+                [
+                    Macro(
+                        tenant_id=tenant_id,
+                        title="Acknowledge and investigate",
+                        body_md="Hi {{customer.first_name}}, thanks for reporting this. I'm checking {{ticket.id}} now.\n\n— {{agent.first_name}}",
+                        actions={"status": "in_progress"},
+                    ),
+                    Macro(
+                        tenant_id=tenant_id,
+                        title="Ask for more details",
+                        body_md="Hi {{customer.first_name}}, could you share the device and app version you are using?",
+                        actions={"status": "waiting_on_customer"},
+                    ),
+                ]
+            )
+        await db.commit()
+    logger.info("seed_team", extra={"slug": slug, "members": len(TEAM_NAMES)})
 
 
 async def seed_tunewave(tenant_id: uuid.UUID) -> None:
@@ -292,7 +379,9 @@ def _subject_patterns() -> list[tuple[re.Pattern[str], str]]:
     return out
 
 
-async def _curate_tunewave(db, tenant_id: uuid.UUID, version_id: uuid.UUID, actor: Actor) -> dict[str, int]:  # type: ignore[no-untyped-def]
+async def _curate_tunewave(
+    db: AsyncSession, tenant_id: uuid.UUID, version_id: uuid.UUID, actor: Actor
+) -> dict[str, int]:
     """Match each generated issue to the catalogue it came from (by ticket subjects),
     attach that issue's curated steps, and hide clusters that match no issue."""
     patterns = _subject_patterns()
@@ -481,6 +570,9 @@ async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int)
         )
         customers = list((await db.execute(select(Customer).order_by(Customer.email))).scalars())
         store = get_object_store()
+        closure_code_id = (
+            await db.execute(select(ClosureCode.id).where(ClosureCode.name == "Fixed by agent"))
+        ).scalar_one()
         for i in range(count):
             customer = customers[i % len(customers)]
             leaf = leaves[(i * 7) % len(leaves)] if leaves and i % 8 else None
@@ -507,7 +599,13 @@ async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int)
                     await tickets.set_department(db, ticket, ticket.department_id, owner)
                 await tickets.assign(db, ticket, owner.id, owner)
             for step_no, to in enumerate(steps):
-                await tickets.transition(db, ticket, to, owner)
+                await tickets.transition(
+                    db,
+                    ticket,
+                    to,
+                    owner,
+                    closure_code_id=closure_code_id if to == "resolved" else None,
+                )
                 if step_no == 0:
                     await tickets.add_comment(
                         db,
@@ -697,7 +795,18 @@ async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
             )
             db.add(draft)
             if index % 2 == 1:
-                await tickets.transition(db, ticket, "resolved", Actor("user", users[0].id))
+                closure_code_id = (
+                    await db.execute(
+                        select(ClosureCode.id).where(ClosureCode.name == "Fixed by agent")
+                    )
+                ).scalar_one()
+                await tickets.transition(
+                    db,
+                    ticket,
+                    "resolved",
+                    Actor("user", users[0].id),
+                    closure_code_id=closure_code_id,
+                )
                 db.add(
                     CsatResponse(
                         tenant_id=tenant_id,
@@ -795,6 +904,7 @@ async def seed() -> None:
         else:
             await seed_brightcart(tenant_id)
             await seed_brightcart_tree(tenant_id)
+        await seed_team(tenant_id, demo.slug)
         await reindex(tenant_id)
         if demo is TUNEWAVE:
             await seed_tickets(tenant_id, demo.slug, "TW", 40)

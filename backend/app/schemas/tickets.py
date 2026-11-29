@@ -39,6 +39,8 @@ class StaffTicketCreate(TicketCreate):
 class TransitionIn(BaseModel):
     to: Status
     reason: str | None = Field(default=None, min_length=1, max_length=2000)
+    closure_code_id: uuid.UUID | None = None
+    resolution_note: str | None = Field(default=None, max_length=5000)
 
 
 class CsatIn(BaseModel):
@@ -77,12 +79,46 @@ class AssignIn(BaseModel):
 class TicketUpdate(BaseModel):
     department_id: uuid.UUID | None = None
     priority: Priority | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class BulkActionIn(BaseModel):
+    ticket_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    action: Literal["assign", "status", "priority", "department"]
+    value: str | None = Field(default=None, max_length=100)
+    reason: str | None = Field(default=None, max_length=2000)
+    closure_code_id: uuid.UUID | None = None
+    resolution_note: str | None = Field(default=None, max_length=5000)
+
+
+class RoutingReviewIn(BaseModel):
+    department_id: uuid.UUID | None = None
+    accept: bool = False
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class TicketLinkIn(BaseModel):
+    linked_ticket_id: uuid.UUID
+    type: Literal["duplicate", "related"]
+
+
+class MergeIn(BaseModel):
+    duplicate_ticket_id: uuid.UUID
+
+
+class ClosureCodeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    is_active: bool
 
 
 class CommentIn(BaseModel):
     body_md: str = Field(min_length=1, max_length=20_000)
     is_internal: bool = False
     attachments: list[FileRefIn] = Field(default_factory=list, max_length=5)
+    expected_revision: int | None = Field(default=None, ge=1)
 
 
 class CustomerCommentIn(BaseModel):
@@ -165,6 +201,7 @@ class CustomerRef(BaseModel):
     id: uuid.UUID
     email: str
     full_name: str | None
+    tier: str | None = None
 
 
 class TicketSummary(BaseModel):
@@ -180,6 +217,12 @@ class TicketSummary(BaseModel):
     assignee: Ref | None = None
     created_at: datetime
     updated_at: datetime
+    revision: int
+    routing_confidence: float | None = None
+    routed_by: str | None = None
+    customer: CustomerRef | None = None
+    first_reply_due_at: datetime | None = None
+    first_reply_breached: bool = False
 
 
 class TicketList(BaseModel):
@@ -193,10 +236,9 @@ class TicketDetail(TicketSummary):
     issue_path: list[str]
     steps_tried: list[str]
     routed_by: str
-    routing_confidence: float | None
     routing_explanation: dict[str, object] = Field(default_factory=dict)
+    predicted_department_id: uuid.UUID | None = None
     source_payload: dict[str, object] = Field(default_factory=dict)
-    customer: CustomerRef | None = None
     first_responded_at: datetime | None
     resolved_at: datetime | None
     closed_at: datetime | None
@@ -208,6 +250,8 @@ class TicketDetail(TicketSummary):
     allowed_transitions: list[Status]
     csat_response: CsatOut | None = None
     chat_transcript: list[ChatTranscriptMessage] = Field(default_factory=list)
+    closure_code: Ref | None = None
+    resolution_note: str | None = None
 
 
 class CommentList(BaseModel):

@@ -1,6 +1,8 @@
 # Architecture
 
-> Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), and Stage C (M7 guided assistant, M8 ticket follow-up, M9 AI routing).
+> Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), Stage C
+> (M7 guided assistant, M8 ticket follow-up, M9 AI routing), and Stage D M10
+> (agent queue and workspace). M11–M12 are intentionally not described until built.
 
 ## Components
 
@@ -100,6 +102,10 @@ sequenceDiagram
 | admin | everything except managing owners |
 | agent | the read permissions, plus `ticket:read` and `ticket:write` |
 | viewer | the read permissions, plus `ticket:read` |
+| lead | ticket read/write for the lead's department |
+
+Agents and leads have one department assignment and ticket queries enforce it. Owners and
+admins can operate across departments. The legacy viewer role remains tenant-wide and read-only.
 
 - **Audit**: sign-in, failed sign-in, logout, password reset, invitations, role changes,
   (de)activation and workspace changes write `audit_log` rows in the same transaction.
@@ -801,3 +807,46 @@ erDiagram
   model_version o|--o{ prediction : explains
   ticket o|--o{ prediction : receives
 ```
+
+## Agent queue and workspace (M10)
+
+```mermaid
+flowchart LR
+  Q[Risk-ready queue] --> T[Ticket workspace]
+  T --> S[Ticket service/state machine]
+  S --> E[(ticket_event + domain_event)]
+  S --> F[(feedback_label)]
+  E --> W[Staff WebSocket]
+  W --> Q
+  W --> T
+  S --> N[(staff_notification)]
+  N --> B[In-app bell]
+  S --> O[(notification_outbox)]
+  O --> M[Optional email]
+```
+
+The queue explicitly requests first-reply-deadline order until M11 supplies breach-risk
+scores. It supports department-safe filters, full-text search, saved views, cursor pages
+and bulk mutations. Every mutation still goes through `services/tickets.py`, so state
+validation, audit events and durable domain events cannot diverge between single and bulk
+actions. A short-lived live token authenticates the staff WebSocket; durable ticket changes
+come from `domain_event`, while viewing and typing presence is ephemeral in Redis.
+
+```mermaid
+erDiagram
+  ticket }o--o| closure_code : closes_with
+  ticket ||--o{ feedback_label : teaches
+  prediction o|--o{ feedback_label : corrected_by
+  user ||--o{ saved_view : owns
+  department o|--o{ macro : scopes
+  user ||--o| agent_presence : reports
+  ticket ||--o{ ticket_link : relates
+  user ||--o{ staff_notification : receives
+  user ||--o| staff_notification_preference : configures
+```
+
+`feedback_label` is append-only training evidence for M13. Department reroutes, priority
+changes, triage decisions and explicit routing acceptance record the prediction, correction,
+actor, source and reason. Resolving requires an active tenant closure code; duplicate merge
+moves comments and attachments through the ticket service and resolves the source as
+`Duplicate`.

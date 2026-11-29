@@ -51,6 +51,14 @@ async def set_status(tenant_id, ticket_id, status, resolved_at=None):
         await db.commit()
 
 
+async def resolution_body(client, ws, to):
+    body = {"to": to}
+    if to == "resolved":
+        codes = (await client.get("/api/v1/tickets/closure-codes", headers=ws.headers)).json()
+        body["closure_code_id"] = codes[0]["id"]
+    return body
+
+
 async def presign_and_put(client, url, headers, name="photo.png", data=b"\x89PNG fake"):
     resp = await client.post(url, json={"filename": name, "size_bytes": len(data)}, headers=headers)
     assert resp.status_code == 200, resp.text
@@ -229,6 +237,12 @@ async def test_agent_can_work_tickets(client, shop, outbox):
     ws, _leaf, customer = shop
     ticket = await raise_ticket(client, customer)
     agent = await add_member(client, ws, "agent", outbox)
+    assigned = await client.patch(
+        f"/api/v1/team/members/{agent.id}/department",
+        json={"department_id": ticket["department"]["id"]},
+        headers=ws.headers,
+    )
+    assert assigned.status_code == 200, assigned.text
     resp = await client.post(
         f"/api/v1/tickets/{ticket['id']}/transition",
         json={"to": "in_progress"},
@@ -288,7 +302,9 @@ async def test_staff_transitions(client, shop, old):
     for new in STATUSES:
         await set_status(ws.tenant_id, ticket["id"], old, resolved_at)
         resp = await client.post(
-            f"/api/v1/tickets/{ticket['id']}/transition", json={"to": new}, headers=ws.headers
+            f"/api/v1/tickets/{ticket['id']}/transition",
+            json=await resolution_body(client, ws, new),
+            headers=ws.headers,
         )
         who = TRANSITIONS.get((old, new))
         if who is None:
@@ -363,7 +379,11 @@ async def test_full_lifecycle_with_emails(client, shop, outbox):
     detail = (await client.get(url, headers=ws.headers)).json()
     assert detail["status"] == "in_progress"
     assert (
-        await client.post(f"{url}/transition", json={"to": "resolved"}, headers=ws.headers)
+        await client.post(
+            f"{url}/transition",
+            json=await resolution_body(client, ws, "resolved"),
+            headers=ws.headers,
+        )
     ).status_code == 200
     assert any(email.subject.endswith("is resolved") for email in outbox)
     assert any(email.subject.startswith("How did we do") for email in outbox)
@@ -393,7 +413,9 @@ async def test_customer_csat_email_link_and_notification_preferences(client, sho
     ticket = await raise_ticket(client, customer)
     url = f"/api/v1/tickets/{ticket['id']}/transition"
     for target in ("in_progress", "resolved"):
-        response = await client.post(url, json={"to": target}, headers=ws.headers)
+        response = await client.post(
+            url, json=await resolution_body(client, ws, target), headers=ws.headers
+        )
         assert response.status_code == 200, response.text
     rating_email = next(email for email in outbox if email.subject.startswith("How did we do"))
     token = rating_email.body.split("csat=")[1].split()[0]
@@ -509,7 +531,11 @@ async def test_assign_and_change_department_and_priority(client, shop, outbox):
     assert resp.status_code == 400
     resp = await client.patch(
         url,
-        json={"department_id": leaf["default_department_id"], "priority": "P1"},
+        json={
+            "department_id": leaf["default_department_id"],
+            "priority": "P1",
+            "reason": "Correct owning team",
+        },
         headers=ws.headers,
     )
     assert resp.status_code == 200, resp.text

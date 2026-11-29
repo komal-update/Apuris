@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress
 from app.schemas.auth import Email, Name, SizeTier
 from app.schemas.common import PatchModel
 
-RoleName = Literal["owner", "admin", "agent", "viewer"]
+RoleName = Literal["owner", "admin", "lead", "agent", "viewer"]
 
 
 class MemberOut(BaseModel):
@@ -15,6 +15,7 @@ class MemberOut(BaseModel):
     email: str
     full_name: str
     role: str | None
+    department_id: uuid.UUID | None
     is_active: bool
     last_login_at: datetime | None
     created_at: datetime
@@ -26,6 +27,10 @@ class MemberList(BaseModel):
 
 class ChangeRoleRequest(BaseModel):
     role: RoleName
+
+
+class ChangeDepartmentRequest(BaseModel):
+    department_id: uuid.UUID | None
 
 
 class InviteRequest(BaseModel):

@@ -14,6 +14,7 @@ from app.api.v1 import (
     team,
     tenant,
     tickets,
+    workspace,
 )
 from app.schemas.common import ERROR_RESPONSES
 
@@ -31,3 +32,4 @@ api_router.include_router(tickets.portal_router)
 api_router.include_router(routing.router)
 api_router.include_router(chat.router)
 api_router.include_router(chat.console_router)
+api_router.include_router(workspace.router)
