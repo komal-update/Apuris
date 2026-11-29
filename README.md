@@ -1,4 +1,4 @@
-# Relay
+# Apuris
 
 Multi-tenant customer-support platform. Companies (tenants) onboard their support
 history, departments and SLA targets; their customers use a branded help portal.
