@@ -21,7 +21,7 @@ test("an admin edits and publishes the issue tree, and customers see it", async 
 
   // Generate (the job runs in the worker; the page polls its progress).
   await page.getByRole("link", { name: "Issue tree" }).click();
-  await page.getByRole("button", { name: "Generate tree" }).click();
+  await page.locator("header").getByRole("button", { name: "Generate tree" }).click();
   await expect(page.getByText("New draft ready.")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Ready to publish")).toBeVisible();
   await page.getByRole("button", { name: "Expand all" }).click();
