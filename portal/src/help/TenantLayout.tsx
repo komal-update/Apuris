@@ -90,6 +90,9 @@ function Header() {
         </span>
       </Link>
       <nav aria-label="Account" className={styles.headerNav}>
+        <Link className={styles.headerLink} to="/chat">
+          Chat
+        </Link>
         <button
           type="button"
           className={styles.headerButton}

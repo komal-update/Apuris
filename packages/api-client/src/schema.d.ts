@@ -192,6 +192,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chat/widget/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Settings Route */
+    get: operations["get_settings_route"];
+    /** Put Settings Route */
+    put: operations["put_settings_route"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/departments": {
     parameters: {
       query?: never;
@@ -856,6 +874,227 @@ export interface paths {
     };
     /** Public branding for a tenant's portal (name, colour, logo) */
     get: operations["get_portal_branding"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start */
+    post: operations["start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get */
+    get: operations["get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Claim */
+    post: operations["claim"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit */
+    patch: operations["edit"];
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/draft/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm */
+    post: operations["confirm"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/draft/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register */
+    post: operations["register"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/draft/uploads/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Upload */
+    post: operations["upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/email/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Request Email */
+    post: operations["request_email"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/email/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify Email */
+    post: operations["verify_email"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Events */
+    get: operations["events"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/identity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Identify */
+    post: operations["identify"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/sessions/{session_id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Act */
+    post: operations["act"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tenants/{slug}/chat/widget/frame-policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Frame Policy */
+    get: operations["frame_policy"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1684,6 +1923,126 @@ export interface components {
        */
       role: "owner" | "admin" | "agent" | "viewer";
     };
+    /** ChatAction */
+    ChatAction: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "text" | "issue" | "category" | "else" | "fixed" | "failed" | "rate";
+      /** Revision */
+      revision: number;
+      /** Value */
+      value?: string | null;
+    };
+    /** ChatButton */
+    ChatButton: {
+      /** Action */
+      action: string;
+      /** Label */
+      label: string;
+      /** Value */
+      value?: string | null;
+    };
+    /** ChatCode */
+    ChatCode: {
+      /** Code */
+      code: string;
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** ChatDraftOut */
+    ChatDraftOut: {
+      /** Attachments */
+      attachments: string[];
+      /** Blocking */
+      blocking: boolean;
+      /** Confidence */
+      confidence: number | null;
+      /** Consent */
+      consent: boolean;
+      /** Priority */
+      priority: string;
+      /** Reply Minutes */
+      reply_minutes: number | null;
+      /** Steps Tried */
+      steps_tried: string[];
+      /** Summary */
+      summary: string;
+      /** Team */
+      team: string | null;
+      /** Terms */
+      terms: string[];
+    };
+    /** ChatEmail */
+    ChatEmail: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+    };
+    /** ChatIdentity */
+    ChatIdentity: {
+      /** Identity */
+      identity: string;
+    };
+    /** ChatLine */
+    ChatLine: {
+      /** Content */
+      content: string;
+      /** Sender */
+      sender: string;
+      /** Sequence */
+      sequence: number;
+      /** Sources */
+      sources: string[];
+      /** Step */
+      step?: number | null;
+    };
+    /** ChatOut */
+    ChatOut: {
+      /** Buttons */
+      buttons: components["schemas"]["ChatButton"][];
+      draft?: components["schemas"]["ChatDraftOut"] | null;
+      /** Email */
+      email?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Messages */
+      messages: components["schemas"]["ChatLine"][];
+      /** Outcome */
+      outcome: string | null;
+      /** Path */
+      path: string[];
+      /** Resume */
+      resume?: string | null;
+      /** Revision */
+      revision: number;
+      /** State */
+      state: string;
+      ticket?: components["schemas"]["ChatTicketOut"] | null;
+    };
+    /** ChatTicketOut */
+    ChatTicketOut: {
+      /** Display Id */
+      display_id: string;
+      /** First Reply Due */
+      first_reply_due: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Team */
+      team: string | null;
+    };
     /** ColumnProfile */
     ColumnProfile: {
       /** Examples */
@@ -1854,6 +2213,35 @@ export interface components {
       expires_in: number;
       /** Url */
       url: string;
+    };
+    /** DraftEdit */
+    DraftEdit: {
+      /**
+       * Blocking
+       * @default false
+       */
+      blocking: boolean;
+      /**
+       * Consent
+       * @default false
+       */
+      consent: boolean;
+      /** Revision */
+      revision: number;
+      /** Summary */
+      summary: string;
+    };
+    /** DraftFile */
+    DraftFile: {
+      /** File Key */
+      file_key: string;
+    };
+    /** DraftUpload */
+    DraftUpload: {
+      /** Filename */
+      filename: string;
+      /** Size Bytes */
+      size_bytes: number;
     };
     /** ErrorBody */
     ErrorBody: {
@@ -2746,6 +3134,26 @@ export interface components {
       /** Transcript Ref */
       transcript_ref?: string | null;
     };
+    /** StartChat */
+    StartChat: {
+      /**
+       * Channel
+       * @default portal
+       * @enum {string}
+       */
+      channel: "portal" | "widget";
+      /** Identity */
+      identity?: string | null;
+      /** Issue Id */
+      issue_id?: string | null;
+      /**
+       * Language
+       * @default en
+       */
+      language: string;
+      /** Query */
+      query?: string | null;
+    };
     /** StarterTemplate */
     StarterTemplate: {
       /** Departments */
@@ -3306,6 +3714,34 @@ export interface components {
       /** Version No */
       version_no: number;
     };
+    /** WidgetSettingsIn */
+    WidgetSettingsIn: {
+      /** Allowed Origins */
+      allowed_origins: string[];
+      /** Identity Public Key */
+      identity_public_key?: string | null;
+      /**
+       * Retain Original
+       * @default false
+       */
+      retain_original: boolean;
+    };
+    /** WidgetSettingsOut */
+    WidgetSettingsOut: {
+      /** Allowed Origins */
+      allowed_origins: string[];
+      /** Identity Public Key */
+      identity_public_key?: string | null;
+      /** Iframe Url */
+      iframe_url: string;
+      /**
+       * Retain Original
+       * @default false
+       */
+      retain_original: boolean;
+      /** Widget Key */
+      widget_key: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -3779,6 +4215,86 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BusinessHoursOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_settings_route: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WidgetSettingsOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  put_settings_route: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WidgetSettingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WidgetSettingsOut"];
         };
       };
       /** @description Client error */
@@ -5731,6 +6247,594 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PortalBranding"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartChat"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  claim: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  edit: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DraftEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  confirm: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  register: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DraftFile"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  upload: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DraftUpload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttachmentPresignOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  request_email: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatEmail"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AcceptedResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  verify_email: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            components["schemas"]["ChatOut"] | components["schemas"]["CustomerAuthResponse"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  events: {
+    parameters: {
+      query?: {
+        cursor?: number;
+      };
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  identify: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatIdentity"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  act: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Chat-Resume"?: string | null;
+      };
+      path: {
+        session_id: string;
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChatAction"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  frame_policy: {
+    parameters: {
+      query: {
+        key: string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Client error */

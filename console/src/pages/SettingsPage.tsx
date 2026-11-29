@@ -19,6 +19,7 @@ import { useAuth, useCan, useMe } from "../auth/useAuth";
 import { applyApiError } from "../lib/forms";
 import { INDUSTRIES, SIZE_TIERS } from "../lib/options";
 import { FormError } from "./auth/AuthLayout";
+import { WidgetSettings } from "./WidgetSettings";
 import styles from "./Page.module.css";
 
 const schema = z.object({
@@ -42,6 +43,7 @@ export function SettingsPage() {
   const me = useMe();
   const { reload } = useAuth();
   const canWrite = useCan("tenant:write");
+  const canManageWidget = useCan("onboarding:write");
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemePreference>(storedTheme());
@@ -188,6 +190,7 @@ export function SettingsPage() {
           ]}
         />
       </Card>
+      {canManageWidget && <WidgetSettings />}
     </div>
   );
 }

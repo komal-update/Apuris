@@ -1,6 +1,14 @@
 """Import every model here so Alembic's metadata sees it."""
 
 from app.models.base import Base, TenantScoped
+from app.models.chat import (
+    BotAttempt,
+    ChatMessage,
+    ChatSession,
+    ChatSettings,
+    NavStep,
+    TicketDraft,
+)
 from app.models.help import HelpEvent, SearchDocument
 from app.models.identity import (
     ApiKey,
@@ -48,7 +56,11 @@ __all__ = [
     "AuditLog",
     "AuthSession",
     "Base",
+    "BotAttempt",
     "BusinessHours",
+    "ChatMessage",
+    "ChatSession",
+    "ChatSettings",
     "Customer",
     "DatasetUpload",
     "Department",
@@ -62,6 +74,7 @@ __all__ = [
     "IssueTreeVersion",
     "JobRun",
     "KbArticle",
+    "NavStep",
     "NotificationOutbox",
     "OnboardingState",
     "Permission",
@@ -75,6 +88,7 @@ __all__ = [
     "TenantScoped",
     "Ticket",
     "TicketComment",
+    "TicketDraft",
     "TicketEvent",
     "User",
     "UserRole",

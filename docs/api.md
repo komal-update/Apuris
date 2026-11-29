@@ -275,3 +275,34 @@ const api = createApiClient({
 });
 const me = unwrap(await api.GET("/api/v1/auth/me")); // typed; throws ApiError on non-2xx
 ```
+
+## Guided assistant (M7)
+
+The chat prefix is `/api/v1/portal/tenants/{slug}/chat`. Anonymous callers send
+`X-Chat-Resume` with the secret returned at creation. Signed-in portal customers use a
+customer bearer token. Widget calls also send `X-Widget-Key` and `X-Widget-Origin`.
+
+| Method | Path below prefix | Operation |
+| --- | --- | --- |
+| POST | `/sessions` | Start from a greeting, issue ID or search query. |
+| GET | `/sessions/{id}` | Resume from a snapshot with the latest revision. |
+| POST | `/sessions/{id}/messages` | Submit text or the action and value of a quick reply, plus revision. |
+| GET | `/sessions/{id}/events?cursor={revision}` | SSE with `chat` snapshots and `typing` events. Reconnect with the last revision. |
+| POST | `/sessions/{id}/claim` | Attach an anonymous draft to the signed-in customer. |
+| POST | `/sessions/{id}/email/request`, `/email/verify` | Verify an email and claim the draft. A first-time verified email creates a customer. |
+| POST | `/sessions/{id}/identity` | Verify a signed widget identity when resuming a chat. |
+| PATCH | `/sessions/{id}/draft` | Edit summary, blocking and consent with the latest revision. |
+| POST | `/sessions/{id}/draft/uploads/presign`, `/draft/uploads` | Presign and register a draft-scoped screenshot. |
+| POST | `/sessions/{id}/draft/confirm` | Send the verified, consented draft. Retried requests return the same ticket. |
+
+Workspace owners/admins manage the widget with `GET/PUT /api/v1/chat/widget/settings`.
+Configure exact HTTPS origins or loopback HTTP origins and copy the script from
+**Console → Settings → Chat and widget**. The portal applies the backend's dynamic
+`frame-ancestors` policy to `/widget/frame`. Static hosting must apply the same
+policy to that route before serving the portal document.
+
+For a signed-in widget, set `data-relay-identity` before loading the script. The company
+backend signs an RS256 JWT with the private half of the configured RSA public key.
+Required claims are `iss` (tenant slug), `aud` (widget key), `sub` (stable external
+customer ID), `email`, `origin` (exact embedding origin), `iat` and `exp`. The
+maximum assertion lifetime is five minutes. Keep the private key on the company backend.

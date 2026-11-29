@@ -610,7 +610,7 @@ def generate(path: Path, rows: int = 18_000, seed: int = 42) -> Path:
 STEPS: dict[str, list[str]] = {
     "Charged twice for {plan}": [
         "Open **Account > Payments** and check the dates: a second *pending* charge is a card hold that your bank releases within 7 days.",
-        "If two completed payments are still there after 7 days, tap **Still need help** and we'll refund the extra one.",
+        "If two completed payments are still there after 7 days, tap **Still need help** so our team can review the duplicate charge.",
     ],
     "Refund for {plan} renewal": [
         "Check **Account > Plan** to see when your plan was cancelled.",

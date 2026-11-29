@@ -17,7 +17,7 @@ from app.core.logging import configure_logging
 from app.core.tenancy import bind_tenant
 from app.jobs.outbox import deliver_outbox
 from app.models import NotificationOutbox
-from app.services import tickets
+from app.services import chat, tickets
 
 logger = logging.getLogger("relay.beat")
 INTERVAL_SECONDS = 60
@@ -32,6 +32,7 @@ async def tick() -> None:
             async with get_sessionmaker()() as db:
                 await bind_tenant(db, tenant_id)
                 closed = await tickets.close_stale_resolved(db)
+                await chat.expire_idle(db)
                 pending = await db.execute(
                     select(NotificationOutbox.id)
                     .where(NotificationOutbox.status == "pending")
@@ -40,7 +41,10 @@ async def tick() -> None:
                 has_pending = pending.first() is not None
                 await db.commit()
             if closed:
-                logger.info("tickets_auto_closed", extra={"tenant_id": str(tenant_id), "n": closed})
+                logger.info(
+                    "tickets_auto_closed",
+                    extra={"tenant_id": str(tenant_id), "n": closed},
+                )
             if has_pending:
                 await enqueue(deliver_outbox, str(tenant_id))
         except Exception:

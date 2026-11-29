@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -630,7 +631,12 @@ def _otp_digest(tenant_id: uuid.UUID, email: str, code: str) -> str:
 
 
 async def request_customer_otp(
-    db: AsyncSession, workspace: str, email: str, client: ClientInfo
+    db: AsyncSession,
+    workspace: str,
+    email: str,
+    client: ClientInfo,
+    *,
+    chat_id: uuid.UUID | None = None,
 ) -> Email | None:
     """Prepare a 6-digit sign-in code. Returns the email to send, or None when the
     customer doesn't exist (the caller sends it after responding, as for resets)."""
@@ -643,17 +649,19 @@ async def request_customer_otp(
     customer = (
         await db.execute(select(Customer).where(Customer.email == email))
     ).scalar_one_or_none()
-    if customer is None:
+    if customer is None and chat_id is None:
         return None
     code = f"{secrets.randbelow(1_000_000):06d}"
     key = _otp_key(tenant.id, email)
+    if chat_id is not None:
+        key += f":chat:{chat_id}"
     async with get_redis().pipeline(transaction=True) as pipe:
         pipe.delete(key)  # a new code replaces the old one and its attempt count
         pipe.hset(key, mapping={"digest": _otp_digest(tenant.id, email, code), "attempts": 0})
         pipe.expire(key, settings.otp_ttl_minutes * 60)
         await pipe.execute()
     return Email(
-        to=customer.email,
+        to=email,
         subject=f"Your {tenant.name} sign-in code: {code}",
         body=(
             f"Your sign-in code for the {tenant.name} help centre is {code}.\n\n"
@@ -664,7 +672,13 @@ async def request_customer_otp(
 
 
 async def verify_customer_otp(
-    db: AsyncSession, workspace: str, email: str, code: str, client: ClientInfo
+    db: AsyncSession,
+    workspace: str,
+    email: str,
+    code: str,
+    client: ClientInfo,
+    *,
+    chat_id: uuid.UUID | None = None,
 ) -> tuple[Customer, tenants.PublicTenant, IssuedTokens]:
     """Check an emailed code. Each code can be checked at most `otp_max_attempts` times,
     even by concurrent requests: the attempt is counted atomically before comparing."""
@@ -676,6 +690,8 @@ async def verify_customer_otp(
         raise invalid
     redis = get_redis()
     key = _otp_key(tenant.id, email)
+    if chat_id is not None:
+        key += f":chat:{chat_id}"
     async with redis.pipeline(transaction=True) as pipe:
         pipe.hincrby(key, "attempts", 1)
         pipe.hget(key, "digest")
@@ -698,6 +714,19 @@ async def verify_customer_otp(
     customer = (
         await db.execute(select(Customer).where(Customer.email == email))
     ).scalar_one_or_none()
+    if customer is None and chat_id is not None:
+        await db.execute(
+            pg_insert(Customer)
+            .values(tenant_id=tenant.id, email=email)
+            .on_conflict_do_nothing(index_elements=[Customer.tenant_id, Customer.email])
+        )
+        customer = (
+            await db.execute(select(Customer).where(Customer.email == email))
+        ).scalar_one_or_none()
     if customer is None:
         raise invalid
-    return customer, tenant, await _customer_signed_in(db, tenant, customer, client, "otp")
+    return (
+        customer,
+        tenant,
+        await _customer_signed_in(db, tenant, customer, client, "otp"),
+    )

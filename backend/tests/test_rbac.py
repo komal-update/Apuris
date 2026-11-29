@@ -31,6 +31,31 @@ PUBLIC = {
 }
 
 
+# Chat uses an optional portal bearer or a session-scoped resume credential.
+# Every session-scoped handler verifies ownership; creation and frame policy are public.
+CHAT_BASE = "/portal/tenants/{slug}/chat"
+CHAT_AUTH = {
+    f"{CHAT_BASE}/sessions",
+    f"{CHAT_BASE}/widget/frame-policy",
+    *(
+        f"{CHAT_BASE}/sessions/{{session_id}}{suffix}"
+        for suffix in (
+            "",
+            "/messages",
+            "/events",
+            "/claim",
+            "/identity",
+            "/email/request",
+            "/email/verify",
+            "/draft",
+            "/draft/uploads/presign",
+            "/draft/uploads",
+            "/draft/confirm",
+        )
+    ),
+}
+
+
 def api_routes(routes=None):
     """Every APIRoute under /api/v1, following included routers.
 
@@ -69,7 +94,7 @@ def test_every_api_route_is_authenticated_or_explicitly_public():
         guarded = any(
             n.startswith("require_") or n in {"current_staff", "current_customer"} for n in names
         )
-        if not guarded and route.name not in PUBLIC:
+        if not guarded and route.name not in PUBLIC and route.path not in CHAT_AUTH:
             unguarded.append(route.name)
     assert unguarded == []
 

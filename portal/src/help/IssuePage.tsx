@@ -133,6 +133,10 @@ export function IssuePage() {
         </Link>
       </section>
 
+      <Link className={styles.headerLink} to={`/chat?issue=${page.id}`}>
+        Chat about this
+      </Link>
+
       {page.related_articles.length > 0 && (
         <section aria-labelledby="related-title">
           <h2 id="related-title" className={styles.sectionTitle}>
