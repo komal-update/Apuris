@@ -436,10 +436,20 @@ function DraftCard({
         {draft.confidence != null && ` · ${Math.round(draft.confidence * 100)}% match`} ·{" "}
         {draft.priority}
       </p>
-      {!!draft.terms.length && (
+      {(!!draft.terms.length || !!draft.similar_tickets?.length) && (
         <details>
           <summary>Why this team?</summary>
           <p>{draft.terms.join(", ")}</p>
+          {!!draft.similar_tickets?.length && (
+            <ul>
+              {draft.similar_tickets.map((item, index) => (
+                <li key={`${item.subject}-${index}`}>
+                  Similar resolved request: {item.subject}
+                  {item.department ? ` · ${item.department}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
         </details>
       )}
       {draft.reply_minutes != null && (

@@ -1257,6 +1257,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/portal/tickets/csat/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit Email Csat */
+    post: operations["submit_email_csat"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/notification-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Notification Preferences */
+    get: operations["get_notification_preferences"];
+    /** Update Notification Preferences */
+    put: operations["update_notification_preferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/portal/tickets/{ticket_id}": {
     parameters: {
       query?: never;
@@ -1308,6 +1343,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/portal/tickets/{ticket_id}/csat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit Portal Csat */
+    post: operations["submit_portal_csat"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/{ticket_id}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Stream customer-safe ticket updates */
+    get: operations["stream_my_ticket_events"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/portal/tickets/{ticket_id}/transition": {
     parameters: {
       query?: never;
@@ -1323,6 +1392,41 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/routing/retrain": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Retrain Routing */
+    post: operations["retrain_routing"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/routing/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Routing Settings */
+    get: operations["get_routing_settings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update Routing Settings */
+    patch: operations["update_routing_settings"];
     trace?: never;
   };
   "/api/v1/sla-policies": {
@@ -1968,6 +2072,8 @@ export interface components {
       priority: string;
       /** Reply Minutes */
       reply_minutes: number | null;
+      /** Similar Tickets */
+      similar_tickets?: components["schemas"]["ChatSimilarTicket"][];
       /** Steps Tried */
       steps_tried: string[];
       /** Summary */
@@ -2029,6 +2135,15 @@ export interface components {
       state: string;
       ticket?: components["schemas"]["ChatTicketOut"] | null;
     };
+    /** ChatSimilarTicket */
+    ChatSimilarTicket: {
+      /** Department */
+      department: string | null;
+      /** Similarity */
+      similarity: number;
+      /** Subject */
+      subject: string;
+    };
     /** ChatTicketOut */
     ChatTicketOut: {
       /** Display Id */
@@ -2042,6 +2157,18 @@ export interface components {
       id: string;
       /** Team */
       team: string | null;
+    };
+    /** ChatTranscriptMessage */
+    ChatTranscriptMessage: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Content */
+      content: string;
+      /** Sender */
+      sender: string;
     };
     /** ColumnProfile */
     ColumnProfile: {
@@ -2089,6 +2216,37 @@ export interface components {
       id: string;
       /** Is Internal */
       is_internal: boolean;
+    };
+    /** CsatIn */
+    CsatIn: {
+      /** Comment */
+      comment?: string | null;
+      /** Score */
+      score: number;
+    };
+    /** CsatOut */
+    CsatOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Channel */
+      channel: string;
+      /** Comment */
+      comment: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Score */
+      score: number;
+      /**
+       * Ticket Id
+       * Format: uuid
+       */
+      ticket_id: string;
     };
     /** CustomerAuthResponse */
     CustomerAuthResponse: {
@@ -2793,6 +2951,19 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** NotificationPreferences */
+    NotificationPreferences: {
+      /**
+       * Csat Requests
+       * @default true
+       */
+      csat_requests: boolean;
+      /**
+       * Ticket Updates
+       * @default true
+       */
+      ticket_updates: boolean;
+    };
     /** OnboardingStateOut */
     OnboardingStateOut: {
       /** Active Upload Id */
@@ -2974,6 +3145,46 @@ export interface components {
       password: string;
       /** Token */
       token: string;
+    };
+    /** RoutingJobOut */
+    RoutingJobOut: {
+      /** Created */
+      created: boolean;
+      job: components["schemas"]["JobOut"];
+    };
+    /** RoutingModelOut */
+    RoutingModelOut: {
+      /** Metrics */
+      metrics?: {
+        [key: string]: unknown;
+      };
+      /** Model Version Id */
+      model_version_id?: string | null;
+      /** Strategy */
+      strategy: string;
+      /** Task */
+      task: string;
+      /** Trained At */
+      trained_at?: string | null;
+      /** Version */
+      version?: string | null;
+    };
+    /** RoutingSettingsOut */
+    RoutingSettingsOut: {
+      /** Classifier Enabled */
+      classifier_enabled: boolean;
+      /** Confidence Threshold */
+      confidence_threshold: number;
+      department: components["schemas"]["RoutingModelOut"];
+      latest_job?: components["schemas"]["JobOut"] | null;
+      priority: components["schemas"]["RoutingModelOut"];
+    };
+    /** RoutingSettingsUpdate */
+    RoutingSettingsUpdate: {
+      /** Classifier Enabled */
+      classifier_enabled?: boolean | null;
+      /** Confidence Threshold */
+      confidence_threshold?: number | null;
     };
     /** SampleTicket */
     SampleTicket: {
@@ -3278,6 +3489,8 @@ export interface components {
       attachments: components["schemas"]["AttachmentOut"][];
       /** Channel */
       channel: string;
+      /** Chat Transcript */
+      chat_transcript?: components["schemas"]["ChatTranscriptMessage"][];
       /** Closed At */
       closed_at: string | null;
       /** Comments */
@@ -3287,6 +3500,7 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      csat_response?: components["schemas"]["CsatOut"] | null;
       customer?: components["schemas"]["CustomerRef"] | null;
       department?: components["schemas"]["Ref"] | null;
       /** Description */
@@ -3317,6 +3531,10 @@ export interface components {
       routed_by: string;
       /** Routing Confidence */
       routing_confidence: number | null;
+      /** Routing Explanation */
+      routing_explanation?: {
+        [key: string]: unknown;
+      };
       /** Sla Timers */
       sla_timers: components["schemas"]["TimerOut"][];
       /** Source Payload */
@@ -3426,6 +3644,8 @@ export interface components {
     };
     /** TransitionIn */
     TransitionIn: {
+      /** Reason */
+      reason?: string | null;
       /**
        * To
        * @enum {string}
@@ -7272,6 +7492,130 @@ export interface operations {
       };
     };
   };
+  submit_email_csat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CsatIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CsatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_notification_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferences"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_notification_preferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationPreferences"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationPreferences"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   get_my_ticket: {
     parameters: {
       query?: never;
@@ -7397,6 +7741,90 @@ export interface operations {
       };
     };
   };
+  submit_portal_csat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CsatIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CsatOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  stream_my_ticket_events: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   transition_my_ticket: {
     parameters: {
       query?: never;
@@ -7419,6 +7847,124 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  retrain_routing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingJobOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_routing_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingSettingsOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_routing_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoutingSettingsUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoutingSettingsOut"];
         };
       };
       /** @description Client error */

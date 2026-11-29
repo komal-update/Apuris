@@ -752,6 +752,13 @@
             ],
             "title": "Reply Minutes"
           },
+          "similar_tickets": {
+            "items": {
+              "$ref": "#/components/schemas/ChatSimilarTicket"
+            },
+            "title": "Similar Tickets",
+            "type": "array"
+          },
           "steps_tried": {
             "items": {
               "type": "string"
@@ -970,6 +977,36 @@
         "title": "ChatOut",
         "type": "object"
       },
+      "ChatSimilarTicket": {
+        "properties": {
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "similarity": {
+            "title": "Similarity",
+            "type": "number"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "department",
+          "similarity"
+        ],
+        "title": "ChatSimilarTicket",
+        "type": "object"
+      },
       "ChatTicketOut": {
         "properties": {
           "display_id": {
@@ -1012,6 +1049,30 @@
           "first_reply_due"
         ],
         "title": "ChatTicketOut",
+        "type": "object"
+      },
+      "ChatTranscriptMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sender",
+          "content",
+          "at"
+        ],
+        "title": "ChatTranscriptMessage",
         "type": "object"
       },
       "ColumnProfile": {
@@ -1136,6 +1197,81 @@
           "created_at"
         ],
         "title": "CommentOut",
+        "type": "object"
+      },
+      "CsatIn": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "score": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score"
+        ],
+        "title": "CsatIn",
+        "type": "object"
+      },
+      "CsatOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ticket_id",
+          "score",
+          "comment",
+          "channel",
+          "at"
+        ],
+        "title": "CsatOut",
         "type": "object"
       },
       "CustomerAuthResponse": {
@@ -2960,6 +3096,22 @@
         "title": "NodeUpdate",
         "type": "object"
       },
+      "NotificationPreferences": {
+        "properties": {
+          "csat_requests": {
+            "default": true,
+            "title": "Csat Requests",
+            "type": "boolean"
+          },
+          "ticket_updates": {
+            "default": true,
+            "title": "Ticket Updates",
+            "type": "boolean"
+          }
+        },
+        "title": "NotificationPreferences",
+        "type": "object"
+      },
       "OnboardingStateOut": {
         "properties": {
           "active_upload_id": {
@@ -3494,6 +3646,147 @@
           "password"
         ],
         "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "RoutingJobOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobOut"
+          }
+        },
+        "required": [
+          "job",
+          "created"
+        ],
+        "title": "RoutingJobOut",
+        "type": "object"
+      },
+      "RoutingModelOut": {
+        "properties": {
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "model_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version Id"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          },
+          "trained_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained At"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "task",
+          "strategy"
+        ],
+        "title": "RoutingModelOut",
+        "type": "object"
+      },
+      "RoutingSettingsOut": {
+        "properties": {
+          "classifier_enabled": {
+            "title": "Classifier Enabled",
+            "type": "boolean"
+          },
+          "confidence_threshold": {
+            "title": "Confidence Threshold",
+            "type": "number"
+          },
+          "department": {
+            "$ref": "#/components/schemas/RoutingModelOut"
+          },
+          "latest_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "$ref": "#/components/schemas/RoutingModelOut"
+          }
+        },
+        "required": [
+          "classifier_enabled",
+          "confidence_threshold",
+          "department",
+          "priority"
+        ],
+        "title": "RoutingSettingsOut",
+        "type": "object"
+      },
+      "RoutingSettingsUpdate": {
+        "properties": {
+          "classifier_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classifier Enabled"
+          },
+          "confidence_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Threshold"
+          }
+        },
+        "title": "RoutingSettingsUpdate",
         "type": "object"
       },
       "SampleTicket": {
@@ -4476,6 +4769,13 @@
             "title": "Channel",
             "type": "string"
           },
+          "chat_transcript": {
+            "items": {
+              "$ref": "#/components/schemas/ChatTranscriptMessage"
+            },
+            "title": "Chat Transcript",
+            "type": "array"
+          },
           "closed_at": {
             "anyOf": [
               {
@@ -4499,6 +4799,16 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "csat_response": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CsatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "customer": {
             "anyOf": [
@@ -4607,6 +4917,11 @@
               }
             ],
             "title": "Routing Confidence"
+          },
+          "routing_explanation": {
+            "additionalProperties": true,
+            "title": "Routing Explanation",
+            "type": "object"
           },
           "sla_timers": {
             "items": {
@@ -4905,6 +5220,19 @@
       },
       "TransitionIn": {
         "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "to": {
             "enum": [
               "submitted",
@@ -10857,6 +11185,168 @@
         ]
       }
     },
+    "/api/v1/portal/tickets/csat/{token}": {
+      "post": {
+        "operationId": "submit_email_csat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "summary": "Submit Email Csat",
+        "tags": [
+          "portal-tickets"
+        ]
+      }
+    },
+    "/api/v1/portal/tickets/notification-preferences": {
+      "get": {
+        "operationId": "get_notification_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Notification Preferences",
+        "tags": [
+          "portal-tickets"
+        ]
+      },
+      "put": {
+        "operationId": "update_notification_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Notification Preferences",
+        "tags": [
+          "portal-tickets"
+        ]
+      }
+    },
     "/api/v1/portal/tickets/{ticket_id}": {
       "get": {
         "operationId": "get_my_ticket",
@@ -11051,6 +11541,130 @@
         ]
       }
     },
+    "/api/v1/portal/tickets/{ticket_id}/csat": {
+      "post": {
+        "operationId": "submit_portal_csat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit Portal Csat",
+        "tags": [
+          "portal-tickets"
+        ]
+      }
+    },
+    "/api/v1/portal/tickets/{ticket_id}/events": {
+      "get": {
+        "operationId": "stream_my_ticket_events",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stream customer-safe ticket updates",
+        "tags": [
+          "portal-tickets"
+        ]
+      }
+    },
     "/api/v1/portal/tickets/{ticket_id}/transition": {
       "post": {
         "operationId": "transition_my_ticket",
@@ -11116,6 +11730,152 @@
         "summary": "Reopen (to in_progress) or close my resolved ticket",
         "tags": [
           "portal-tickets"
+        ]
+      }
+    },
+    "/api/v1/routing/retrain": {
+      "post": {
+        "operationId": "retrain_routing",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retrain Routing",
+        "tags": [
+          "routing"
+        ]
+      }
+    },
+    "/api/v1/routing/settings": {
+      "get": {
+        "operationId": "get_routing_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Routing Settings",
+        "tags": [
+          "routing"
+        ]
+      },
+      "patch": {
+        "operationId": "update_routing_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Routing Settings",
+        "tags": [
+          "routing"
         ]
       }
     },

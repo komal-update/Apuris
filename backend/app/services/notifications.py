@@ -8,11 +8,12 @@ Everything the email needs is stored in the payload, so sending needs no other q
 import html
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.email import Email
-from app.models import Customer, NotificationOutbox, Tenant, Ticket
+from app.models import Customer, NotificationOutbox, NotificationPreference, Tenant, Ticket
 
 # template -> (subject, first paragraph). {display_id} etc. come from the payload.
 TEMPLATES: dict[str, tuple[str, str]] = {
@@ -38,12 +39,43 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "Your request {display_id} is open again",
         'We\'ve reopened "{subject}" and our team will pick it up again.',
     ),
+    "csat_request": (
+        "How did we do with {display_id}?",
+        'Your request "{subject}" is resolved. Please rate your support experience.',
+    ),
 }
 
 
 def portal_ticket_url(slug: str, ticket_id: object) -> str:
     settings = get_settings()
     return f"{settings.portal_scheme}://{slug}.{settings.portal_base_domain}/tickets/{ticket_id}"
+
+
+def csat_token(tenant_id: object, ticket_id: object, customer_id: object) -> str:
+    from datetime import UTC, datetime, timedelta
+
+    import jwt
+
+    return jwt.encode(
+        {
+            "tid": str(tenant_id),
+            "ticket": str(ticket_id),
+            "customer": str(customer_id),
+            "purpose": "ticket_csat",
+            "exp": datetime.now(UTC) + timedelta(days=7),
+        },
+        get_settings().jwt_secret.get_secret_value(),
+        algorithm="HS256",
+    )
+
+
+async def enabled(db: AsyncSession, customer: Customer, preference: str) -> bool:
+    row = (
+        await db.execute(
+            select(NotificationPreference).where(NotificationPreference.customer_id == customer.id)
+        )
+    ).scalar_one_or_none()
+    return getattr(row, preference, True) if row is not None else True
 
 
 def queue(
@@ -76,8 +108,10 @@ def render(template: str, payload: dict[str, Any]) -> Email:
     values = {k: str(v) for k, v in payload.items()}
     subject = subject_t.format_map(values)
     intro = intro_t.format_map(values)
-    name, link, tenant = values["customer_name"], values["link"], values["tenant_name"]
-    text = f"Hi {name},\n\n{intro}\n\nView your request: {link}\n\n{tenant} support\n"
+    name, tenant = values["customer_name"], values["tenant_name"]
+    link = values.get("rating_link", values["link"])
+    action = "Rate your request" if template == "csat_request" else "View your request"
+    text = f"Hi {name},\n\n{intro}\n\n{action}: {link}\n\n{tenant} support\n"
 
     safe = {k: html.escape(v) for k, v in values.items()}
     page = f"""<!doctype html>
@@ -89,8 +123,8 @@ border-radius:8px;overflow:hidden">
 <tr><td style="padding:24px">
 <p>Hi {safe['customer_name']},</p>
 <p>{html.escape(intro)}</p>
-<p><a href="{safe['link']}" style="display:inline-block;padding:10px 16px;border-radius:6px;
-background:{safe['brand_color']};color:#fff;text-decoration:none">View your request</a></p>
+<p><a href="{html.escape(link)}" style="display:inline-block;padding:10px 16px;border-radius:6px;
+background:{safe['brand_color']};color:#fff;text-decoration:none">{action}</a></p>
 <p style="color:#52525b;font-size:13px">{safe['display_id']} · {safe['tenant_name']} support</p>
 </td></tr></table></body></html>"""
     return Email(to=values.get("to", ""), subject=subject, body=text, html=page)

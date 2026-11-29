@@ -19,6 +19,7 @@ export function MyTicketsPage() {
           New request
         </Link>
       </div>
+      <Link to="/tickets/notifications">Notification preferences</Link>
       {tickets.isPending && <p role="status">Loading…</p>}
       {tickets.isError && <p role="alert">We couldn&apos;t load your tickets. Try again.</p>}
       {tickets.data && tickets.data.items.length === 0 && (

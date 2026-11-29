@@ -5,6 +5,7 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from sqlalchemy import select, update
 
@@ -12,8 +13,9 @@ from app.core.db import get_sessionmaker
 from app.core.storage import MemoryObjectStore, get_object_store
 from app.core.tenancy import bind_tenant
 from app.jobs.outbox import deliver_outbox
-from app.models import DomainEvent, NotificationOutbox, Ticket
+from app.models import DomainEvent, MLRoutingConfig, NotificationOutbox, Ticket
 from app.services import tickets as ticket_service
+from app.services.routing import MLRouter, RouteInput
 from app.services.tickets import TRANSITIONS
 from tests.helpers import add_member, signup
 from tests.test_help_centre import template_tenant
@@ -101,6 +103,40 @@ async def test_ticket_without_an_issue_goes_to_triage(client, shop):
     assert first["department"]["name"] == "Triage"
     assert second["department"]["id"] == first["department"]["id"]
     assert int(second["display_id"].split("-")[1]) == int(first["display_id"].split("-")[1]) + 1
+
+
+async def test_ml_router_falls_back_to_rule_router_on_service_error(client, shop, monkeypatch):
+    ws, leaf, _customer = shop
+
+    class UnavailableClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, *_args, **_kwargs):
+            raise httpx.ConnectError("ML service unavailable")
+
+    monkeypatch.setattr("app.services.routing.httpx.AsyncClient", UnavailableClient)
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, ws.tenant_id)
+        db.add(MLRoutingConfig(tenant_id=ws.tenant_id, classifier_enabled=True))
+        await db.flush()
+        decision = await MLRouter().route(
+            db,
+            RouteInput(
+                tenant_id=ws.tenant_id,
+                issue_node_id=uuid.UUID(leaf["id"]),
+                subject="Broken order",
+                description=DESCRIPTION,
+            ),
+        )
+        assert decision.routed_by == "rule"
+        assert str(decision.department_id) == leaf["default_department_id"]
 
 
 async def test_create_validation(client, shop):
@@ -272,10 +308,19 @@ async def test_customer_transitions(client, shop, old):
     resolved_at = datetime.now(UTC) if old == "resolved" else None
     for new in STATUSES:
         await set_status(ws.tenant_id, ticket["id"], old, resolved_at)
+        move = {"to": new}
+        if old == "resolved" and new == "in_progress":
+            move["reason"] = "The issue is still happening."
         resp = await client.post(
-            f"/api/v1/portal/tickets/{ticket['id']}/transition", json={"to": new}, headers=customer
+            f"/api/v1/portal/tickets/{ticket['id']}/transition", json=move, headers=customer
         )
-        allowed = old == "resolved" and new in ("in_progress", "closed")
+        allowed = "customer" in TRANSITIONS.get((old, new), set())
+        if (
+            old == "resolved"
+            and resolved_at
+            and datetime.now(UTC) - resolved_at > timedelta(days=7)
+        ):
+            allowed = allowed and new != "in_progress"
         assert resp.status_code == (
             200 if allowed else 409 if (old, new) not in TRANSITIONS else 403
         ), (
@@ -292,7 +337,7 @@ async def test_reopen_only_within_seven_days(client, shop):
     assert detail["allowed_transitions"] == ["closed"]
     resp = await client.post(
         f"/api/v1/portal/tickets/{ticket['id']}/transition",
-        json={"to": "in_progress"},
+        json={"to": "in_progress", "reason": "Still broken"},
         headers=customer,
     )
     assert resp.status_code == 409
@@ -320,10 +365,11 @@ async def test_full_lifecycle_with_emails(client, shop, outbox):
     assert (
         await client.post(f"{url}/transition", json={"to": "resolved"}, headers=ws.headers)
     ).status_code == 200
-    assert outbox[-1].subject.endswith("is resolved")
+    assert any(email.subject.endswith("is resolved") for email in outbox)
+    assert any(email.subject.startswith("How did we do") for email in outbox)
     resp = await client.post(
         f"/api/v1/portal/tickets/{ticket['id']}/transition",
-        json={"to": "in_progress"},
+        json={"to": "in_progress", "reason": "The repair did not resolve the issue."},
         headers=customer,
     )
     assert resp.status_code == 200
@@ -340,6 +386,42 @@ async def test_full_lifecycle_with_emails(client, shop, outbox):
         ("in_progress", "resolved"),
         ("resolved", "in_progress"),
     ]
+
+
+async def test_customer_csat_email_link_and_notification_preferences(client, shop, outbox):
+    ws, _leaf, customer = shop
+    ticket = await raise_ticket(client, customer)
+    url = f"/api/v1/tickets/{ticket['id']}/transition"
+    for target in ("in_progress", "resolved"):
+        response = await client.post(url, json={"to": target}, headers=ws.headers)
+        assert response.status_code == 200, response.text
+    rating_email = next(email for email in outbox if email.subject.startswith("How did we do"))
+    token = rating_email.body.split("csat=")[1].split()[0]
+    rated = await client.post(
+        f"/api/v1/portal/tickets/csat/{token}", json={"score": 4, "comment": "Great help."}
+    )
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["score"] == 4
+    # The signed link can edit its rating but cannot rate a different ticket.
+    edited = await client.post(f"/api/v1/portal/tickets/csat/{token}", json={"score": 5})
+    assert edited.status_code == 200
+    assert edited.json()["score"] == 5
+    assert (
+        await client.post("/api/v1/portal/tickets/csat/not-a-token", json={"score": 2})
+    ).status_code == 400
+
+    prefs_url = "/api/v1/portal/tickets/notification-preferences"
+    assert (await client.get(prefs_url, headers=customer)).json() == {
+        "ticket_updates": True,
+        "csat_requests": True,
+    }
+    saved = await client.put(
+        prefs_url,
+        json={"ticket_updates": False, "csat_requests": False},
+        headers=customer,
+    )
+    assert saved.status_code == 200
+    assert saved.json() == {"ticket_updates": False, "csat_requests": False}
 
 
 async def test_auto_close_after_seven_days(client, shop):

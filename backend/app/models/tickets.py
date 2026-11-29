@@ -48,7 +48,9 @@ class Ticket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
         CheckConstraint(_in("status", TICKET_STATUSES), name="status"),
         CheckConstraint(_in("channel", CHANNELS), name="channel"),
         CheckConstraint("priority IN ('P1', 'P2', 'P3', 'P4')", name="priority"),
-        CheckConstraint("routed_by IN ('rule', 'model', 'human')", name="routed_by"),
+        CheckConstraint(
+            "routed_by IN ('rule', 'model', 'model_low_confidence', 'human')", name="routed_by"
+        ),
         Index("ix_ticket_tenant_customer", "tenant_id", "customer_id"),
         Index("ix_ticket_tenant_status", "tenant_id", "status"),
     )
@@ -75,7 +77,7 @@ class Ticket(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     priority: Mapped[str] = mapped_column(String(2))
     status: Mapped[str] = mapped_column(String(20))
     channel: Mapped[str] = mapped_column(String(10))
-    routed_by: Mapped[str] = mapped_column(String(10), default="rule")
+    routed_by: Mapped[str] = mapped_column(String(24), default="rule")
     routing_confidence: Mapped[float | None] = mapped_column(Float)
     # Where the ticket came from: issue path, steps tried, chat session and transcript
     # reference, customer-confirmed summary (the chatbot fills the last ones in M7).
@@ -180,3 +182,34 @@ class DomainEvent(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
 
     type: Mapped[str] = mapped_column(String(40))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+
+
+class CsatResponse(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "csat_response"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "ticket_id"),
+        CheckConstraint("score BETWEEN 1 AND 5", name="score"),
+        CheckConstraint("channel IN ('portal', 'email')", name="channel"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE")
+    )
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customer.id", ondelete="CASCADE")
+    )
+    score: Mapped[int] = mapped_column(SmallInteger)
+    comment: Mapped[str | None] = mapped_column(Text)
+    channel: Mapped[str] = mapped_column(String(10))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NotificationPreference(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "notification_preference"
+    __table_args__ = (UniqueConstraint("tenant_id", "customer_id"),)
+
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customer.id", ondelete="CASCADE")
+    )
+    ticket_updates: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    csat_requests: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")

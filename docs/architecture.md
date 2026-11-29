@@ -1,6 +1,6 @@
 # Architecture
 
-> Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), and Stage C (M7 guided assistant).
+> Stage A (M1–M3), Stage B (M4 issue tree, M5 help centre, M6 tickets), and Stage C (M7 guided assistant, M8 ticket follow-up, M9 AI routing).
 
 ## Components
 
@@ -738,3 +738,66 @@ Chat endpoints use tenant RLS and customer or resume-credential ownership checks
 API persists redacted transcripts and publishes committed session snapshots over SSE.
 Temporary typing indicators live in Redis. Beat expires idle sessions. Ticket confirmation
 uses the existing ticket transaction, SLA timers, attachments, domain events and outbox.
+
+## Customer ticket follow-up (M8)
+
+```mermaid
+sequenceDiagram
+  participant C as Customer portal
+  participant API as FastAPI
+  participant DB as PostgreSQL
+  participant Q as Email outbox
+  C->>API: Reply, solve, reopen or close
+  API->>DB: Ticket service validates transition and appends events
+  API->>Q: Queue enabled customer notifications in the same transaction
+  C->>API: SSE /tickets/{id}/events
+  API->>DB: Poll only the owned ticket revision
+  API-->>C: Ticket changed event; portal reloads its ticket snapshot
+  API->>Q: Signed CSAT link after resolution
+```
+
+`csat_response` has one row per tenant ticket. Portal ratings require customer
+ownership; email ratings use a seven-day signed token bound to tenant, ticket and
+customer. Both channels can update the rating for seven days. `notification_preference`
+stores ticket update and CSAT email choices. The `NotificationChannel` protocol leaves
+an adapter point for messaging providers; the current delivery path uses the email
+outbox. Portal event streams are customer-authenticated and scoped to one ticket, with
+periodic query refresh as a fallback.
+
+## AI routing (M9)
+
+```mermaid
+flowchart LR
+  API[FastAPI + MLRouter] -->|tenant, issue path, summary, chat text| ML[ml-service]
+  ML -->|live classifier| S3[(MinIO model artifacts)]
+  ML --> PG[(PostgreSQL: departments, history, registry)]
+  ML -->|prediction + explanation| API
+  API -->|below tenant threshold| T[Triage]
+  API -->|service timeout/error| R[RuleRouter fallback]
+  API -->|label, confidence, explanation| DB[(Ticket + prediction)]
+```
+
+The worker and CLI train per-tenant models from imported history and closed tickets
+whose department an agent confirmed. Training deduplicates normalized embeddings before
+the per-department time holdout. Under 500 unique labelled examples, the service uses
+ZeroShot; at larger sizes it compares EmbedLR and TfidfLR against that floor by
+validation macro F1. Confidence is temperature calibrated on held-out examples. The
+optional GPU Transformer is skipped when unavailable. Classifier artifacts live in
+MinIO; the service loads live versions lazily in a bounded LRU cache.
+
+The API's `MLRouter` calls `ml-service` with a 500 ms timeout. Tenant configuration
+controls the feature flag and confidence threshold (default 0.60). A lower-confidence
+prediction routes to Triage as `model_low_confidence`; transport errors use the existing
+RuleRouter. Department and priority predictions include their model version and
+explanation in `prediction`. Customer-visible chat drafts show terms and similar
+resolved examples; staff ticket detail shows the same routing explanation.
+
+```mermaid
+erDiagram
+  tenant ||--o{ ml_model : owns
+  ml_model ||--o{ model_version : versions
+  tenant ||--o| ml_routing_config : configures
+  tenant ||--o{ prediction : records
+  model_version o|--o{ prediction : explains
+  ticket o|--o{ prediction : receives
+```

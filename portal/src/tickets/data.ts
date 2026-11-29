@@ -1,7 +1,7 @@
 import { unwrap, type Schemas } from "@relay/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api } from "../api";
+import { api, session } from "../api";
 
 export type Ticket = Schemas["TicketDetail"];
 export type TicketSummary = Schemas["TicketSummary"];
@@ -37,6 +37,7 @@ export function useMyTicket(id: string) {
         }),
       ),
     retry: false,
+    refetchInterval: 10_000,
   });
 }
 
@@ -74,15 +75,76 @@ export function useReply(ticketId: string) {
 export function useTransition(ticketId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (to: Schemas["TransitionIn"]["to"]) =>
+    mutationFn: async (move: { to: Schemas["TransitionIn"]["to"]; reason?: string }) =>
       unwrap(
         await api.POST("/api/v1/portal/tickets/{ticket_id}/transition", {
           params: { path: { ticket_id: ticketId } },
-          body: { to },
+          body: move,
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-tickets"] }),
   });
+}
+
+export function useSubmitCsat(ticketId: string, token?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ score, comment }: { score: number; comment?: string }) =>
+      token
+        ? unwrap(
+            await api.POST("/api/v1/portal/tickets/csat/{token}", {
+              params: { path: { token } },
+              body: { score, comment },
+            }),
+          )
+        : unwrap(
+            await api.POST("/api/v1/portal/tickets/{ticket_id}/csat", {
+              params: { path: { ticket_id: ticketId } },
+              body: { score, comment },
+            }),
+          ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-tickets", ticketId] }),
+  });
+}
+
+export function useNotificationPreferences() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["notification-preferences"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/portal/tickets/notification-preferences")),
+  });
+  const update = useMutation({
+    mutationFn: async (body: Schemas["NotificationPreferences"]) =>
+      unwrap(await api.PUT("/api/v1/portal/tickets/notification-preferences", { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notification-preferences"] }),
+  });
+  return { ...query, update };
+}
+
+export async function streamTicketEvents(
+  ticketId: string,
+  onUpdate: () => void,
+  signal: AbortSignal,
+) {
+  const token = await session.getAccessToken();
+  const response = await session.fetch(
+    new Request(`${window.location.origin}/api/v1/portal/tickets/${ticketId}/events`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+      signal,
+    }),
+  );
+  if (!response.ok || !response.body) throw new Error("Ticket updates are unavailable");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (!signal.aborted) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const messages = buffer.split("\n\n");
+    buffer = messages.pop() ?? "";
+    if (messages.some((message) => message.startsWith("event: ticket"))) onUpdate();
+  }
 }
 
 export async function downloadAttachment(ticketId: string, attachmentId: string) {

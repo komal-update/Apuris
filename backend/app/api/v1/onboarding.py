@@ -5,7 +5,7 @@ viewers (`onboarding:read`) can look."""
 import asyncio
 import uuid
 from collections.abc import Callable, Iterator
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
@@ -39,9 +39,12 @@ from app.schemas.onboarding import (
     SlaPolicyReplace,
     StarterTemplate,
     StarterTemplateList,
+    Step,
+    TimeRange,
     UploadDetail,
     UploadList,
     UploadOut,
+    Weekday,
 )
 from app.services import departments, onboarding
 
@@ -53,8 +56,8 @@ Write = Annotated[Staff, Depends(require_permission("onboarding:write"))]
 
 async def _state_out(db: DB, state: OnboardingState) -> OnboardingStateOut:
     return OnboardingStateOut(
-        current_step=state.current_step,
-        completed_steps=state.completed_steps,
+        current_step=cast(Step | Literal["done"], state.current_step),
+        completed_steps=cast(list[Step], state.completed_steps),
         used_starter_template=state.used_starter_template,
         starter_template_key=state.starter_template_key,
         active_upload_id=state.active_upload_id,
@@ -81,7 +84,7 @@ def _hours_out(hours: BusinessHours) -> BusinessHoursOut:
     return BusinessHoursOut(
         id=hours.id,
         timezone=hours.timezone,
-        weekly_schedule=hours.weekly_schedule,
+        weekly_schedule=cast(dict[Weekday, list[TimeRange]], hours.weekly_schedule),
         holidays=hours.holidays,
     )
 
@@ -292,7 +295,11 @@ async def update_department(
     department_id: uuid.UUID, body: DepartmentUpdate, db: DB, staff: Write
 ) -> DepartmentOut:
     await departments.update_department(
-        db, staff.tenant.id, department_id, body.model_dump(exclude_unset=True), staff.actor
+        db,
+        staff.tenant.id,
+        department_id,
+        body.model_dump(exclude_unset=True),
+        staff.actor,
     )
     await db.commit()
     return next(d for d in await _departments_out(db) if d.id == department_id)
@@ -377,7 +384,9 @@ async def replace_business_hours(body: BusinessHoursIn, db: DB, staff: Write) ->
 
 
 @router.get(
-    "/starter-templates", response_model=StarterTemplateList, summary="Industry starter templates"
+    "/starter-templates",
+    response_model=StarterTemplateList,
+    summary="Industry starter templates",
 )
 async def list_starter_templates(_: Read) -> StarterTemplateList:
     return StarterTemplateList(

@@ -5,7 +5,7 @@ Only draft versions can change (409 `version_locked` otherwise).
 """
 
 import uuid
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
@@ -21,8 +21,10 @@ from app.schemas.issue_tree import (
     NodeMoveRequest,
     NodeOut,
     NodeReorderRequest,
+    NodeSource,
     NodeSplitRequest,
     NodeUpdate,
+    Priority,
     ProblemOut,
     SampleTicket,
     SampleTicketList,
@@ -55,9 +57,9 @@ def node_out(node: IssueNode, steps: list[ResolutionStep] | None = None) -> Node
         icon=node.icon,
         sort_order=node.sort_order,
         default_department_id=node.default_department_id,
-        default_priority=node.default_priority,
+        default_priority=cast(Priority | None, node.default_priority),
         is_active=node.is_active,
-        source=node.source,
+        source=cast(NodeSource, node.source),
         ticket_count=node.ticket_count,
         keywords=list(node.keywords or []),
         department_purity=node.department_purity,
@@ -260,13 +262,22 @@ async def move_issue_node(
 )
 async def reorder_issue_nodes(body: NodeReorderRequest, db: DB, staff: Write) -> Response:
     await issue_tree.reorder(
-        db, staff.tenant.id, body.version_id, body.parent_id, body.ordered_ids, staff.actor
+        db,
+        staff.tenant.id,
+        body.version_id,
+        body.parent_id,
+        body.ordered_ids,
+        staff.actor,
     )
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/issue-nodes/merge", response_model=NodeOut, summary="Merge a node into its sibling")
+@router.post(
+    "/issue-nodes/merge",
+    response_model=NodeOut,
+    summary="Merge a node into its sibling",
+)
 async def merge_issue_nodes(body: NodeMergeRequest, db: DB, staff: Write) -> NodeOut:
     node = await issue_tree.merge(db, staff.tenant.id, body.source_id, body.target_id, staff.actor)
     out = await _node_out(db, node)
@@ -307,7 +318,7 @@ async def list_issue_node_sample_tickets(
                 subject=t.subject,
                 body=t.body[:1000],
                 department_id=t.department_id,
-                priority=t.priority,
+                priority=cast(Priority | None, t.priority),
                 opened_at=t.opened_at,
                 resolved_at=t.resolved_at,
             )

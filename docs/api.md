@@ -306,3 +306,42 @@ backend signs an RS256 JWT with the private half of the configured RSA public ke
 Required claims are `iss` (tenant slug), `aud` (widget key), `sub` (stable external
 customer ID), `email`, `origin` (exact embedding origin), `iat` and `exp`. The
 maximum assertion lifetime is five minutes. Keep the private key on the company backend.
+
+## Ticket tracking and CSAT (M8)
+
+All `/portal/tickets` routes require the customer bearer token and are scoped to that
+customer. A ticket owned by someone else returns `404`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/portal/tickets` | My tickets, open first then recent. |
+| GET | `/portal/tickets/{ticket_id}` | Ticket detail, public conversation, status events, SLA timer and chat transcript. |
+| GET | `/portal/tickets/{ticket_id}/events` | Customer-scoped SSE; `ticket` events prompt the client to reload. Streams for up to 55 seconds. |
+| POST | `/portal/tickets/{ticket_id}/comments` | Reply with optional attachments. |
+| POST | `/portal/tickets/{ticket_id}/transition` | Mark solved, reopen with `{to: "in_progress", reason}`, or close a resolved ticket. |
+| POST | `/portal/tickets/{ticket_id}/csat` | Submit or edit a 1–5 rating and optional comment. |
+| POST | `/portal/tickets/csat/{token}` | Submit or edit a rating from a seven-day, tenant/ticket/customer-bound email link; no login required. |
+| GET / PUT | `/portal/tickets/notification-preferences` | Read or update ticket-update and CSAT email choices. |
+
+CSAT is only accepted for resolved tickets within seven days. One row is kept per
+ticket; its rating can be edited for seven days after the first submission.
+
+## Routing (M9)
+
+Routing settings are limited to workspace owners and admins (`onboarding:write`).
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/routing/settings` | Feature flag, threshold, live department and priority strategies, metrics and latest training job. |
+| PATCH | `/routing/settings` | Update `classifier_enabled` and/or `confidence_threshold` (`0`–`1`, default `0.60`). |
+| POST | `/routing/retrain` | Queue a per-tenant training job (`202`), returning its status and progress. |
+
+The private Compose service exposes `GET /healthz` and `POST /classify` on the internal
+network only. The backend authenticates with `X-Relay-ML-Key` and sends the matching
+`X-Relay-Tenant-ID`; a tenant header/body mismatch returns `403`. The request accepts
+`{tenant_id, text, issue_node_id?}`. The response contains the department, priority,
+confidence, model versions, contributing terms and similar resolved tickets. Artifacts
+are loaded lazily from MinIO; no model file is returned to the browser.
+
+Run training directly with `python -m relay_ml.routing.train --tenant <slug>`. The
+console's **Routing → Retrain routing** action submits the same worker job.

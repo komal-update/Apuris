@@ -17,6 +17,8 @@ import { makeQueryClient } from "./queryClient";
 import { MyTicketsPage } from "./tickets/MyTicketsPage";
 import { NewTicketPage } from "./tickets/NewTicketPage";
 import { TicketDetailPage } from "./tickets/TicketDetailPage";
+import { CsatPage } from "./tickets/CsatPage";
+import { NotificationPreferencesPage } from "./tickets/NotificationPreferencesPage";
 
 // Sign-in pulls in the form libraries; most visitors never need them.
 const SignInPage = lazy(() =>
@@ -34,6 +36,7 @@ export function AppRoutes({ hostname }: { hostname?: string }) {
         <Route path="a/:articleSlug" element={<ArticlePage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="chat" element={<ChatPage />} />
+        <Route path="rating" element={<CsatPage />} />
         <Route
           path="login"
           element={
@@ -55,6 +58,14 @@ export function AppRoutes({ hostname }: { hostname?: string }) {
           element={
             <RequireCustomer>
               <NewTicketPage />
+            </RequireCustomer>
+          }
+        />
+        <Route
+          path="tickets/notifications"
+          element={
+            <RequireCustomer>
+              <NotificationPreferencesPage />
             </RequireCustomer>
           }
         />

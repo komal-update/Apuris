@@ -5,33 +5,55 @@ endpoints live under /portal/tickets; customers only ever see their own tickets,
 another customer's ticket (or another tenant's) is a 404.
 """
 
+import asyncio
+import json
 import logging
 import uuid
-from datetime import datetime
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta
 from typing import Annotated
 
+import jwt
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DB, CurrentCustomer, Staff, require_permission
+from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
 from app.core.jobs import JobQueueUnavailable, enqueue
 from app.core.storage import get_object_store
+from app.core.tenancy import bind_tenant
 from app.jobs.outbox import deliver_outbox
-from app.models import Customer, Department, Tenant, Ticket, User
+from app.models import (
+    ChatMessage,
+    ChatSession,
+    CsatResponse,
+    Customer,
+    Department,
+    NotificationPreference,
+    Prediction,
+    Tenant,
+    Ticket,
+    User,
+)
 from app.schemas.tickets import (
     AssignIn,
     AttachmentOut,
     AttachmentPresignIn,
     AttachmentPresignOut,
+    ChatTranscriptMessage,
     CommentIn,
     CommentList,
     CommentOut,
+    CsatIn,
+    CsatOut,
     CustomerCommentIn,
     CustomerRef,
     DownloadOut,
     EventOut,
+    NotificationPreferences,
     Priority,
     Ref,
     RegisterAttachmentsIn,
@@ -93,9 +115,9 @@ async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary
     items = []
     for t in rows:
         item = TicketSummary.model_validate(t)
-        if t.department_id in departments:
+        if t.department_id is not None and t.department_id in departments:
             item.department = Ref(id=t.department_id, name=departments[t.department_id])
-        if t.assignee_id in users:
+        if t.assignee_id is not None and t.assignee_id in users:
             item.assignee = Ref(id=t.assignee_id, name=users[t.assignee_id])
         items.append(item)
     return items
@@ -127,10 +149,50 @@ async def _comments(
 async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail:
     summary = (await _summaries(db, [ticket]))[0]
     customer = await db.get(Customer, ticket.customer_id)
+    csat = (
+        await db.execute(select(CsatResponse).where(CsatResponse.ticket_id == ticket.id))
+    ).scalar_one_or_none()
+    routing_prediction = (
+        await db.execute(
+            select(Prediction)
+            .where(Prediction.ticket_id == ticket.id, Prediction.task == "department")
+            .order_by(Prediction.at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if not staff and summary.assignee is not None:
+        summary.assignee.name = summary.assignee.name.split(" ", 1)[0]
+    transcript: list[ChatTranscriptMessage] = []
+    session_id = ticket.source_payload.get("chat_session_id")
+    if not staff and session_id:
+        try:
+            chat_session_id = uuid.UUID(str(session_id))
+        except ValueError:
+            chat_session_id = None
+        if chat_session_id:
+            session = await db.get(ChatSession, chat_session_id)
+            if session and session.customer_id == ticket.customer_id:
+                messages = await db.scalars(
+                    select(ChatMessage)
+                    .where(ChatMessage.session_id == session.id)
+                    .order_by(ChatMessage.sequence)
+                )
+                transcript = [
+                    ChatTranscriptMessage(
+                        sender=message.sender,
+                        content=message.content_redacted,
+                        at=message.at,
+                    )
+                    for message in messages
+                ]
     events = await tickets.list_events(db, ticket.id)
     if not staff:
         # Customers see the ticket's progress, not who routed it where internally.
-        events = [e for e in events if e.type in ("created", "status")]
+        events = [
+            e
+            for e in events
+            if e.type in ("created", "status") or (e.type == "comment" and e.to_value == "public")
+        ]
     return TicketDetail(
         **summary.model_dump(),
         description=ticket.description,
@@ -139,6 +201,9 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
         steps_tried=ticket.source_payload.get("steps_tried") or [],
         routed_by=ticket.routed_by,
         routing_confidence=ticket.routing_confidence if staff else None,
+        routing_explanation=(
+            routing_prediction.explanation if routing_prediction and staff else {}
+        ),
         source_payload=ticket.source_payload if staff else {},
         customer=(
             CustomerRef(id=customer.id, email=customer.email, full_name=customer.full_name)
@@ -156,6 +221,8 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
         events=[EventOut.model_validate(e) for e in events],
         sla_timers=[TimerOut.model_validate(t) for t in await tickets.list_timers(db, ticket.id)],
         allowed_transitions=_allowed(ticket, "user" if staff else "customer"),
+        csat_response=CsatOut.model_validate(csat) if csat else None,
+        chat_transcript=transcript,
     )
 
 
@@ -233,7 +300,11 @@ async def create_ticket(body: StaffTicketCreate, db: DB, staff: Write) -> Ticket
         db.add(customer)
         await db.flush()
     ticket = await tickets.create(
-        db, tenant, customer, _new_ticket(body, body.channel, body.priority), staff.actor
+        db,
+        tenant,
+        customer,
+        _new_ticket(body, body.channel, body.priority),
+        staff.actor,
     )
     out = await _detail(db, ticket, staff=True)
     await db.commit()
@@ -247,7 +318,9 @@ async def get_ticket(ticket_id: uuid.UUID, db: DB, _: Read) -> TicketDetail:
 
 
 @router.post(
-    "/tickets/{ticket_id}/transition", response_model=TicketDetail, summary="Change status"
+    "/tickets/{ticket_id}/transition",
+    response_model=TicketDetail,
+    summary="Change status",
 )
 async def transition_ticket(
     ticket_id: uuid.UUID, body: TransitionIn, db: DB, staff: Write
@@ -270,7 +343,9 @@ async def assign_ticket(ticket_id: uuid.UUID, body: AssignIn, db: DB, staff: Wri
 
 
 @router.patch(
-    "/tickets/{ticket_id}", response_model=TicketDetail, summary="Change department or priority"
+    "/tickets/{ticket_id}",
+    response_model=TicketDetail,
+    summary="Change department or priority",
 )
 async def update_ticket(
     ticket_id: uuid.UUID, body: TicketUpdate, db: DB, staff: Write
@@ -288,7 +363,9 @@ async def update_ticket(
 
 
 @router.get(
-    "/tickets/{ticket_id}/comments", response_model=CommentList, summary="Conversation and notes"
+    "/tickets/{ticket_id}/comments",
+    response_model=CommentList,
+    summary="Conversation and notes",
 )
 async def list_ticket_comments(ticket_id: uuid.UUID, db: DB, _: Read) -> CommentList:
     ticket = await tickets.get(db, ticket_id)
@@ -306,7 +383,12 @@ async def create_ticket_comment(
 ) -> CommentOut:
     ticket = await tickets.get(db, ticket_id)
     comment = await tickets.add_comment(
-        db, ticket, body.body_md, staff.actor, body.is_internal, _files(body.attachments)
+        db,
+        ticket,
+        body.body_md,
+        staff.actor,
+        body.is_internal,
+        _files(body.attachments),
     )
     out = CommentOut.model_validate(comment)
     out.author_name = staff.user.full_name
@@ -362,6 +444,105 @@ def _customer_actor(me: CurrentCustomer) -> Actor:
     return Actor("customer", me.customer.id)
 
 
+async def _save_csat(
+    db: AsyncSession,
+    ticket: Ticket,
+    customer_id: uuid.UUID,
+    body: CsatIn,
+    channel: str,
+) -> CsatResponse:
+    if ticket.status != "resolved" or ticket.resolved_at is None:
+        raise AppError(
+            "You can rate this request after it is resolved.",
+            code="ticket_not_resolved",
+        )
+    if tickets.now() - ticket.resolved_at > timedelta(days=7):
+        raise AppError(
+            "Ratings are available for 7 days after resolution.",
+            code="csat_window_passed",
+        )
+    row = (
+        await db.execute(select(CsatResponse).where(CsatResponse.ticket_id == ticket.id))
+    ).scalar_one_or_none()
+    if row is not None:
+        if tickets.now() - row.created_at > timedelta(days=7):
+            raise AppError("This rating can no longer be edited.", code="csat_window_passed")
+        row.score = body.score
+        row.comment = body.comment.strip() if body.comment else None
+        row.channel = channel
+        row.at = tickets.now()
+    else:
+        row = CsatResponse(
+            tenant_id=ticket.tenant_id,
+            ticket_id=ticket.id,
+            customer_id=customer_id,
+            score=body.score,
+            comment=body.comment.strip() if body.comment else None,
+            channel=channel,
+            at=tickets.now(),
+        )
+        db.add(row)
+    await db.flush()
+    return row
+
+
+@portal_router.get("/notification-preferences", response_model=NotificationPreferences)
+async def get_notification_preferences(db: DB, me: CurrentCustomer) -> NotificationPreferences:
+    row = (
+        await db.execute(
+            select(NotificationPreference).where(
+                NotificationPreference.customer_id == me.customer.id
+            )
+        )
+    ).scalar_one_or_none()
+    return NotificationPreferences.model_validate(row) if row else NotificationPreferences()
+
+
+@portal_router.put("/notification-preferences", response_model=NotificationPreferences)
+async def update_notification_preferences(
+    body: NotificationPreferences, db: DB, me: CurrentCustomer
+) -> NotificationPreferences:
+    row = (
+        await db.execute(
+            select(NotificationPreference).where(
+                NotificationPreference.customer_id == me.customer.id
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = NotificationPreference(tenant_id=me.tenant.id, customer_id=me.customer.id)
+        db.add(row)
+    row.ticket_updates = body.ticket_updates
+    row.csat_requests = body.csat_requests
+    await db.commit()
+    return NotificationPreferences.model_validate(row)
+
+
+@portal_router.post("/csat/{token}", response_model=CsatOut)
+async def submit_email_csat(token: str, body: CsatIn, db: DB) -> CsatOut:
+    try:
+        claims = jwt.decode(
+            token,
+            get_settings().jwt_secret.get_secret_value(),
+            algorithms=["HS256"],
+            options={"require": ["tid", "ticket", "customer", "purpose", "exp"]},
+        )
+        if claims.get("purpose") != "ticket_csat":
+            raise ValueError("wrong token purpose")
+        tenant_id = uuid.UUID(claims["tid"])
+        ticket_id = uuid.UUID(claims["ticket"])
+        customer_id = uuid.UUID(claims["customer"])
+    except (jwt.PyJWTError, ValueError, KeyError) as exc:
+        raise AppError(
+            "This rating link has expired or is invalid.", code="invalid_csat_link"
+        ) from exc
+    await bind_tenant(db, tenant_id)
+    ticket = await tickets.get_for_customer(db, ticket_id, customer_id)
+    row = await _save_csat(db, ticket, customer_id, body, "email")
+    await db.commit()
+    return CsatOut.model_validate(row)
+
+
 @portal_router.get("", response_model=TicketList, summary="My tickets")
 async def list_my_tickets(
     db: DB,
@@ -369,7 +550,7 @@ async def list_my_tickets(
     cursor: int | None = None,
     limit: int = Query(default=25, ge=1, le=100),
 ) -> TicketList:
-    filters = TicketFilters(customer_id=me.customer.id)
+    filters = TicketFilters(customer_id=me.customer.id, open_first=True)
     rows, next_cursor = await tickets.list_tickets(db, filters, cursor, limit)
     items = await _summaries(db, rows)
     for item in items:
@@ -400,6 +581,42 @@ async def get_my_ticket(ticket_id: uuid.UUID, db: DB, me: CurrentCustomer) -> Ti
     return await _detail(db, ticket, staff=False)
 
 
+@portal_router.get("/{ticket_id}/events", summary="Stream customer-safe ticket updates")
+async def stream_my_ticket_events(
+    ticket_id: uuid.UUID, db: DB, me: CurrentCustomer
+) -> StreamingResponse:
+    ticket = await tickets.get_for_customer(db, ticket_id, me.customer.id)
+
+    async def events() -> AsyncIterator[str]:
+        seen = ticket.updated_at
+        yield "event: ready\ndata: {}\n\n"
+        deadline = asyncio.get_running_loop().time() + 55
+        while asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(2)
+            await db.refresh(ticket)
+            if ticket.updated_at != seen:
+                seen = ticket.updated_at
+                yield f"event: ticket\ndata: {json.dumps({'updated_at': seen.isoformat()})}\n\n"
+            else:
+                yield ": keep-alive\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@portal_router.post("/{ticket_id}/csat", response_model=CsatOut)
+async def submit_portal_csat(
+    ticket_id: uuid.UUID, body: CsatIn, db: DB, me: CurrentCustomer
+) -> CsatOut:
+    ticket = await tickets.get_for_customer(db, ticket_id, me.customer.id)
+    row = await _save_csat(db, ticket, me.customer.id, body, "portal")
+    await db.commit()
+    return CsatOut.model_validate(row)
+
+
 @portal_router.post(
     "/{ticket_id}/comments",
     response_model=CommentOut,
@@ -428,7 +645,7 @@ async def transition_my_ticket(
     ticket_id: uuid.UUID, body: TransitionIn, db: DB, me: CurrentCustomer
 ) -> TicketDetail:
     ticket = await tickets.get_for_customer(db, ticket_id, me.customer.id)
-    ticket = await tickets.transition(db, ticket, body.to, _customer_actor(me))
+    ticket = await tickets.transition(db, ticket, body.to, _customer_actor(me), body.reason)
     out = await _detail(db, ticket, staff=False)
     await db.commit()
     await _send_emails(me.tenant.id)

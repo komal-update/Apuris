@@ -55,8 +55,11 @@ test("pick a suggested issue and solve it at the second step after a reload", as
   await expect(page.getByText("Thanks for the feedback.")).toBeVisible();
 });
 
-test("edit a draft and verify a new customer's email before sending", async ({ page, request }) => {
-  const { slug, portal } = await publishedShop(request);
+test("edit a draft, send it, track live updates and rate the resolved ticket", async ({
+  page,
+  request,
+}) => {
+  const { slug, headers, portal } = await publishedShop(request);
   const email = `visitor@${slug}.test`;
   const summary = "I need to cancel my order but the order page does not give me the option.";
   await page.goto(`${portal}/c/orders`);
@@ -77,6 +80,29 @@ test("edit a draft and verify a new customer's email before sending", async ({ p
   await page.getByRole("button", { name: "Send request" }).click();
   await page.getByRole("link", { name: "Track this ticket" }).click();
   await expect(page.getByRole("heading", { name: summary })).toBeVisible();
+  const ticketId = page.url().split("/tickets/")[1];
+  expect(ticketId).toBeTruthy();
+
+  const inProgress = await request.post(`/api/v1/tickets/${ticketId}/transition`, {
+    headers,
+    data: { to: "in_progress" },
+  });
+  expect(inProgress.ok()).toBe(true);
+  const reply = await request.post(`/api/v1/tickets/${ticketId}/comments`, {
+    headers,
+    data: { body_md: "We've checked the order and are fixing this now." },
+  });
+  expect(reply.status()).toBe(201);
+  await expect(page.getByText("We've checked the order and are fixing this now.")).toBeVisible();
+  const resolved = await request.post(`/api/v1/tickets/${ticketId}/transition`, {
+    headers,
+    data: { to: "resolved" },
+  });
+  expect(resolved.ok()).toBe(true);
+  await expect(page.getByText("Resolved").first()).toBeVisible();
+  await page.getByRole("radio", { name: "4" }).check();
+  await page.getByRole("button", { name: "Send rating" }).click();
+  await expect(page.getByText("Your current rating is 4/5.")).toBeVisible();
 });
 
 test("widget accepts its configured origin and blocks another origin", async ({

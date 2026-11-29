@@ -32,11 +32,12 @@ import sys
 import uuid
 from collections import Counter
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.config import get_settings
 from app.core.db import get_engine, get_sessionmaker, get_sync_engine
@@ -47,15 +48,24 @@ from app.core.tenancy import bind_tenant
 from app.jobs.issue_tree import generate_issue_tree
 from app.jobs.onboarding import import_upload, profile_upload
 from app.models import (
+    BotAttempt,
+    ChatSession,
+    CsatResponse,
     Customer,
     DatasetUpload,
     Department,
     HistoricalTicket,
     IssueNode,
     IssueNodeTicket,
+    IssueTreeVersion,
+    JobRun,
+    MLRoutingConfig,
+    ModelVersion,
     OnboardingState,
+    ResolutionStep,
     Tenant,
     Ticket,
+    TicketDraft,
     User,
 )
 from app.seed import tunewave
@@ -68,6 +78,9 @@ from app.services import (
     onboarding,
     tenants,
     tickets,
+)
+from app.services import (
+    chat as chat_service,
 )
 from app.services.audit import Actor
 from app.services.auth import ClientInfo, SignupInput
@@ -489,6 +502,8 @@ async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int)
             )
             steps = LIFECYCLES[i % len(LIFECYCLES)]
             if steps:
+                if ticket.department_id:
+                    await tickets.set_department(db, ticket, ticket.department_id, owner)
                 await tickets.assign(db, ticket, owner.id, owner)
             for step_no, to in enumerate(steps):
                 await tickets.transition(db, ticket, to, owner)
@@ -502,6 +517,221 @@ async def seed_tickets(tenant_id: uuid.UUID, slug: str, prefix: str, count: int)
                 )
         await db.commit()
     logger.info("seed_tickets", extra={"slug": slug, "count": count})
+
+
+async def seed_chat_sessions(tenant_id: uuid.UUID) -> None:
+    """Add a small, deterministic mix of chat-only, chat-ticket and abandoned sessions."""
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        existing_count = await db.scalar(select(func.count()).select_from(ChatSession))
+        if existing_count and existing_count >= 30:
+            return
+        tenant = await db.get(Tenant, tenant_id)
+        assert tenant is not None  # noqa: S101 - seed script
+        customers = list((await db.scalars(select(Customer).order_by(Customer.email))).all())
+        users = list((await db.scalars(select(User).order_by(User.created_at))).all())
+        leaves = list(
+            (
+                await db.scalars(
+                    select(IssueNode)
+                    .join(IssueTreeVersion, IssueNode.version_id == IssueTreeVersion.id)
+                    .where(
+                        IssueTreeVersion.status == "published",
+                        IssueNode.depth == 3,
+                        IssueNode.is_active.is_(True),
+                    )
+                    .order_by(IssueNode.sort_order)
+                )
+            ).all()
+        )
+        if not customers or not users or not leaves:
+            logger.warning("seed_chat_skipped", extra={"reason": "demo tree or identities missing"})
+            return
+        for index in range(int(existing_count or 0), 30):
+            outcome_group = index // 10
+            leaf = leaves[(index * 3) % len(leaves)]
+            customer = customers[index % len(customers)] if outcome_group != 2 else None
+            session = ChatSession(
+                tenant_id=tenant_id,
+                customer_id=customer.id if customer else None,
+                anonymous_id=None if customer else uuid.uuid4(),
+                channel="portal" if index % 2 == 0 else "widget",
+                language="en" if index % 3 else "hi-Latn",
+                state="GREETING",
+                context={},
+            )
+            db.add(session)
+            await db.flush()
+            path_nodes = []
+            current: IssueNode | None = leaf
+            while current:
+                path_nodes.append(current)
+                current = await db.get(IssueNode, current.parent_id) if current.parent_id else None
+            path_nodes.reverse()
+            path_labels = [node.title for node in path_nodes]
+            instructions = list(
+                (
+                    await db.scalars(
+                        select(ResolutionStep)
+                        .where(ResolutionStep.issue_node_id == leaf.id)
+                        .order_by(ResolutionStep.step_no)
+                    )
+                ).all()
+            )
+            step_texts = [step.instruction_md for step in instructions[:3]] or [
+                "Restart the app and check whether the problem is still happening."
+            ]
+            await chat_service.path(db, session, [node.id for node in path_nodes])
+            chat_service.patch(session, path=path_labels, steps=[], attempt=0)
+            await chat_service.message(db, session, "customer", leaf.title)
+            await chat_service.message(db, session, "bot", "I found a guide that may help.")
+            if outcome_group == 2:
+                session.state = "ABANDONED"
+                session.outcome = "abandoned"
+                session.ended_at = datetime.now(UTC)
+                continue
+
+            if outcome_group == 0:
+                solved_at = index % 3 + 1
+                for attempt_no in range(solved_at):
+                    await chat_service.message(
+                        db, session, "bot", step_texts[min(attempt_no, len(step_texts) - 1)]
+                    )
+                    await chat_service.message(
+                        db,
+                        session,
+                        "customer",
+                        (
+                            "That fixed it, thank you."
+                            if attempt_no == solved_at - 1
+                            else "I tried that but it still isn't working."
+                        ),
+                    )
+                    db.add(
+                        BotAttempt(
+                            tenant_id=tenant_id,
+                            session_id=session.id,
+                            resolution_step_id=(
+                                instructions[min(attempt_no, len(instructions) - 1)].id
+                                if instructions
+                                else None
+                            ),
+                            attempt_no=attempt_no + 1,
+                            outcome="helped" if attempt_no == solved_at - 1 else "not_helped",
+                        )
+                    )
+                session.state = "SOLVED"
+                session.outcome = "self_solved"
+                session.helpful = True
+                session.ended_at = datetime.now(UTC)
+                continue
+
+            summary = (
+                f"{leaf.title}: I followed the suggested steps, but the problem is still happening."
+            )
+            tried = step_texts[: min(2, len(step_texts))]
+            for attempt_no, _instruction in enumerate(tried):
+                db.add(
+                    BotAttempt(
+                        tenant_id=tenant_id,
+                        session_id=session.id,
+                        resolution_step_id=instructions[attempt_no].id if instructions else None,
+                        attempt_no=attempt_no + 1,
+                        outcome="not_helped",
+                    )
+                )
+            await chat_service.message(db, session, "customer", summary)
+            ticket = await tickets.create(
+                db,
+                tenant,
+                customer or customers[0],
+                tickets.NewTicket(
+                    subject=leaf.title,
+                    description=summary,
+                    issue_node_id=leaf.id,
+                    channel="chat",
+                    steps_tried=tried,
+                    chat_session_id=str(session.id),
+                    confirmed_summary=summary,
+                    chat_path=path_labels,
+                    user_summary=summary,
+                ),
+                Actor("customer", (customer or customers[0]).id),
+            )
+            confirmed_department_id = leaf.default_department_id or ticket.department_id
+            if confirmed_department_id:
+                await tickets.set_department(
+                    db, ticket, confirmed_department_id, Actor("user", users[0].id)
+                )
+            await tickets.assign(db, ticket, users[0].id, Actor("user", users[0].id))
+            await tickets.transition(db, ticket, "in_progress", Actor("user", users[0].id))
+            session.state = "SENT"
+            session.outcome = "ticket"
+            session.ticket_id = ticket.id
+            session.ended_at = datetime.now(UTC)
+            draft = TicketDraft(
+                tenant_id=tenant_id,
+                session_id=session.id,
+                bot_summary=f"Customer could not resolve {leaf.title} using the guide.",
+                user_summary=summary,
+                steps_tried=tried,
+                predicted_department_id=ticket.department_id,
+                predicted_priority=ticket.priority,
+                confidence=ticket.routing_confidence,
+                explanation={},
+                confirmed=True,
+                consent=True,
+                created_ticket_id=ticket.id,
+            )
+            db.add(draft)
+            if index % 2 == 1:
+                await tickets.transition(db, ticket, "resolved", Actor("user", users[0].id))
+                db.add(
+                    CsatResponse(
+                        tenant_id=tenant_id,
+                        ticket_id=ticket.id,
+                        customer_id=(customer or customers[0]).id,
+                        score=4,
+                        comment="The team was helpful.",
+                        channel="portal",
+                    )
+                )
+        await db.commit()
+    logger.info("seed_chat_sessions", extra={"slug": "tunewave", "count": 30})
+
+
+async def seed_routing(tenant_id: uuid.UUID, *, train_history: bool) -> None:
+    """Enable startup zero-shot routing and train Tunewave once for the demo."""
+    job_id: uuid.UUID | None = None
+    async with get_sessionmaker()() as db:
+        await bind_tenant(db, tenant_id)
+        config = await db.scalar(select(MLRoutingConfig))
+        if config is None:
+            db.add(MLRoutingConfig(tenant_id=tenant_id, classifier_enabled=True))
+        else:
+            config.classifier_enabled = True
+        if train_history:
+            live = await db.scalar(
+                select(ModelVersion.id)
+                .where(ModelVersion.tenant_id == tenant_id, ModelVersion.is_live.is_(True))
+                .limit(1)
+            )
+            if live is None:
+                job = JobRun(
+                    tenant_id=tenant_id,
+                    kind="routing_train",
+                    status="queued",
+                    stage="queued",
+                    progress=0,
+                )
+                db.add(job)
+                await db.flush()
+                job_id = job.id
+        await db.commit()
+    if job_id:
+        from app.jobs.routing import train_routing
+
+        await asyncio.to_thread(train_routing, str(job_id), str(tenant_id))
 
 
 async def seed() -> None:
@@ -520,8 +750,11 @@ async def seed() -> None:
         await reindex(tenant_id)
         if demo is TUNEWAVE:
             await seed_tickets(tenant_id, demo.slug, "TW", 40)
+            await seed_chat_sessions(tenant_id)
+            await seed_routing(tenant_id, train_history=True)
         else:
             await seed_tickets(tenant_id, demo.slug, "BC", 5)
+            await seed_routing(tenant_id, train_history=False)
     await get_engine().dispose()
     get_sync_engine().dispose()
 

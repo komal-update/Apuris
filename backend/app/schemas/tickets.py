@@ -38,6 +38,32 @@ class StaffTicketCreate(TicketCreate):
 
 class TransitionIn(BaseModel):
     to: Status
+    reason: str | None = Field(default=None, min_length=1, max_length=2000)
+
+
+class CsatIn(BaseModel):
+    score: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class CsatOut(BaseModel):
+    id: uuid.UUID
+    ticket_id: uuid.UUID
+    score: int
+    comment: str | None
+    channel: str
+    at: datetime
+
+
+class ChatTranscriptMessage(BaseModel):
+    sender: str
+    content: str
+    at: datetime
+
+
+class NotificationPreferences(BaseModel):
+    ticket_updates: bool = True
+    csat_requests: bool = True
 
 
 class AssignIn(BaseModel):
@@ -164,6 +190,7 @@ class TicketDetail(TicketSummary):
     steps_tried: list[str]
     routed_by: str
     routing_confidence: float | None
+    routing_explanation: dict[str, object] = Field(default_factory=dict)
     source_payload: dict[str, object] = Field(default_factory=dict)
     customer: CustomerRef | None = None
     first_responded_at: datetime | None
@@ -175,6 +202,8 @@ class TicketDetail(TicketSummary):
     sla_timers: list[TimerOut]
     # Status moves the caller may make next.
     allowed_transitions: list[Status]
+    csat_response: CsatOut | None = None
+    chat_transcript: list[ChatTranscriptMessage] = Field(default_factory=list)
 
 
 class CommentList(BaseModel):
