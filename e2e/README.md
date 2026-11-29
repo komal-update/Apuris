@@ -12,6 +12,22 @@ pnpm --filter @relay/e2e test:e2e  # E2E_BASE_URL defaults to http://localhost:5
    map, import, describe departments, set SLA targets and reach "Setup complete".
 2. `onboarding-template`: the startup path with the e-commerce template.
 3. `tenant-isolation`: tenant A opens tenant B's upload URL and gets "not found".
+4. `tickets`: a customer goes from an issue page to "Still need help", signs in with an
+   emailed code, raises a ticket with an attachment and finds it in My tickets; the
+   owner replies and resolves it in the console, and the customer gets the emails. Also,
+   tenant A's customer gets "not found" for tenant B's ticket and attachment.
+
+The ticket tests read sign-in codes and emails from the dev email log
+(`EMAIL_BACKEND=console`), using `docker compose logs backend worker`. Where docker isn't
+available to the tests (for example inside the Playwright image), follow the logs into a
+file and point `E2E_LOG_FILE` at it:
+
+```sh
+docker compose logs -f --no-log-prefix backend worker > e2e/.logs/stack.log &
+docker run --rm --network host --user $(id -u) -e HOME=/tmp \
+  -e E2E_LOG_FILE=/repo/e2e/.logs/stack.log -v $PWD:/repo -w /repo/e2e \
+  mcr.microsoft.com/playwright:v1.49.1-noble npx playwright test
+```
 
 ## Performance
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> Stage A (milestones M1–M3) and Stage B (M4 issue tree, M5 help centre; M6 in progress).
+> Stage A (milestones M1–M3) and Stage B (M4 issue tree, M5 help centre, M6 tickets).
 
 ## Components
 
@@ -20,12 +20,15 @@ flowchart LR
   W[RQ worker] -- dequeue --> R
   W --> PG
   W --> S3
+  B[Beat<br/>every minute] -- enqueue --> R
+  B --> PG
 ```
 
 | Component | Role |
 | --- | --- |
 | **backend** (`backend/app`) | FastAPI app. `api/` routers, `schemas/` Pydantic models, `services/` business logic, `models/` SQLAlchemy tables, `core/` config, DB, logging, errors. |
 | **worker** (`app/worker.py`, `app/jobs/`) | RQ worker for long-running jobs (parsing and importing uploads). Same code base and image as the API. |
+| **beat** (`app/beat.py`) | Once a minute, per active tenant: closes tickets resolved more than 7 days ago and queues the outbox job if emails are waiting (which retries failed sends). |
 | **migrate** | One-shot container: creates the upload bucket and runs Alembic as the owner role, then exits. The API starts only after it succeeds. |
 | **console / portal** | React 18 + Vite apps. Talk to the API same-origin through the Vite proxy, which keeps auth cookies first-party. |
 | **packages/ui** | Design tokens (CSS variables) and base components shared by both apps. |
@@ -95,8 +98,8 @@ sequenceDiagram
 | --- | --- |
 | owner | everything; the only role that can grant or remove `owner` |
 | admin | everything except managing owners |
-| agent | `tenant:read`, `team:read`, `onboarding:read` (ticket permissions arrive in Stage B) |
-| viewer | `tenant:read`, `team:read`, `onboarding:read` |
+| agent | the read permissions, plus `ticket:read` and `ticket:write` |
+| viewer | the read permissions, plus `ticket:read` |
 
 - **Audit**: sign-in, failed sign-in, logout, password reset, invitations, role changes,
   (de)activation and workspace changes write `audit_log` rows in the same transaction.
@@ -556,3 +559,141 @@ erDiagram
     timestamptz created_at
   }
 ```
+
+## Tickets (M6)
+
+Every change to a ticket goes through `app/services/tickets.py`, which writes a
+`ticket_event` and a copy in the append-only `domain_event` table in the same
+transaction. Status changes follow the state machine in
+[ADR 0010](decisions/0010-ticket-state-machine.md).
+
+```mermaid
+flowchart LR
+  F[Portal form or staff API] --> S[tickets.create]
+  S --> R{Router}
+  R -- issue picked --> D[issue's default department<br/>routed_by=rule, confidence=purity]
+  R -- no issue --> T[Triage department<br/>created on first use]
+  S --> SLA[sla_timer x2<br/>from the priority's SLA policy]
+  S --> O[notification_outbox row]
+  O -. after commit .-> J[outbox job in the worker]
+  J --> E[email backend]
+```
+
+- **Numbers.** `tenant.ticket_seq` is incremented with `UPDATE … RETURNING`, so the row
+  lock keeps numbers unique. `display_id` is `ticket_prefix-number`, for example
+  `TW-1001`; the prefix defaults to the first two letters of the slug.
+- **Routing** sits behind the `Router` protocol in `app/services/routing.py`; M9 swaps
+  in the classifier there without touching callers.
+- **SLA timers** are `created_at + minutes` from the priority's policy. Business hours
+  are ignored until the M11 engine. The first public staff reply meets the
+  first-response timer; resolving meets the resolution timer (reopening clears it).
+- **Attachments** use the same presigned-POST flow as uploads, under
+  `tenants/<id>/attachments/`. Images and PDFs only, 10 MB each, 5 per message.
+  Downloads are 5-minute presigned GET URLs. Customers never see attachments on
+  internal notes.
+- **Emails** to the customer: created, first staff reply, waiting on customer, resolved,
+  reopened. Each is an outbox row written with the change, rendered (HTML and text,
+  tenant name and brand colour) and sent by `app/jobs/outbox.py` after commit, with up
+  to 5 attempts. Internal notes send nothing.
+- **Chat fields.** `source_payload` keeps the issue path, steps tried, and the
+  `chat_session_id`, `transcript_ref` and `confirmed_summary` that the M7 chatbot will
+  send.
+
+### Data model
+
+```mermaid
+erDiagram
+  tenant ||--o{ ticket : owns
+  customer ||--o{ ticket : raises
+  issue_node |o--o{ ticket : "picked for"
+  department |o--o{ ticket : "routed to"
+  user |o--o{ ticket : "assigned"
+  sla_policy |o--o{ ticket : "times"
+  ticket ||--o{ ticket_event : logs
+  ticket ||--o{ ticket_comment : has
+  ticket ||--o{ attachment : has
+  ticket_comment |o--o{ attachment : carries
+  ticket ||--o{ sla_timer : "is timed by"
+  tenant ||--o{ notification_outbox : queues
+  tenant ||--o{ domain_event : records
+
+  ticket {
+    uuid id PK
+    uuid tenant_id FK
+    int number "unique per tenant"
+    text display_id "TW-1001"
+    uuid customer_id FK
+    uuid issue_node_id FK
+    uuid department_id FK
+    uuid assignee_id FK
+    uuid sla_policy_id FK
+    text subject
+    text description
+    text priority "P1-P4"
+    text status
+    text channel "portal|email|chat|api"
+    text routed_by "rule|model|human"
+    float routing_confidence
+    jsonb source_payload
+    timestamptz first_responded_at
+    timestamptz resolved_at
+    timestamptz closed_at
+  }
+  ticket_event {
+    uuid id PK
+    uuid ticket_id FK
+    text type "created|status|assigned|routed|priority|comment|attachment"
+    text from_value
+    text to_value
+    text actor_type "customer|user|system"
+    uuid actor_id
+    timestamptz at
+  }
+  ticket_comment {
+    uuid id PK
+    uuid ticket_id FK
+    text author_type
+    uuid author_id
+    text body_md
+    bool is_internal
+  }
+  attachment {
+    uuid id PK
+    uuid ticket_id FK
+    uuid comment_id FK
+    text file_key
+    text original_name
+    text mime_type
+    bigint size_bytes
+    text uploaded_by_type
+    uuid uploaded_by_id
+  }
+  sla_timer {
+    uuid id PK
+    uuid ticket_id FK
+    text kind "first_response|resolution"
+    timestamptz due_at
+    timestamptz met_at
+    bool breached
+  }
+  notification_outbox {
+    uuid id PK
+    text channel "email"
+    text to
+    text template
+    jsonb payload
+    text status "pending|sent|failed"
+    smallint attempts
+    timestamptz sent_at
+  }
+  domain_event {
+    uuid id PK
+    text type "ticket.<event type>"
+    jsonb payload
+    timestamptz created_at
+  }
+```
+
+All seven tables have the tenant RLS policy. The app role can't UPDATE or DELETE
+`domain_event`. `relay_active_tenant_ids()` (SECURITY DEFINER) lets the beat list tenants
+without a tenant context.
