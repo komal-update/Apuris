@@ -983,6 +983,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/portal/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My tickets */
+    get: operations["list_my_tickets"];
+    put?: never;
+    /** Raise a ticket */
+    post: operations["create_my_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/attachments/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Get an upload URL for an attachment */
+    post: operations["presign_my_attachment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/{ticket_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my tickets */
+    get: operations["get_my_ticket"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/{ticket_id}/attachments/{attachment_id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A short-lived download URL for one of my attachments */
+    get: operations["download_my_attachment"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/{ticket_id}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reply on my ticket */
+    post: operations["create_my_ticket_comment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/portal/tickets/{ticket_id}/transition": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reopen (to in_progress) or close my resolved ticket */
+    post: operations["transition_my_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/sla-policies": {
     parameters: {
       query?: never;
@@ -1156,6 +1259,145 @@ export interface paths {
     patch: operations["update_tenant"];
     trace?: never;
   };
+  "/api/v1/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tickets, newest first */
+    get: operations["list_tickets"];
+    put?: never;
+    /** Raise a ticket for a customer */
+    post: operations["create_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/attachments/presign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Get an upload URL for a ticket attachment */
+    post: operations["presign_ticket_attachment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One ticket */
+    get: operations["get_ticket"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change department or priority */
+    patch: operations["update_ticket"];
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/assign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Assign */
+    post: operations["assign_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/attachments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Attach uploaded files to a ticket */
+    post: operations["register_ticket_attachments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/attachments/{attachment_id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A short-lived download URL */
+    get: operations["download_ticket_attachment"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Conversation and notes */
+    get: operations["list_ticket_comments"];
+    put?: never;
+    /** Reply to the customer, or add an internal note */
+    post: operations["create_ticket_comment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tickets/{ticket_id}/transition": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Change status */
+    post: operations["transition_ticket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/healthz": {
     parameters: {
       query?: never;
@@ -1252,6 +1494,54 @@ export interface components {
       slug: string;
       /** Title */
       title: string;
+    };
+    /** AssignIn */
+    AssignIn: {
+      /** Assignee Id */
+      assignee_id: string | null;
+    };
+    /** AttachmentOut */
+    AttachmentOut: {
+      /** Comment Id */
+      comment_id: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Mime Type */
+      mime_type: string;
+      /** Original Name */
+      original_name: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Uploaded By Type */
+      uploaded_by_type: string;
+    };
+    /** AttachmentPresignIn */
+    AttachmentPresignIn: {
+      /** Filename */
+      filename: string;
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /** AttachmentPresignOut */
+    AttachmentPresignOut: {
+      /** Expires In */
+      expires_in: number;
+      /** Fields */
+      fields: {
+        [key: string]: string;
+      };
+      /** File Key */
+      file_key: string;
+      /** Url */
+      url: string;
     };
     /** AuditEntryOut */
     AuditEntryOut: {
@@ -1401,6 +1691,46 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** CommentIn */
+    CommentIn: {
+      /** Attachments */
+      attachments?: components["schemas"]["FileRefIn"][];
+      /** Body Md */
+      body_md: string;
+      /**
+       * Is Internal
+       * @default false
+       */
+      is_internal: boolean;
+    };
+    /** CommentList */
+    CommentList: {
+      /** Items */
+      items: components["schemas"]["CommentOut"][];
+    };
+    /** CommentOut */
+    CommentOut: {
+      /** Author Id */
+      author_id: string | null;
+      /** Author Name */
+      author_name?: string | null;
+      /** Author Type */
+      author_type: string;
+      /** Body Md */
+      body_md: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Internal */
+      is_internal: boolean;
+    };
     /** CustomerAuthResponse */
     CustomerAuthResponse: {
       /** Access Token */
@@ -1415,6 +1745,13 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /** CustomerCommentIn */
+    CustomerCommentIn: {
+      /** Attachments */
+      attachments?: components["schemas"]["FileRefIn"][];
+      /** Body Md */
+      body_md: string;
     };
     /** CustomerLoginRequest */
     CustomerLoginRequest: {
@@ -1446,6 +1783,18 @@ export interface components {
       id: string;
       /** Tier */
       tier: string | null;
+    };
+    /** CustomerRef */
+    CustomerRef: {
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
     };
     /** DepartmentCreate */
     DepartmentCreate: {
@@ -1499,6 +1848,13 @@ export interface components {
       /** Name */
       name?: string | null;
     };
+    /** DownloadOut */
+    DownloadOut: {
+      /** Expires In */
+      expires_in: number;
+      /** Url */
+      url: string;
+    };
     /** ErrorBody */
     ErrorBody: {
       /**
@@ -1516,6 +1872,36 @@ export interface components {
     /** ErrorResponse */
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
+    };
+    /** EventOut */
+    EventOut: {
+      /** Actor Id */
+      actor_id: string | null;
+      /** Actor Type */
+      actor_type: string;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** From Value */
+      from_value: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** To Value */
+      to_value: string | null;
+      /** Type */
+      type: string;
+    };
+    /** FileRefIn */
+    FileRefIn: {
+      /** File Key */
+      file_key: string;
+      /** Original Name */
+      original_name: string;
     };
     /** ForgotPasswordRequest */
     ForgotPasswordRequest: {
@@ -2163,6 +2549,21 @@ export interface components {
        */
       status: "ok" | "fail";
     };
+    /** Ref */
+    Ref: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /** RegisterAttachmentsIn */
+    RegisterAttachmentsIn: {
+      /** Attachments */
+      attachments: components["schemas"]["FileRefIn"][];
+    };
     /** RegisterUploadRequest */
     RegisterUploadRequest: {
       /** File Key */
@@ -2311,6 +2712,40 @@ export interface components {
       /** Items */
       items: components["schemas"]["SlaPolicyIn"][];
     };
+    /** StaffTicketCreate */
+    StaffTicketCreate: {
+      /** Attachments */
+      attachments?: components["schemas"]["FileRefIn"][];
+      /**
+       * Channel
+       * @default email
+       * @enum {string}
+       */
+      channel: "portal" | "email" | "chat" | "api";
+      /** Chat Session Id */
+      chat_session_id?: string | null;
+      /** Confirmed Summary */
+      confirmed_summary?: string | null;
+      /**
+       * Customer Email
+       * Format: email
+       */
+      customer_email: string;
+      /** Customer Name */
+      customer_name?: string | null;
+      /** Description */
+      description: string;
+      /** Issue Node Id */
+      issue_node_id?: string | null;
+      /** Priority */
+      priority?: ("P1" | "P2" | "P3" | "P4") | null;
+      /** Steps Tried */
+      steps_tried?: string[];
+      /** Subject */
+      subject: string;
+      /** Transcript Ref */
+      transcript_ref?: string | null;
+    };
     /** StarterTemplate */
     StarterTemplate: {
       /** Departments */
@@ -2402,12 +2837,171 @@ export interface components {
       /** Size Tier */
       size_tier?: ("1-10" | "11-50" | "51-200" | "201-1000" | "1000+") | null;
     };
+    /**
+     * TicketCreate
+     * @description What a customer (or, from M7, the chatbot) sends to raise a ticket.
+     */
+    TicketCreate: {
+      /** Attachments */
+      attachments?: components["schemas"]["FileRefIn"][];
+      /** Chat Session Id */
+      chat_session_id?: string | null;
+      /** Confirmed Summary */
+      confirmed_summary?: string | null;
+      /** Description */
+      description: string;
+      /** Issue Node Id */
+      issue_node_id?: string | null;
+      /** Steps Tried */
+      steps_tried?: string[];
+      /** Subject */
+      subject: string;
+      /** Transcript Ref */
+      transcript_ref?: string | null;
+    };
+    /** TicketDetail */
+    TicketDetail: {
+      /** Allowed Transitions */
+      allowed_transitions: (
+        "submitted" | "with_team" | "in_progress" | "waiting_on_customer" | "resolved" | "closed"
+      )[];
+      assignee?: components["schemas"]["Ref"] | null;
+      /** Attachments */
+      attachments: components["schemas"]["AttachmentOut"][];
+      /** Channel */
+      channel: string;
+      /** Closed At */
+      closed_at: string | null;
+      /** Comments */
+      comments: components["schemas"]["CommentOut"][];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      customer?: components["schemas"]["CustomerRef"] | null;
+      department?: components["schemas"]["Ref"] | null;
+      /** Description */
+      description: string;
+      /** Display Id */
+      display_id: string;
+      /** Events */
+      events: components["schemas"]["EventOut"][];
+      /** First Responded At */
+      first_responded_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Issue Node Id */
+      issue_node_id: string | null;
+      /** Issue Path */
+      issue_path: string[];
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "P1" | "P2" | "P3" | "P4";
+      /** Resolved At */
+      resolved_at: string | null;
+      /** Routed By */
+      routed_by: string;
+      /** Routing Confidence */
+      routing_confidence: number | null;
+      /** Sla Timers */
+      sla_timers: components["schemas"]["TimerOut"][];
+      /** Source Payload */
+      source_payload?: {
+        [key: string]: unknown;
+      };
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        "submitted" | "with_team" | "in_progress" | "waiting_on_customer" | "resolved" | "closed";
+      /** Steps Tried */
+      steps_tried: string[];
+      /** Subject */
+      subject: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** TicketList */
+    TicketList: {
+      /** Items */
+      items: components["schemas"]["TicketSummary"][];
+      /** Next Cursor */
+      next_cursor: number | null;
+    };
+    /** TicketSummary */
+    TicketSummary: {
+      assignee?: components["schemas"]["Ref"] | null;
+      /** Channel */
+      channel: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      department?: components["schemas"]["Ref"] | null;
+      /** Display Id */
+      display_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "P1" | "P2" | "P3" | "P4";
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        "submitted" | "with_team" | "in_progress" | "waiting_on_customer" | "resolved" | "closed";
+      /** Subject */
+      subject: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** TicketUpdate */
+    TicketUpdate: {
+      /** Department Id */
+      department_id?: string | null;
+      /** Priority */
+      priority?: ("P1" | "P2" | "P3" | "P4") | null;
+    };
     /** TimeRange */
     TimeRange: {
       /** End */
       end: string;
       /** Start */
       start: string;
+    };
+    /** TimerOut */
+    TimerOut: {
+      /** Breached */
+      breached: boolean;
+      /**
+       * Due At
+       * Format: date-time
+       */
+      due_at: string;
+      /** Kind */
+      kind: string;
+      /** Met At */
+      met_at: string | null;
     };
     /** TokenResponse */
     TokenResponse: {
@@ -2421,6 +3015,14 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /** TransitionIn */
+    TransitionIn: {
+      /**
+       * To
+       * @enum {string}
+       */
+      to: "submitted" | "with_team" | "in_progress" | "waiting_on_customer" | "resolved" | "closed";
     };
     /** TreeCategory */
     TreeCategory: {
@@ -5441,6 +6043,300 @@ export interface operations {
       };
     };
   };
+  list_my_tickets: {
+    parameters: {
+      query?: {
+        cursor?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_my_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  presign_my_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttachmentPresignIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttachmentPresignOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_my_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  download_my_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+        attachment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DownloadOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_my_ticket_comment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerCommentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  transition_my_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TransitionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_sla_policies: {
     parameters: {
       query?: never;
@@ -5937,6 +6833,490 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TenantOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_tickets: {
+    parameters: {
+      query?: {
+        status?:
+          | (
+              | "submitted"
+              | "with_team"
+              | "in_progress"
+              | "waiting_on_customer"
+              | "resolved"
+              | "closed"
+            )
+          | null;
+        department_id?: string | null;
+        priority?: ("P1" | "P2" | "P3" | "P4") | null;
+        assignee_id?: string | null;
+        unassigned?: boolean;
+        created_from?: string | null;
+        created_to?: string | null;
+        /** @description Ticket ID or text */
+        q?: string | null;
+        cursor?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffTicketCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  presign_ticket_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttachmentPresignIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttachmentPresignOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TicketUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  assign_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  register_ticket_attachments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterAttachmentsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttachmentOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  download_ticket_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+        attachment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DownloadOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_ticket_comments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentList"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_ticket_comment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  transition_ticket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TransitionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TicketDetail"];
         };
       };
       /** @description Client error */

@@ -12,8 +12,10 @@ import { NotFound } from "./help/NotFound";
 import { SearchPage } from "./help/SearchPage";
 import { TenantLayout } from "./help/TenantLayout";
 import { RequireCustomer } from "./pages/RequireCustomer";
-import { TicketsPlaceholder } from "./pages/TicketsPlaceholder";
 import { makeQueryClient } from "./queryClient";
+import { MyTicketsPage } from "./tickets/MyTicketsPage";
+import { NewTicketPage } from "./tickets/NewTicketPage";
+import { TicketDetailPage } from "./tickets/TicketDetailPage";
 
 // Sign-in pulls in the form libraries; most visitors never need them.
 const SignInPage = lazy(() =>
@@ -38,10 +40,26 @@ export function AppRoutes({ hostname }: { hostname?: string }) {
           }
         />
         <Route
-          path="tickets/*"
+          path="tickets"
           element={
             <RequireCustomer>
-              <TicketsPlaceholder />
+              <MyTicketsPage />
+            </RequireCustomer>
+          }
+        />
+        <Route
+          path="tickets/new"
+          element={
+            <RequireCustomer>
+              <NewTicketPage />
+            </RequireCustomer>
+          }
+        />
+        <Route
+          path="tickets/:ticketId"
+          element={
+            <RequireCustomer>
+              <TicketDetailPage />
             </RequireCustomer>
           }
         />
