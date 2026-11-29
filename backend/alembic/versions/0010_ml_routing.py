@@ -37,12 +37,12 @@ def _rls(table: str, global_rows: bool = False) -> None:
 
 
 def upgrade() -> None:
-    op.drop_constraint("ck_ticket_routed_by", "ticket", type_="check")
+    op.drop_constraint(op.f("ck_ticket_routed_by"), "ticket", type_="check")
     op.alter_column(
         "ticket", "routed_by", type_=sa.String(length=24), existing_type=sa.String(length=10)
     )
     op.create_check_constraint(
-        "ck_ticket_routed_by",
+        op.f("ck_ticket_routed_by"),
         "ticket",
         "routed_by IN ('rule', 'model', 'model_low_confidence', 'human')",
     )
@@ -206,10 +206,10 @@ def downgrade() -> None:
     op.drop_table("ml_routing_config")
     op.drop_table("model_version")
     op.drop_table("ml_model")
-    op.drop_constraint("ck_ticket_routed_by", "ticket", type_="check")
+    op.drop_constraint(op.f("ck_ticket_routed_by"), "ticket", type_="check")
     op.alter_column(
         "ticket", "routed_by", type_=sa.String(length=10), existing_type=sa.String(length=24)
     )
     op.create_check_constraint(
-        "ck_ticket_routed_by", "ticket", "routed_by IN ('rule', 'model', 'human')"
+        op.f("ck_ticket_routed_by"), "ticket", "routed_by IN ('rule', 'model', 'human')"
     )
