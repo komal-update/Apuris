@@ -6,6 +6,7 @@ another customer's ticket (or another tenant's) is a 404.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import uuid
@@ -29,11 +30,13 @@ from app.jobs.outbox import deliver_outbox
 from app.models import (
     ChatMessage,
     ChatSession,
+    ClosureCode,
     CsatResponse,
     Customer,
     Department,
     NotificationPreference,
     Prediction,
+    SlaTimer,
     Tenant,
     Ticket,
     User,
@@ -43,7 +46,9 @@ from app.schemas.tickets import (
     AttachmentOut,
     AttachmentPresignIn,
     AttachmentPresignOut,
+    BulkActionIn,
     ChatTranscriptMessage,
+    ClosureCodeOut,
     CommentIn,
     CommentList,
     CommentOut,
@@ -53,14 +58,17 @@ from app.schemas.tickets import (
     CustomerRef,
     DownloadOut,
     EventOut,
+    MergeIn,
     NotificationPreferences,
     Priority,
     Ref,
     RegisterAttachmentsIn,
+    RoutingReviewIn,
     StaffTicketCreate,
     Status,
     TicketCreate,
     TicketDetail,
+    TicketLinkIn,
     TicketList,
     TicketSummary,
     TicketUpdate,
@@ -112,6 +120,22 @@ async def _names(db: AsyncSession, model: type, ids: set) -> dict:  # type: igno
 async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary]:
     departments = await _names(db, Department, {t.department_id for t in rows})
     users = await _names(db, User, {t.assignee_id for t in rows})
+    customer_rows = (
+        await db.execute(select(Customer).where(Customer.id.in_({t.customer_id for t in rows})))
+        if rows
+        else None
+    )
+    customers = {c.id: c for c in customer_rows.scalars()} if customer_rows else {}
+    timer_rows = (
+        await db.execute(
+            select(SlaTimer).where(
+                SlaTimer.ticket_id.in_({t.id for t in rows}), SlaTimer.kind == "first_response"
+            )
+        )
+        if rows
+        else None
+    )
+    timers = {timer.ticket_id: timer for timer in timer_rows.scalars()} if timer_rows else {}
     items = []
     for t in rows:
         item = TicketSummary.model_validate(t)
@@ -119,6 +143,18 @@ async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary
             item.department = Ref(id=t.department_id, name=departments[t.department_id])
         if t.assignee_id is not None and t.assignee_id in users:
             item.assignee = Ref(id=t.assignee_id, name=users[t.assignee_id])
+        customer = customers.get(t.customer_id)
+        if customer:
+            item.customer = CustomerRef(
+                id=customer.id,
+                email=customer.email,
+                full_name=customer.full_name,
+                tier=customer.tier,
+            )
+        timer = timers.get(t.id)
+        if timer:
+            item.first_reply_due_at = timer.due_at
+            item.first_reply_breached = timer.breached
         items.append(item)
     return items
 
@@ -148,7 +184,6 @@ async def _comments(
 
 async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail:
     summary = (await _summaries(db, [ticket]))[0]
-    customer = await db.get(Customer, ticket.customer_id)
     csat = (
         await db.execute(select(CsatResponse).where(CsatResponse.ticket_id == ticket.id))
     ).scalar_one_or_none()
@@ -160,8 +195,14 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
             .limit(1)
         )
     ).scalar_one_or_none()
+    predicted_department_id = None
+    if routing_prediction and staff:
+        with contextlib.suppress(ValueError):
+            predicted_department_id = uuid.UUID(routing_prediction.label)
     if not staff and summary.assignee is not None:
         summary.assignee.name = summary.assignee.name.split(" ", 1)[0]
+    if not staff:
+        summary.routing_confidence = None
     transcript: list[ChatTranscriptMessage] = []
     session_id = ticket.source_payload.get("chat_session_id")
     if not staff and session_id:
@@ -199,17 +240,11 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
         issue_node_id=ticket.issue_node_id,
         issue_path=ticket.source_payload.get("issue_path") or [],
         steps_tried=ticket.source_payload.get("steps_tried") or [],
-        routed_by=ticket.routed_by,
-        routing_confidence=ticket.routing_confidence if staff else None,
         routing_explanation=(
             routing_prediction.explanation if routing_prediction and staff else {}
         ),
+        predicted_department_id=predicted_department_id,
         source_payload=ticket.source_payload if staff else {},
-        customer=(
-            CustomerRef(id=customer.id, email=customer.email, full_name=customer.full_name)
-            if customer and staff
-            else None
-        ),
         first_responded_at=ticket.first_responded_at,
         resolved_at=ticket.resolved_at,
         closed_at=ticket.closed_at,
@@ -223,7 +258,24 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
         allowed_transitions=_allowed(ticket, "user" if staff else "customer"),
         csat_response=CsatOut.model_validate(csat) if csat else None,
         chat_transcript=transcript,
+        closure_code=(
+            Ref(id=closure.id, name=closure.name)
+            if ticket.closure_code_id
+            and (closure := await db.get(ClosureCode, ticket.closure_code_id))
+            else None
+        ),
+        resolution_note=ticket.resolution_note,
     )
+
+
+async def _staff_ticket(db: AsyncSession, ticket_id: uuid.UUID, staff: Staff) -> Ticket:
+    ticket = await tickets.get(db, ticket_id)
+    tickets.ensure_staff_scope(
+        ticket,
+        department_id=staff.user.department_id,
+        global_access=staff.sees_all_departments,
+    )
+    return ticket
 
 
 def _new_ticket(body: TicketCreate, channel: str, priority: str | None = None) -> NewTicket:
@@ -257,7 +309,7 @@ def _download(file_key: str, name: str) -> DownloadOut:
 @router.get("/tickets", response_model=TicketList, summary="Tickets, newest first")
 async def list_tickets(
     db: DB,
-    _: Read,
+    staff: Read,
     status_filter: Status | None = Query(default=None, alias="status"),
     department_id: uuid.UUID | None = None,
     priority: Priority | None = None,
@@ -266,6 +318,10 @@ async def list_tickets(
     created_from: datetime | None = None,
     created_to: datetime | None = None,
     q: str | None = Query(default=None, max_length=200, description="Ticket ID or text"),
+    channel: str | None = Query(default=None, pattern="^(portal|email|chat|api)$"),
+    low_confidence: bool = False,
+    open_only: bool = True,
+    sort: str = Query(default="created", pattern="^(first_reply_due|created)$"),
     cursor: int | None = None,
     limit: int = Query(default=25, ge=1, le=100),
 ) -> TicketList:
@@ -278,6 +334,12 @@ async def list_tickets(
         created_from=created_from,
         created_to=created_to,
         q=q,
+        channel=channel,
+        low_confidence=low_confidence,
+        department_scope=staff.user.department_id,
+        global_access=staff.sees_all_departments,
+        open_only=open_only,
+        sort=sort,
     )
     rows, next_cursor = await tickets.list_tickets(db, filters, cursor, limit)
     return TicketList(items=await _summaries(db, rows), next_cursor=next_cursor)
@@ -312,9 +374,64 @@ async def create_ticket(body: StaffTicketCreate, db: DB, staff: Write) -> Ticket
     return out
 
 
+@router.get(
+    "/tickets/closure-codes", response_model=list[ClosureCodeOut], summary="Active closure codes"
+)
+async def list_closure_codes(db: DB, _: Read) -> list[ClosureCodeOut]:
+    rows = await db.scalars(
+        select(ClosureCode).where(ClosureCode.is_active.is_(True)).order_by(ClosureCode.name)
+    )
+    return [ClosureCodeOut.model_validate(row) for row in rows]
+
+
+@router.post(
+    "/tickets/bulk", response_model=list[TicketSummary], summary="Apply an action to tickets"
+)
+async def bulk_tickets(body: BulkActionIn, db: DB, staff: Write) -> list[TicketSummary]:
+    changed: list[Ticket] = []
+    for ticket_id in body.ticket_ids:
+        ticket = await _staff_ticket(db, ticket_id, staff)
+        if body.action == "assign":
+            assignee = uuid.UUID(body.value) if body.value else None
+            await tickets.assign(db, ticket, assignee, staff.actor)
+        elif body.action == "status":
+            if body.value not in (
+                "submitted",
+                "with_team",
+                "in_progress",
+                "waiting_on_customer",
+                "resolved",
+                "closed",
+            ):
+                raise AppError("Pick a valid status.", code="invalid_bulk_action")
+            await tickets.transition(
+                db,
+                ticket,
+                body.value,
+                staff.actor,
+                body.reason,
+                closure_code_id=body.closure_code_id,
+                resolution_note=body.resolution_note,
+            )
+        elif body.action == "priority":
+            if body.value not in ("P1", "P2", "P3", "P4"):
+                raise AppError("Pick a valid priority.", code="invalid_bulk_action")
+            await tickets.set_priority(db, ticket, body.value, staff.actor)
+        elif body.action == "department":
+            if not body.value or not body.reason:
+                raise AppError("Department moves require a reason.", code="reroute_reason_required")
+            await tickets.set_department(
+                db, ticket, uuid.UUID(body.value), staff.actor, reason=body.reason
+            )
+        changed.append(ticket)
+    out = await _summaries(db, changed)
+    await db.commit()
+    return out
+
+
 @router.get("/tickets/{ticket_id}", response_model=TicketDetail, summary="One ticket")
 async def get_ticket(ticket_id: uuid.UUID, db: DB, _: Read) -> TicketDetail:
-    return await _detail(db, await tickets.get(db, ticket_id), staff=True)
+    return await _detail(db, await _staff_ticket(db, ticket_id, _), staff=True)
 
 
 @router.post(
@@ -325,7 +442,15 @@ async def get_ticket(ticket_id: uuid.UUID, db: DB, _: Read) -> TicketDetail:
 async def transition_ticket(
     ticket_id: uuid.UUID, body: TransitionIn, db: DB, staff: Write
 ) -> TicketDetail:
-    ticket = await tickets.transition(db, await tickets.get(db, ticket_id), body.to, staff.actor)
+    ticket = await tickets.transition(
+        db,
+        await _staff_ticket(db, ticket_id, staff),
+        body.to,
+        staff.actor,
+        body.reason,
+        closure_code_id=body.closure_code_id,
+        resolution_note=body.resolution_note,
+    )
     out = await _detail(db, ticket, staff=True)
     await db.commit()
     await _send_emails(staff.tenant.id)
@@ -335,10 +460,11 @@ async def transition_ticket(
 @router.post("/tickets/{ticket_id}/assign", response_model=TicketDetail, summary="Assign")
 async def assign_ticket(ticket_id: uuid.UUID, body: AssignIn, db: DB, staff: Write) -> TicketDetail:
     ticket = await tickets.assign(
-        db, await tickets.get(db, ticket_id), body.assignee_id, staff.actor
+        db, await _staff_ticket(db, ticket_id, staff), body.assignee_id, staff.actor
     )
     out = await _detail(db, ticket, staff=True)
     await db.commit()
+    await _send_emails(staff.tenant.id)
     return out
 
 
@@ -352,9 +478,15 @@ async def update_ticket(
 ) -> TicketDetail:
     if body.department_id is None and body.priority is None:
         raise AppError("Nothing to change.", code="empty_update")
-    ticket = await tickets.get(db, ticket_id)
+    ticket = await _staff_ticket(db, ticket_id, staff)
     if body.department_id is not None:
-        await tickets.set_department(db, ticket, body.department_id, staff.actor)
+        if ticket.department_id != body.department_id and not body.reason:
+            raise AppError(
+                "Give a reason for rerouting this ticket.", code="reroute_reason_required"
+            )
+        await tickets.set_department(
+            db, ticket, body.department_id, staff.actor, reason=body.reason
+        )
     if body.priority is not None:
         await tickets.set_priority(db, ticket, body.priority, staff.actor)
     out = await _detail(db, ticket, staff=True)
@@ -368,7 +500,7 @@ async def update_ticket(
     summary="Conversation and notes",
 )
 async def list_ticket_comments(ticket_id: uuid.UUID, db: DB, _: Read) -> CommentList:
-    ticket = await tickets.get(db, ticket_id)
+    ticket = await _staff_ticket(db, ticket_id, _)
     return CommentList(items=await _comments(db, ticket.id, include_internal=True))
 
 
@@ -381,7 +513,17 @@ async def list_ticket_comments(ticket_id: uuid.UUID, db: DB, _: Read) -> Comment
 async def create_ticket_comment(
     ticket_id: uuid.UUID, body: CommentIn, db: DB, staff: Write
 ) -> CommentOut:
-    ticket = await tickets.get(db, ticket_id)
+    ticket = await _staff_ticket(db, ticket_id, staff)
+    if body.expected_revision is not None and body.expected_revision != ticket.revision:
+        raise AppError(
+            "This ticket changed while you were writing. Review the latest reply before sending.",
+            code="ticket_changed",
+            status_code=409,
+            details={
+                "expected_revision": body.expected_revision,
+                "current_revision": ticket.revision,
+            },
+        )
     comment = await tickets.add_comment(
         db,
         ticket,
@@ -392,6 +534,52 @@ async def create_ticket_comment(
     )
     out = CommentOut.model_validate(comment)
     out.author_name = staff.user.full_name
+    await db.commit()
+    await _send_emails(staff.tenant.id)
+    return out
+
+
+@router.post("/tickets/{ticket_id}/routing-review", response_model=TicketDetail)
+async def review_routing(
+    ticket_id: uuid.UUID, body: RoutingReviewIn, db: DB, staff: Write
+) -> TicketDetail:
+    ticket = await _staff_ticket(db, ticket_id, staff)
+    if body.accept:
+        await tickets.accept_routing(db, ticket, staff.actor)
+    else:
+        if body.department_id is None or not body.reason:
+            raise AppError("Pick a department and give a reason.", code="reroute_reason_required")
+        await tickets.set_department(
+            db,
+            ticket,
+            body.department_id,
+            staff.actor,
+            reason=body.reason,
+            source="triage_assign" if ticket.routed_by == "model_low_confidence" else "reroute",
+        )
+    out = await _detail(db, ticket, staff=True)
+    await db.commit()
+    return out
+
+
+@router.post("/tickets/{ticket_id}/links", response_model=TicketDetail)
+async def link_ticket(
+    ticket_id: uuid.UUID, body: TicketLinkIn, db: DB, staff: Write
+) -> TicketDetail:
+    ticket = await _staff_ticket(db, ticket_id, staff)
+    linked = await _staff_ticket(db, body.linked_ticket_id, staff)
+    await tickets.link_ticket(db, ticket, linked, body.type, staff.actor)
+    out = await _detail(db, ticket, staff=True)
+    await db.commit()
+    return out
+
+
+@router.post("/tickets/{ticket_id}/merge", response_model=TicketDetail)
+async def merge_ticket(ticket_id: uuid.UUID, body: MergeIn, db: DB, staff: Write) -> TicketDetail:
+    target = await _staff_ticket(db, ticket_id, staff)
+    duplicate = await _staff_ticket(db, body.duplicate_ticket_id, staff)
+    await tickets.merge_duplicate(db, target, duplicate, staff.actor)
+    out = await _detail(db, target, staff=True)
     await db.commit()
     await _send_emails(staff.tenant.id)
     return out
@@ -417,7 +605,7 @@ async def presign_ticket_attachment(
 async def register_ticket_attachments(
     ticket_id: uuid.UUID, body: RegisterAttachmentsIn, db: DB, staff: Write
 ) -> list[AttachmentOut]:
-    ticket = await tickets.get(db, ticket_id)
+    ticket = await _staff_ticket(db, ticket_id, staff)
     added = await tickets.attach(db, ticket, _files(body.attachments), staff.actor)
     out = [AttachmentOut.model_validate(a) for a in added]
     await db.commit()
@@ -432,7 +620,7 @@ async def register_ticket_attachments(
 async def download_ticket_attachment(
     ticket_id: uuid.UUID, attachment_id: uuid.UUID, db: DB, _: Read
 ) -> DownloadOut:
-    ticket = await tickets.get(db, ticket_id)
+    ticket = await _staff_ticket(db, ticket_id, _)
     attachment = await tickets.get_attachment(db, ticket, attachment_id, include_internal=True)
     return _download(attachment.file_key, attachment.original_name)
 

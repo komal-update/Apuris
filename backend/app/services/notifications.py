@@ -17,6 +17,22 @@ from app.models import Customer, NotificationOutbox, NotificationPreference, Ten
 
 # template -> (subject, first paragraph). {display_id} etc. come from the payload.
 TEMPLATES: dict[str, tuple[str, str]] = {
+    "staff_assigned": (
+        "Assigned to you: {display_id}",
+        'You were assigned the support request "{subject}".',
+    ),
+    "staff_customer_reply": (
+        "Customer replied: {display_id}",
+        'The customer replied to "{subject}".',
+    ),
+    "staff_mention": (
+        "You were mentioned: {display_id}",
+        'A teammate mentioned you in a note on "{subject}".',
+    ),
+    "staff_escalation": (
+        "Escalation: {display_id}",
+        'The support request "{subject}" has been escalated.',
+    ),
     "ticket_created": (
         "We've received your request {display_id}",
         'Thanks for getting in touch. Your request "{subject}" is with our {team} team. '
@@ -110,7 +126,12 @@ def render(template: str, payload: dict[str, Any]) -> Email:
     intro = intro_t.format_map(values)
     name, tenant = values["customer_name"], values["tenant_name"]
     link = values.get("rating_link", values["link"])
-    action = "Rate your request" if template == "csat_request" else "View your request"
+    if template == "csat_request":
+        action = "Rate your request"
+    elif template.startswith("staff_"):
+        action = "Open in Relay"
+    else:
+        action = "View your request"
     text = f"Hi {name},\n\n{intro}\n\n{action}: {link}\n\n{tenant} support\n"
 
     safe = {k: html.escape(v) for k, v in values.items()}
@@ -118,13 +139,13 @@ def render(template: str, payload: dict[str, Any]) -> Email:
 <html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:sans-serif;color:#18181b">
 <table role="presentation" width="100%" style="max-width:560px;margin:auto;background:#fff;
 border-radius:8px;overflow:hidden">
-<tr><td style="background:{safe['brand_color']};color:#fff;padding:16px 24px;font-weight:600">
-{safe['tenant_name']}</td></tr>
+<tr><td style="background:{safe["brand_color"]};color:#fff;padding:16px 24px;font-weight:600">
+{safe["tenant_name"]}</td></tr>
 <tr><td style="padding:24px">
-<p>Hi {safe['customer_name']},</p>
+<p>Hi {safe["customer_name"]},</p>
 <p>{html.escape(intro)}</p>
 <p><a href="{html.escape(link)}" style="display:inline-block;padding:10px 16px;border-radius:6px;
-background:{safe['brand_color']};color:#fff;text-decoration:none">{action}</a></p>
-<p style="color:#52525b;font-size:13px">{safe['display_id']} · {safe['tenant_name']} support</p>
+background:{safe["brand_color"]};color:#fff;text-decoration:none">{action}</a></p>
+<p style="color:#52525b;font-size:13px">{safe["display_id"]} · {safe["tenant_name"]} support</p>
 </td></tr></table></body></html>"""
     return Email(to=values.get("to", ""), subject=subject, body=text, html=page)
