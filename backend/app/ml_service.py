@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from relay_ml.embed import get_embedder
 from relay_ml.routing.classifiers import EmbedLR, SupervisedClassifier
 from relay_ml.routing.zeroshot import DepartmentProfile, ZeroShot
+from relay_ml.sla import baseline_risk_score
 from relay_ml.text import redact
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,6 +61,19 @@ class ClassifyOut(BaseModel):
     priority_model_version_id: uuid.UUID | None = None
     priority_confidence: float | None = None
     priority_explanation: dict[str, Any] = Field(default_factory=dict)
+
+
+class SlaRiskIn(BaseModel):
+    tenant_id: uuid.UUID
+    features: dict[str, float]
+    thresholds: dict[str, float] = Field(default_factory=lambda: {"medium": 0.4, "high": 0.7})
+
+
+class SlaRiskOut(BaseModel):
+    probability: float
+    band: str
+    drivers: list[str]
+    model: str
 
 
 @asynccontextmanager
@@ -181,6 +195,29 @@ async def _similar_tickets(
 @app.get("/healthz")
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/sla-risk", response_model=SlaRiskOut)
+async def sla_risk(
+    body: SlaRiskIn,
+    service_key: str | None = Header(default=None, alias="X-Relay-ML-Key"),
+    tenant_header: str | None = Header(default=None, alias="X-Relay-Tenant-ID"),
+) -> SlaRiskOut:
+    _authorize(service_key, tenant_header, body.tenant_id)
+    if not 0 <= body.thresholds.get("medium", -1) < body.thresholds.get("high", 2) <= 1:
+        raise HTTPException(status_code=422, detail="invalid risk thresholds")
+    probability = baseline_risk_score(body.features)
+    band = "high" if probability >= body.thresholds["high"] else (
+        "medium" if probability >= body.thresholds["medium"] else "low"
+    )
+    used = round(body.features.get("fraction_used", 0) * 100)
+    remaining = round(body.features.get("minutes_remaining", 0))
+    return SlaRiskOut(
+        probability=probability,
+        band=band,
+        drivers=[f"{used}% of SLA time used", f"{remaining} minutes remain"],
+        model="global_logistic_baseline",
+    )
 
 
 @app.post("/classify", response_model=ClassifyOut)

@@ -11,6 +11,7 @@ from app.api.v1 import (
     onboarding,
     portal,
     routing,
+    sla,
     team,
     tenant,
     tickets,
@@ -33,3 +34,4 @@ api_router.include_router(routing.router)
 api_router.include_router(chat.router)
 api_router.include_router(chat.console_router)
 api_router.include_router(workspace.router)
+api_router.include_router(sla.router)

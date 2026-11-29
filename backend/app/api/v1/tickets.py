@@ -36,6 +36,7 @@ from app.models import (
     Department,
     NotificationPreference,
     Prediction,
+    SlaRisk,
     SlaTimer,
     Tenant,
     Ticket,
@@ -75,7 +76,7 @@ from app.schemas.tickets import (
     TimerOut,
     TransitionIn,
 )
-from app.services import tickets
+from app.services import sla_engine, tickets
 from app.services.audit import Actor
 from app.services.tickets import TRANSITIONS, FileRef, NewTicket, TicketFilters
 
@@ -136,6 +137,11 @@ async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary
         else None
     )
     timers = {timer.ticket_id: timer for timer in timer_rows.scalars()} if timer_rows else {}
+    risk_ids = {timer.latest_risk_score_id for timer in timers.values() if timer.latest_risk_score_id}
+    risks = {
+        row.id: row
+        for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
+    } if risk_ids else {}
     items = []
     for t in rows:
         item = TicketSummary.model_validate(t)
@@ -155,8 +161,40 @@ async def _summaries(db: AsyncSession, rows: list[Ticket]) -> list[TicketSummary
         if timer:
             item.first_reply_due_at = timer.due_at
             item.first_reply_breached = timer.breached
+            item.first_reply_remaining_minutes = await sla_engine.remaining_business_minutes(
+                db, t, timer
+            )
+            risk = risks.get(timer.latest_risk_score_id) if timer.latest_risk_score_id else None
+            if risk:
+                item.sla_risk_probability = risk.probability
+                item.sla_risk_band = risk.band
+                item.sla_risk_drivers = risk.drivers
         items.append(item)
     return items
+
+
+async def _timer_outputs(db: AsyncSession, ticket_id: uuid.UUID) -> list[TimerOut]:
+    timers = await tickets.list_timers(db, ticket_id)
+    ticket = await tickets.get(db, ticket_id)
+    risk_ids = {timer.latest_risk_score_id for timer in timers if timer.latest_risk_score_id}
+    risks = {
+        row.id: row
+        for row in (await db.scalars(select(SlaRisk).where(SlaRisk.id.in_(risk_ids)))).all()
+    } if risk_ids else {}
+    outputs = []
+    for timer in timers:
+        risk = risks.get(timer.latest_risk_score_id) if timer.latest_risk_score_id else None
+        outputs.append(TimerOut(
+            kind=timer.kind,
+            due_at=timer.due_at,
+            met_at=timer.met_at,
+            breached=timer.breached,
+            remaining_minutes=await sla_engine.remaining_business_minutes(db, ticket, timer),
+            risk_probability=risk.probability if risk else None,
+            risk_band=risk.band if risk else None,
+            risk_drivers=risk.drivers if risk else [],
+        ))
+    return outputs
 
 
 def _allowed(ticket: Ticket, actor_type: str) -> list[Status]:
@@ -254,7 +292,7 @@ async def _detail(db: AsyncSession, ticket: Ticket, staff: bool) -> TicketDetail
             for a in await tickets.list_attachments(db, ticket.id, staff)
         ],
         events=[EventOut.model_validate(e) for e in events],
-        sla_timers=[TimerOut.model_validate(t) for t in await tickets.list_timers(db, ticket.id)],
+        sla_timers=await _timer_outputs(db, ticket.id),
         allowed_transitions=_allowed(ticket, "user" if staff else "customer"),
         csat_response=CsatOut.model_validate(csat) if csat else None,
         chat_transcript=transcript,
@@ -320,8 +358,9 @@ async def list_tickets(
     q: str | None = Query(default=None, max_length=200, description="Ticket ID or text"),
     channel: str | None = Query(default=None, pattern="^(portal|email|chat|api)$"),
     low_confidence: bool = False,
+    risk_band: str | None = Query(default=None, pattern="^(low|medium|high)$"),
     open_only: bool = True,
-    sort: str = Query(default="created", pattern="^(first_reply_due|created)$"),
+    sort: str = Query(default="risk", pattern="^(risk|first_reply_due|created)$"),
     cursor: int | None = None,
     limit: int = Query(default=25, ge=1, le=100),
 ) -> TicketList:
@@ -336,6 +375,7 @@ async def list_tickets(
         q=q,
         channel=channel,
         low_confidence=low_confidence,
+        risk_band=risk_band,
         department_scope=staff.user.department_id,
         global_access=staff.sees_all_departments,
         open_only=open_only,

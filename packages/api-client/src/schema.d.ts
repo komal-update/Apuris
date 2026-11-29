@@ -1586,6 +1586,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sla/escalation-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Rules */
+    get: operations["list_rules"];
+    put?: never;
+    /** Create Rule */
+    post: operations["create_rule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sla/escalation-rules/{rule_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Update Rule */
+    put: operations["update_rule"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sla/escalations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Escalations */
+    get: operations["list_escalations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/starter-templates": {
     parameters: {
       query?: never;
@@ -2244,6 +2296,10 @@ export interface components {
     BusinessHoursIn: {
       /** Holidays */
       holidays?: components["schemas"]["Holiday"][];
+      /** Risk Thresholds */
+      risk_thresholds?: {
+        [key: string]: number;
+      };
       /**
        * Timezone
        * @default Asia/Kolkata
@@ -2263,6 +2319,10 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Risk Thresholds */
+      risk_thresholds?: {
+        [key: string]: number;
+      };
       /**
        * Timezone
        * @default Asia/Kolkata
@@ -2736,6 +2796,32 @@ export interface components {
     /** ErrorResponse */
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
+    };
+    /** EscalationOut */
+    EscalationOut: {
+      /** Actions Taken */
+      actions_taken: {
+        [key: string]: unknown;
+      }[];
+      /** At */
+      at: unknown;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Level */
+      level: number;
+      /**
+       * Rule Id
+       * Format: uuid
+       */
+      rule_id: string;
+      /**
+       * Ticket Id
+       * Format: uuid
+       */
+      ticket_id: string;
     };
     /** EventOut */
     EventOut: {
@@ -3691,6 +3777,47 @@ export interface components {
       /** Confidence Threshold */
       confidence_threshold?: number | null;
     };
+    /** RuleIn */
+    RuleIn: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      }[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Name */
+      name: string;
+    };
+    /** RuleOut */
+    RuleOut: {
+      /** Actions */
+      actions: {
+        [key: string]: unknown;
+      }[];
+      /** Condition */
+      condition: {
+        [key: string]: unknown;
+      };
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Name */
+      name: string;
+    };
     /** SampleTicket */
     SampleTicket: {
       /** Body */
@@ -3739,10 +3866,10 @@ export interface components {
       shared: boolean;
       /**
        * Sort
-       * @default first_reply_due
+       * @default risk
        * @enum {string}
        */
-      sort: "first_reply_due" | "created";
+      sort: "risk" | "first_reply_due" | "created";
     };
     /** SavedViewOut */
     SavedViewOut: {
@@ -4067,6 +4194,8 @@ export interface components {
       first_reply_breached: boolean;
       /** First Reply Due At */
       first_reply_due_at?: string | null;
+      /** First Reply Remaining Minutes */
+      first_reply_remaining_minutes?: number | null;
       /** First Responded At */
       first_responded_at: string | null;
       /**
@@ -4099,6 +4228,14 @@ export interface components {
       routing_explanation?: {
         [key: string]: unknown;
       };
+      /** Sla Risk Band */
+      sla_risk_band?: string | null;
+      /** Sla Risk Drivers */
+      sla_risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Sla Risk Probability */
+      sla_risk_probability?: number | null;
       /** Sla Timers */
       sla_timers: components["schemas"]["TimerOut"][];
       /** Source Payload */
@@ -4162,6 +4299,8 @@ export interface components {
       first_reply_breached: boolean;
       /** First Reply Due At */
       first_reply_due_at?: string | null;
+      /** First Reply Remaining Minutes */
+      first_reply_remaining_minutes?: number | null;
       /**
        * Id
        * Format: uuid
@@ -4178,6 +4317,14 @@ export interface components {
       routed_by?: string | null;
       /** Routing Confidence */
       routing_confidence?: number | null;
+      /** Sla Risk Band */
+      sla_risk_band?: string | null;
+      /** Sla Risk Drivers */
+      sla_risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Sla Risk Probability */
+      sla_risk_probability?: number | null;
       /**
        * Status
        * @enum {string}
@@ -4221,6 +4368,16 @@ export interface components {
       kind: string;
       /** Met At */
       met_at: string | null;
+      /** Remaining Minutes */
+      remaining_minutes: number;
+      /** Risk Band */
+      risk_band?: string | null;
+      /** Risk Drivers */
+      risk_drivers?: {
+        [key: string]: string;
+      }[];
+      /** Risk Probability */
+      risk_probability?: number | null;
     };
     /** TokenResponse */
     TokenResponse: {
@@ -4978,7 +5135,9 @@ export interface operations {
   };
   get_business_hours: {
     parameters: {
-      query?: never;
+      query?: {
+        department_id?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -5016,7 +5175,9 @@ export interface operations {
   };
   replace_business_hours: {
     parameters: {
-      query?: never;
+      query?: {
+        department_id?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -9100,6 +9261,168 @@ export interface operations {
       };
     };
   };
+  list_rules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_rule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rule_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleOut"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_escalations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EscalationOut"][];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Server error */
+      "5XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_starter_templates: {
     parameters: {
       query?: never;
@@ -9605,6 +9928,7 @@ export interface operations {
         q?: string | null;
         channel?: string | null;
         low_confidence?: boolean;
+        risk_band?: string | null;
         open_only?: boolean;
         sort?: string;
         cursor?: number | null;

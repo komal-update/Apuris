@@ -18,3 +18,5 @@ New ADRs take the next number. Superseded ADRs stay, marked with their replaceme
 | [0011](0011-deterministic-chat.md) | Deterministic chat with optional LLM | Accepted |
 | [0012](0012-classifier-strategy-by-data-size.md) | Classifier strategy by data size | Accepted |
 | [0013](0013-calibrated-confidence-threshold.md) | Calibrated routing confidence threshold | Accepted |
+| [0014](0014-business-time-sla.md) | Business-time SLA calculation | Accepted |
+| [0015](0015-sla-risk-model.md) | SLA risk model and bands | Accepted |

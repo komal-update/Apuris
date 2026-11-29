@@ -246,8 +246,8 @@ class TimeRange(BaseModel):
 
     @model_validator(mode="after")
     def _ordered(self) -> "TimeRange":
-        if self.end <= self.start:
-            raise ValueError("Each opening period must end after it starts.")
+        if self.end == self.start:
+            raise ValueError("Opening periods must have different start and end times.")
         return self
 
 
@@ -263,6 +263,9 @@ class BusinessHoursIn(BaseModel):
     timezone: str = "Asia/Kolkata"
     weekly_schedule: dict[Weekday, list[TimeRange]]
     holidays: list[Holiday] = Field(default_factory=list, max_length=366)
+    risk_thresholds: dict[str, float] = Field(
+        default_factory=lambda: {"medium": 0.4, "high": 0.7}
+    )
 
     @field_validator("timezone")
     @classmethod
@@ -279,6 +282,15 @@ class BusinessHoursIn(BaseModel):
             for a, b in pairwise(ordered):
                 if b.start < a.end:
                     raise ValueError(f"Opening periods on {day} overlap.")
+        return value
+
+    @field_validator("risk_thresholds")
+    @classmethod
+    def _valid_risk_thresholds(cls, value: dict[str, float]) -> dict[str, float]:
+        if set(value) != {"medium", "high"}:
+            raise ValueError("Set medium and high risk thresholds.")
+        if not (0 <= value["medium"] < value["high"] <= 1):
+            raise ValueError("Risk thresholds must satisfy 0 ≤ medium < high ≤ 1.")
         return value
 
 

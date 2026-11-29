@@ -149,7 +149,7 @@ class SavedView(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     )
     name: Mapped[str] = mapped_column(String(100))
     filters: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
-    sort: Mapped[str] = mapped_column(String(30), default="first_reply_due")
+    sort: Mapped[str] = mapped_column(String(30), default="risk")
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
@@ -292,6 +292,81 @@ class SlaTimer(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     met_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     breached: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paused_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    remaining_minutes: Mapped[int | None] = mapped_column(Integer)
+    cycle: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    latest_risk_score_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sla_risk.id", ondelete="SET NULL")
+    )
+
+
+class EscalationRule(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "escalation_rule"
+    __table_args__ = (UniqueConstraint("tenant_id", "name"),)
+
+    name: Mapped[str] = mapped_column(String(120))
+    condition: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    actions: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+
+class SlaEscalation(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "escalation"
+    __table_args__ = (UniqueConstraint("ticket_id", "rule_id", "level"),)
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE"), index=True
+    )
+    rule_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("escalation_rule.id", ondelete="CASCADE")
+    )
+    level: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    actions_taken: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SlaRisk(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "sla_risk"
+    __table_args__ = (
+        CheckConstraint("probability >= 0 AND probability <= 1", name="probability_range"),
+        CheckConstraint("band IN ('low', 'medium', 'high')", name="band"),
+        Index("ix_sla_risk_ticket_at", "tenant_id", "ticket_id", "at"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE"), index=True
+    )
+    timer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sla_timer.id", ondelete="CASCADE")
+    )
+    model_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("model_version.id", ondelete="SET NULL")
+    )
+    probability: Mapped[float] = mapped_column(Float)
+    band: Mapped[str] = mapped_column(String(10))
+    drivers: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SlaSnapshot(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
+    __tablename__ = "sla_snapshot"
+    __table_args__ = (
+        UniqueConstraint("timer_id", "cycle", "slot_at"),
+        Index("ix_sla_snapshot_tenant_slot", "tenant_id", "slot_at"),
+    )
+
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ticket.id", ondelete="CASCADE")
+    )
+    timer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sla_timer.id", ondelete="CASCADE")
+    )
+    cycle: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    slot_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    features: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    breached: Mapped[bool | None] = mapped_column(Boolean)
+    label_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class NotificationOutbox(UUIDPrimaryKey, Timestamps, TenantScoped, Base):

@@ -353,7 +353,7 @@ All routes require a staff bearer token. Ticket routes require `ticket:read` or
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/tickets` | Filtered cursor queue. Console uses `sort=first_reply_due`; supports status, department, priority, assignee, channel, dates, unassigned, low confidence and text search. |
+| GET | `/tickets` | Filtered cursor queue. Console defaults to `sort=risk` (risk score, then first-reply deadline); supports status, department, priority, assignee, channel, risk band, dates, unassigned, low confidence and text search. |
 | POST | `/tickets/bulk` | Assign, change status/priority, or move department for up to 100 tickets. |
 | POST | `/tickets/{id}/routing-review` | Accept a model route or choose another department with a required reason; writes feedback. |
 | GET | `/tickets/closure-codes` | Active tenant closure codes. |
@@ -373,3 +373,22 @@ All routes require a staff bearer token. Ticket routes require `ticket:read` or
 
 Comment and macro requests accept `expected_revision`. A stale revision returns `409
 ticket_changed`, allowing the console to warn before a reply is sent over newer work.
+
+## SLA engine and breach risk (M11)
+
+SLA administration requires `onboarding:write`; escalation history and ticket risk require
+`ticket:read`. All paths are tenant-scoped.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET / PUT | `/business-hours?department_id=…` | Read or replace tenant-default or department timezone, weekly hours, holiday dates and medium/high risk thresholds. |
+| GET | `/tickets/{id}` | Includes per-timer breach state, risk probability, band and plain-language drivers. |
+| POST | Internal ML `/sla-risk` | Authenticated service endpoint for text-free feature scoring and risk banding. |
+| GET / POST | `/sla/escalation-rules` | List or create rules with a supported condition and action set. |
+| PUT | `/sla/escalation-rules/{rule_id}` | Update one tenant-owned escalation rule. |
+| GET | `/sla/escalations` | Latest 100 escalation records. |
+
+The minute worker marks overdue active timers and checks escalation rules. Every fifth
+minute it writes risk scores; 30-minute feature snapshots are labelled when the timer
+stops or breaches. The current deployment serves the shared logistic baseline until a
+seeded replay has enough labelled snapshots to train a live artifact.

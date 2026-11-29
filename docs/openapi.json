@@ -504,6 +504,13 @@
             "title": "Holidays",
             "type": "array"
           },
+          "risk_thresholds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Risk Thresholds",
+            "type": "object"
+          },
           "timezone": {
             "default": "Asia/Kolkata",
             "title": "Timezone",
@@ -551,6 +558,13 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "risk_thresholds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Risk Thresholds",
+            "type": "object"
           },
           "timezone": {
             "default": "Asia/Kolkata",
@@ -1917,6 +1931,50 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EscalationOut": {
+        "properties": {
+          "actions_taken": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Actions Taken",
+            "type": "array"
+          },
+          "at": {
+            "title": "At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "rule_id": {
+            "format": "uuid",
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ticket_id",
+          "rule_id",
+          "level",
+          "actions_taken",
+          "at"
+        ],
+        "title": "EscalationOut",
         "type": "object"
       },
       "EventOut": {
@@ -4347,6 +4405,86 @@
         "title": "RoutingSettingsUpdate",
         "type": "object"
       },
+      "RuleIn": {
+        "properties": {
+          "actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          },
+          "condition": {
+            "additionalProperties": true,
+            "title": "Condition",
+            "type": "object"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "condition",
+          "actions"
+        ],
+        "title": "RuleIn",
+        "type": "object"
+      },
+      "RuleOut": {
+        "properties": {
+          "actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          },
+          "condition": {
+            "additionalProperties": true,
+            "title": "Condition",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "condition",
+          "actions",
+          "id"
+        ],
+        "title": "RuleOut",
+        "type": "object"
+      },
       "SampleTicket": {
         "properties": {
           "body": {
@@ -4468,8 +4606,9 @@
             "type": "boolean"
           },
           "sort": {
-            "default": "first_reply_due",
+            "default": "risk",
             "enum": [
+              "risk",
               "first_reply_due",
               "created"
             ],
@@ -5517,6 +5656,17 @@
             ],
             "title": "First Reply Due At"
           },
+          "first_reply_remaining_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Reply Remaining Minutes"
+          },
           "first_responded_at": {
             "anyOf": [
               {
@@ -5621,6 +5771,38 @@
             "additionalProperties": true,
             "title": "Routing Explanation",
             "type": "object"
+          },
+          "sla_risk_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Risk Band"
+          },
+          "sla_risk_drivers": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Sla Risk Drivers",
+            "type": "array"
+          },
+          "sla_risk_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Risk Probability"
           },
           "sla_timers": {
             "items": {
@@ -5803,6 +5985,17 @@
             ],
             "title": "First Reply Due At"
           },
+          "first_reply_remaining_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Reply Remaining Minutes"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5843,6 +6036,38 @@
               }
             ],
             "title": "Routing Confidence"
+          },
+          "sla_risk_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Risk Band"
+          },
+          "sla_risk_drivers": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Sla Risk Drivers",
+            "type": "array"
+          },
+          "sla_risk_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Risk Probability"
           },
           "status": {
             "enum": [
@@ -5971,13 +6196,50 @@
               }
             ],
             "title": "Met At"
+          },
+          "remaining_minutes": {
+            "title": "Remaining Minutes",
+            "type": "integer"
+          },
+          "risk_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Band"
+          },
+          "risk_drivers": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Risk Drivers",
+            "type": "array"
+          },
+          "risk_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Probability"
           }
         },
         "required": [
           "kind",
           "due_at",
           "met_at",
-          "breached"
+          "breached",
+          "remaining_minutes"
         ],
         "title": "TimerOut",
         "type": "object"
@@ -7420,6 +7682,25 @@
     "/api/v1/business-hours": {
       "get": {
         "operationId": "get_business_hours",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "department_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7464,6 +7745,25 @@
       },
       "put": {
         "operationId": "replace_business_hours",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "department_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13362,6 +13662,228 @@
         ]
       }
     },
+    "/api/v1/sla/escalation-rules": {
+      "get": {
+        "operationId": "list_rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "title": "Response List Rules",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Rules",
+        "tags": [
+          "sla"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Rule",
+        "tags": [
+          "sla"
+        ]
+      }
+    },
+    "/api/v1/sla/escalation-rules/{rule_id}": {
+      "put": {
+        "operationId": "update_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Rule",
+        "tags": [
+          "sla"
+        ]
+      }
+    },
+    "/api/v1/sla/escalations": {
+      "get": {
+        "operationId": "list_escalations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EscalationOut"
+                  },
+                  "title": "Response List Escalations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Escalations",
+        "tags": [
+          "sla"
+        ]
+      }
+    },
     "/api/v1/starter-templates": {
       "get": {
         "operationId": "list_starter_templates",
@@ -14190,6 +14712,23 @@
           },
           {
             "in": "query",
+            "name": "risk_band",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(low|medium|high)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk Band"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_only",
             "required": false,
             "schema": {
@@ -14203,8 +14742,8 @@
             "name": "sort",
             "required": false,
             "schema": {
-              "default": "created",
-              "pattern": "^(first_reply_due|created)$",
+              "default": "risk",
+              "pattern": "^(risk|first_reply_due|created)$",
               "title": "Sort",
               "type": "string"
             }

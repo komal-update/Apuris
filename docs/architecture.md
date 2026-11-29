@@ -825,8 +825,8 @@ flowchart LR
   O --> M[Optional email]
 ```
 
-The queue explicitly requests first-reply-deadline order until M11 supplies breach-risk
-scores. It supports department-safe filters, full-text search, saved views, cursor pages
+The queue orders by the latest breach-risk score and uses first-reply deadline as a
+tie-breaker. It supports department-safe filters, full-text search, saved views, cursor pages
 and bulk mutations. Every mutation still goes through `services/tickets.py`, so state
 validation, audit events and durable domain events cannot diverge between single and bulk
 actions. A short-lived live token authenticates the staff WebSocket; durable ticket changes
@@ -850,3 +850,46 @@ changes, triage decisions and explicit routing acceptance record the prediction,
 actor, source and reason. Resolving requires an active tenant closure code; duplicate merge
 moves comments and attachments through the ticket service and resolves the source as
 `Duplicate`.
+
+## Business-time SLA and breach risk (M11)
+
+```mermaid
+flowchart LR
+  C[Ticket created or changed] --> B[Business-time calculator]
+  B --> T[(sla_timer: due, pause, cycle)]
+  T --> S[Five-minute scorer]
+  S --> R[(sla_risk + timer latest score)]
+  S --> P[(sla_snapshot every 30 minutes)]
+  M[First reply, resolution, breach] --> P
+  P --> L[Offline chronological model training and evaluation]
+  E[Minute scheduler] --> D[Breach detector with advisory lock]
+  D --> V[(domain_event)]
+  D --> X[Escalation rules]
+  X --> N[Lead notification / priority / queue]
+```
+
+Deadlines use the department schedule when configured and otherwise the tenant default.
+The arithmetic walks real UTC minutes while checking local weekdays, overnight periods,
+holidays and DST. Waiting-on-customer pauses retain remaining business minutes; priority
+and department changes recalculate active targets. Reopening starts a new resolution timer
+cycle so its snapshots keep independent labels. A public first agent reply and resolution
+stop their respective timers. Detection and snapshot insertion are transaction-safe and
+idempotent across workers.
+
+The current scorer is a shared, text-free logistic baseline. `relay_ml.sla` contains
+chronological training support for calibrated logistic and histogram gradient-boosting
+models. Run `python -m app.jobs.sla_training <tenant-uuid>` after labelled replay data
+exists to compare and register the best tenant model. Snapshot rows store only numeric/categorical features and receive their eventual
+breach label when a timer stops or breaches. The pooled startup model and the 15% replay
+evaluation need the fictional seeded ticket corpus before their metrics can be reported.
+
+```mermaid
+erDiagram
+  business_hours ||--o{ sla_policy : schedules
+  ticket ||--o{ sla_timer : tracks
+  sla_timer ||--o{ sla_snapshot : samples
+  sla_timer ||--o{ sla_risk : scores
+  sla_timer o|--o| sla_risk : latest_score
+  escalation_rule ||--o{ escalation : fires
+  ticket ||--o{ escalation : escalates
+```

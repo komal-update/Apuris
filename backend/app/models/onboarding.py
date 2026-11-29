@@ -78,6 +78,9 @@ class BusinessHours(UUIDPrimaryKey, Timestamps, TenantScoped, Base):
     weekly_schedule: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     # [{"date": "2026-01-26", "name": "Republic Day"}]
     holidays: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    risk_thresholds: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=lambda: {"medium": 0.4, "high": 0.7}, server_default='{"medium":0.4,"high":0.7}'
+    )
 
 
 class SlaPolicy(UUIDPrimaryKey, Timestamps, TenantScoped, Base):

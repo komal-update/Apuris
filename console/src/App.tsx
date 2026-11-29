@@ -23,6 +23,7 @@ import { IssueTreePage } from "./pages/tree/IssueTreePage";
 import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
 import { TicketListPage } from "./pages/tickets/TicketListPage";
 import { RoutingPage } from "./pages/RoutingPage";
+import { SlaSettingsPage } from "./pages/SlaSettingsPage";
 import { makeQueryClient } from "./queryClient";
 
 // Component gallery for checking tokens, focus states and both themes; dev builds only.
@@ -80,6 +81,7 @@ export function AppRoutes() {
         <Route path="tickets" element={<TicketListPage />} />
         <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
         <Route path="routing" element={<RoutingPage />} />
+        <Route path="sla" element={<SlaSettingsPage />} />
         <Route path="team" element={<TeamPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

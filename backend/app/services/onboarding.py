@@ -402,16 +402,28 @@ async def replace_sla(
     return await list_sla(db)
 
 
-async def get_business_hours(db: AsyncSession, tenant_id: uuid.UUID) -> BusinessHours:
+async def get_business_hours(
+    db: AsyncSession, tenant_id: uuid.UUID, department_id: uuid.UUID | None = None
+) -> BusinessHours:
     hours = (
-        await db.execute(select(BusinessHours).where(BusinessHours.department_id.is_(None)))
+        await db.execute(
+            select(BusinessHours).where(
+                BusinessHours.tenant_id == tenant_id,
+                BusinessHours.department_id == department_id
+                if department_id is not None
+                else BusinessHours.department_id.is_(None),
+            )
+        )
     ).scalar_one_or_none()
     if hours is None:
+        inherited = await get_business_hours(db, tenant_id) if department_id else None
         hours = BusinessHours(
             tenant_id=tenant_id,
-            timezone=DEFAULT_TIMEZONE,
-            weekly_schedule=DEFAULT_SCHEDULE,
-            holidays=[],
+            department_id=department_id,
+            timezone=inherited.timezone if inherited else DEFAULT_TIMEZONE,
+            weekly_schedule=inherited.weekly_schedule if inherited else DEFAULT_SCHEDULE,
+            holidays=inherited.holidays if inherited else [],
+            risk_thresholds=inherited.risk_thresholds if inherited else {"medium": 0.4, "high": 0.7},
         )
         db.add(hours)
         await db.flush()
@@ -419,12 +431,17 @@ async def get_business_hours(db: AsyncSession, tenant_id: uuid.UUID) -> Business
 
 
 async def replace_business_hours(
-    db: AsyncSession, tenant_id: uuid.UUID, data: dict[str, Any], actor: Actor
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    data: dict[str, Any],
+    actor: Actor,
+    department_id: uuid.UUID | None = None,
 ) -> BusinessHours:
-    hours = await get_business_hours(db, tenant_id)
+    hours = await get_business_hours(db, tenant_id, department_id)
     hours.timezone = data["timezone"]
     hours.weekly_schedule = data["weekly_schedule"]
     hours.holidays = data["holidays"]
+    hours.risk_thresholds = data.get("risk_thresholds", hours.risk_thresholds)
     audit.record(
         db,
         tenant_id=tenant_id,

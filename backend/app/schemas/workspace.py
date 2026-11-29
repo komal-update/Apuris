@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class SavedViewIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     filters: dict[str, Any] = Field(default_factory=dict)
-    sort: Literal["first_reply_due", "created"] = "first_reply_due"
+    sort: Literal["risk", "first_reply_due", "created"] = "risk"
     shared: bool = False
     is_default: bool = False
 
