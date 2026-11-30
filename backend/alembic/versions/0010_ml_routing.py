@@ -24,14 +24,14 @@ def _rls(table: str, global_rows: bool = False) -> None:
     if global_rows:
         op.execute(
             f'CREATE POLICY tenant_isolation ON "{table}" '
-            "USING (tenant_id IS NULL OR tenant_id = relay_current_tenant()) "
-            "WITH CHECK (tenant_id IS NULL OR tenant_id = relay_current_tenant())"
+            "USING (tenant_id IS NULL OR tenant_id = apuris_current_tenant()) "
+            "WITH CHECK (tenant_id IS NULL OR tenant_id = apuris_current_tenant())"
         )
     else:
         op.execute(
             f'CREATE POLICY tenant_isolation ON "{table}" '
-            "USING (tenant_id = relay_current_tenant()) "
-            "WITH CHECK (tenant_id = relay_current_tenant())"
+            "USING (tenant_id = apuris_current_tenant()) "
+            "WITH CHECK (tenant_id = apuris_current_tenant())"
         )
     op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {get_settings().app_db_role}")
 

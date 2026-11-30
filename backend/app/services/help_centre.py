@@ -281,7 +281,7 @@ PHRASES_PER_ISSUE = 12
 
 async def _phrases(db: AsyncSession, node: IssueNode) -> str:
     """Keywords plus distinct, redacted phrasings from the issue's most typical tickets."""
-    from relay_ml.text import clean_ticket
+    from apuris_ml.text import clean_ticket
 
     q = (
         select(HistoricalTicket.subject, HistoricalTicket.body)

@@ -80,7 +80,7 @@ from app.services import sla_engine, tickets
 from app.services.audit import Actor
 from app.services.tickets import TRANSITIONS, FileRef, NewTicket, TicketFilters
 
-logger = logging.getLogger("relay.api.tickets")
+logger = logging.getLogger("apuris.api.tickets")
 
 router = APIRouter(tags=["tickets"])
 portal_router = APIRouter(prefix="/portal/tickets", tags=["portal-tickets"])

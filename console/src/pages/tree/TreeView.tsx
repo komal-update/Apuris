@@ -1,4 +1,4 @@
-import { Badge, useToast } from "@relay/ui";
+import { Badge, useToast } from "@apuris/ui";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 
 import { errorMessage } from "../../lib/forms";

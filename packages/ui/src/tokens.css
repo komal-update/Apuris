@@ -1,5 +1,5 @@
 /*
- * Relay design tokens. Light theme is the default; dark applies when the user's OS
+ * Apuris design tokens. Light theme is the default; dark applies when the user's OS
  * prefers it (unless data-theme="light" is set) or when data-theme="dark" is set.
  * The two dark blocks below must stay identical (enforced by tokens.test.ts), and
  * every text/surface pairing is checked for WCAG AA contrast in both themes.

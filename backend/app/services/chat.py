@@ -8,7 +8,7 @@ from datetime import timedelta
 from typing import Any
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from relay_ml.text import redact
+from apuris_ml.text import redact
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -103,7 +103,7 @@ async def message(
         if config and config.retain_original:
             secret = get_settings().jwt_secret.get_secret_value().encode()
             key = hmac.digest(
-                secret, b"relay-chat-original-v1:" + session.tenant_id.bytes, "sha256"
+                secret, b"apuris-chat-original-v1:" + session.tenant_id.bytes, "sha256"
             )
             nonce = secrets.token_bytes(12)
             encrypted = nonce + AESGCM(key).encrypt(nonce, text.encode(), session.id.bytes)

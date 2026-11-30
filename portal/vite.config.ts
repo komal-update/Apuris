@@ -31,7 +31,7 @@ function widgetPolicy(): Plugin {
     res.end("This widget is unavailable.");
   };
   return {
-    name: "relay-widget-frame-policy",
+    name: "apuris-widget-frame-policy",
     configureServer(server) {
       server.middlewares.use(applyPolicy);
     },
@@ -43,12 +43,12 @@ function widgetPolicy(): Plugin {
 
 export default defineConfig({
   plugins: [react(), widgetPolicy()],
-  // Scan the app and the source-linked @relay/ui package at startup, so Vite knows every
+  // Scan the app and the source-linked @apuris/ui package at startup, so Vite knows every
   // dependency before the first request. Otherwise a cold dev server (CI) discovers
   // some on the first page load, re-bundles and answers "504 Outdated Optimize Dep".
   optimizeDeps: {
     entries: ["index.html", "src/**/*.tsx", "../packages/ui/src/**/*.tsx"],
-    include: ["@relay/ui > react-markdown"],
+    include: ["@apuris/ui > react-markdown"],
   },
   server: {
     host: true,

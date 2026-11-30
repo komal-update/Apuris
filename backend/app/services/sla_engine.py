@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import joblib  # type: ignore[import-untyped]
-from relay_ml.sla import (
+from apuris_ml.sla import (
     RISK_FEATURES,
     add_business_minutes,
     baseline_risk_score,
@@ -223,7 +223,7 @@ async def stop(db: AsyncSession, ticket: Ticket, kind: str, at: datetime) -> Non
 async def breached(db: AsyncSession, tenant_id: uuid.UUID, at: datetime | None = None) -> int:
     """Mark due running timers; the transaction advisory lock makes workers exclusive."""
     now = at or utcnow()
-    lock = await db.execute(text("SELECT pg_try_advisory_xact_lock(hashtext('relay-sla-breach'))"))
+    lock = await db.execute(text("SELECT pg_try_advisory_xact_lock(hashtext('apuris-sla-breach'))"))
     if not lock.scalar_one():
         return 0
     rows = await db.execute(

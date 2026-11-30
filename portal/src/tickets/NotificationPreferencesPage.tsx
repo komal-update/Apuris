@@ -1,4 +1,4 @@
-import { Button } from "@relay/ui";
+import { Button } from "@apuris/ui";
 import { useEffect, useState } from "react";
 
 import { Breadcrumbs } from "../help/Breadcrumbs";

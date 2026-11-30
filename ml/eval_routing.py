@@ -17,15 +17,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from relay_ml.embed import get_embedder
-from relay_ml.routing.classifiers import EmbedLR, TfidfLR
-from relay_ml.routing.training import (
+from apuris_ml.embed import get_embedder
+from apuris_ml.routing.classifiers import EmbedLR, TfidfLR
+from apuris_ml.routing.training import (
     RoutingExample,
     _metrics,
     dedupe_embeddings,
     split_by_time,
 )
-from relay_ml.routing.zeroshot import DepartmentProfile, ZeroShot
+from apuris_ml.routing.zeroshot import DepartmentProfile, ZeroShot
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "infra/seed/tunewave_tickets.csv"

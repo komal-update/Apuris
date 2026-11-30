@@ -1,4 +1,4 @@
-import { ApiError } from "@relay/api-client";
+import { ApiError } from "@apuris/api-client";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 /**
@@ -30,7 +30,7 @@ export function errorMessage(error: unknown): string {
     : "Something went wrong.";
 }
 
-const WORKSPACE_KEY = "relay.workspace";
+const WORKSPACE_KEY = "apuris.workspace";
 
 export function rememberedWorkspace(): string {
   try {

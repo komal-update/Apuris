@@ -1,5 +1,5 @@
-import { ApiError, unwrap } from "@relay/api-client";
-import { Badge, Button, Card, Checkbox, Input, Select, Textarea, useToast } from "@relay/ui";
+import { ApiError, unwrap } from "@apuris/api-client";
+import { Badge, Button, Card, Checkbox, Input, Select, Textarea, useToast } from "@apuris/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -62,7 +62,7 @@ export function DepartmentsStep({ state, canEdit }: { state: OnboardingState; ca
     <div className={styles.stepBody}>
       <Card
         title="Departments"
-        description="The teams tickets are routed to. Rename, merge or add them, and write a one-line description for each: Relay uses it to route new tickets automatically."
+        description="The teams tickets are routed to. Rename, merge or add them, and write a one-line description for each: Apuris uses it to route new tickets automatically."
       >
         {departments.isPending || prefill.isPending ? (
           <p role="status">Loading departments…</p>

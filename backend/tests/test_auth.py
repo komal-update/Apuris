@@ -32,7 +32,7 @@ async def test_signup_creates_tenant_owner_and_roles(client):
     assert "onboarding:write" in data["permissions"]
     assert data["expires_in"] == 900
     cookie = resp.headers["set-cookie"]
-    assert "relay_refresh=" in cookie
+    assert "apuris_refresh=" in cookie
     assert "HttpOnly" in cookie
     assert "Secure" in cookie
     assert "SameSite=lax" in cookie
@@ -179,10 +179,10 @@ async def test_expired_access_token_is_rejected(client, monkeypatch):
 async def test_refresh_rotates_the_cookie(client):
     ws = await signup(client)
     first = ws.refresh_cookie
-    client.cookies.set("relay_refresh", first)
+    client.cookies.set("apuris_refresh", first)
     resp = await client.post("/api/v1/auth/refresh")
     assert resp.status_code == 200, resp.text
-    second = resp.cookies.get("relay_refresh")
+    second = resp.cookies.get("apuris_refresh")
     assert second
     assert second != first
     me = await client.get(
@@ -196,28 +196,28 @@ async def test_reusing_a_rotated_refresh_token_revokes_the_session(client, monke
 
     monkeypatch.setattr(auth_service, "ROTATION_GRACE", auth_service.timedelta(0))
     ws = await signup(client)
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     resp = await client.post("/api/v1/auth/refresh")
-    newest = resp.cookies.get("relay_refresh")
+    newest = resp.cookies.get("apuris_refresh")
     client.cookies.clear()
 
-    client.cookies.set("relay_refresh", ws.refresh_cookie)  # the stolen, older token
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)  # the stolen, older token
     resp = await client.post("/api/v1/auth/refresh")
     assert resp.status_code == 401
     assert resp.json()["error"]["code"] == "session_expired"
     client.cookies.clear()
 
-    client.cookies.set("relay_refresh", newest)  # the legitimate one is dead too
+    client.cookies.set("apuris_refresh", newest)  # the legitimate one is dead too
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
     assert (await client.get("/api/v1/auth/me", headers=ws.headers)).status_code == 401
 
 
 async def test_concurrent_refresh_within_grace_window_is_tolerated(client):
     ws = await signup(client)
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     assert (await client.post("/api/v1/auth/refresh")).status_code == 200
     client.cookies.clear()
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     resp = await client.post("/api/v1/auth/refresh")
     assert resp.status_code == 200
     assert "set-cookie" not in resp.headers
@@ -228,18 +228,18 @@ async def test_concurrent_refresh_within_grace_window_is_tolerated(client):
 )
 async def test_refresh_without_a_valid_cookie(client, cookie):
     if cookie:
-        client.cookies.set("relay_refresh", cookie)
+        client.cookies.set("apuris_refresh", cookie)
     resp = await client.post("/api/v1/auth/refresh")
     assert resp.status_code == 401
 
 
 async def test_logout_revokes_the_session(client):
     ws = await signup(client)
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     resp = await client.post("/api/v1/auth/logout")
     assert resp.status_code == 204
-    assert 'relay_refresh=""' in resp.headers["set-cookie"]
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    assert 'apuris_refresh=""' in resp.headers["set-cookie"]
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
     assert (await client.get("/api/v1/auth/me", headers=ws.headers)).status_code == 401
 
@@ -369,7 +369,7 @@ async def test_suspending_a_tenant_ends_existing_sessions(client):
         "/api/v1/portal/auth/login",
         json={"workspace": ws.slug, "email": "c@x.test", "password": PASSWORD},
     )
-    portal_cookie = customer.cookies.get("relay_portal_refresh")
+    portal_cookie = customer.cookies.get("apuris_portal_refresh")
     customer_headers = {"Authorization": f"Bearer {customer.json()['access_token']}"}
     client.cookies.clear()
 
@@ -379,9 +379,9 @@ async def test_suspending_a_tenant_ends_existing_sessions(client):
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "tenant_suspended"
     assert (await client.get("/api/v1/portal/me", headers=customer_headers)).status_code == 403
-    client.cookies.set("relay_refresh", ws.refresh_cookie)
+    client.cookies.set("apuris_refresh", ws.refresh_cookie)
     resp = await client.post("/api/v1/auth/refresh")
     assert resp.json()["error"]["code"] == "tenant_suspended"
     client.cookies.clear()
-    client.cookies.set("relay_portal_refresh", portal_cookie)
+    client.cookies.set("apuris_portal_refresh", portal_cookie)
     assert (await client.post("/api/v1/portal/auth/refresh")).status_code == 403

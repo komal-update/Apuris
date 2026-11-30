@@ -1,4 +1,4 @@
-import { Badge } from "@relay/ui";
+import { Badge } from "@apuris/ui";
 import { Link } from "react-router-dom";
 
 import { Breadcrumbs } from "../help/Breadcrumbs";

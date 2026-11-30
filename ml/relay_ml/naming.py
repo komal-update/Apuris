@@ -221,7 +221,7 @@ def slugify(text: str, taken: set[str] | None = None, limit: int = 60) -> str:
 
 def naming_subject(subject: str | None) -> str:
     """A ticket subject made safe for use as a title (redacted, no "Re:" prefixes)."""
-    from relay_ml.text import redact
+    from apuris_ml.text import redact
 
     text = re.sub(r"^\s*(?:(?:re|fwd?|aw)\s*:\s*)+", "", subject or "", flags=re.IGNORECASE)
     return redact(text).strip()

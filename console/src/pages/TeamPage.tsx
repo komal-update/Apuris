@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { unwrap, type Schemas } from "@relay/api-client";
-import { Badge, Button, Card, Input, Select, Table, useToast } from "@relay/ui";
+import { unwrap, type Schemas } from "@apuris/api-client";
+import { Badge, Button, Card, Input, Select, Table, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -171,7 +171,7 @@ export function TeamPage() {
           { key: "last", header: "Last sign-in", render: (m) => formatDate(m.last_login_at) },
           {
             key: "actions",
-            header: <span className="relay-visually-hidden">Actions</span>,
+            header: <span className="apuris-visually-hidden">Actions</span>,
             align: "right",
             render: (m) =>
               editable(m) ? (
@@ -199,7 +199,7 @@ export function TeamPage() {
           { key: "expires", header: "Expires", render: (i) => formatDate(i.expires_at) },
           {
             key: "actions",
-            header: <span className="relay-visually-hidden">Actions</span>,
+            header: <span className="apuris-visually-hidden">Actions</span>,
             align: "right",
             render: (i) =>
               canWrite ? (

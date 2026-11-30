@@ -1,4 +1,4 @@
-import type { Schemas } from "@relay/api-client";
+import type { Schemas } from "@apuris/api-client";
 import { createContext, useContext } from "react";
 
 export type Branding = Schemas["PortalBranding"];

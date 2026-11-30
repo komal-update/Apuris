@@ -1,4 +1,4 @@
-from relay_ml.text import clean_ticket, is_near_empty, redact, strip_reply_noise
+from apuris_ml.text import clean_ticket, is_near_empty, redact, strip_reply_noise
 
 
 def test_redacts_contact_details_and_ids():

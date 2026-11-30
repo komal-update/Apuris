@@ -1,4 +1,4 @@
-import { unwrap, type Schemas } from "@relay/api-client";
+import { unwrap, type Schemas } from "@apuris/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, session } from "../api";

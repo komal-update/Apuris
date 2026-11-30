@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 export type ThemePreference = "light" | "dark" | "system";
 
-const STORAGE_KEY = "relay.theme";
+const STORAGE_KEY = "apuris.theme";
 
 /** Apply a theme to <html>. "system" removes the override and follows the OS. */
 export function applyTheme(pref: ThemePreference, root: HTMLElement = document.documentElement) {

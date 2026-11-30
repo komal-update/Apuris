@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Badge, Button } from "@apuris/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";

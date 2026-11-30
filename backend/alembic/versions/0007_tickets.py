@@ -46,7 +46,7 @@ depends_on: str | Sequence[str] | None = None
 # The beat process (app/beat.py) visits every active tenant; without a tenant context
 # RLS hides the tenant table, so it asks this owner-run function for the IDs only.
 ACTIVE_TENANTS_FN = """
-CREATE OR REPLACE FUNCTION relay_active_tenant_ids() RETURNS SETOF uuid
+CREATE OR REPLACE FUNCTION apuris_active_tenant_ids() RETURNS SETOF uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT id FROM tenant WHERE status = 'active'
 $$;
@@ -413,8 +413,8 @@ def upgrade() -> None:
     role = get_settings().app_db_role
     op.execute(f'REVOKE UPDATE, DELETE ON "domain_event" FROM "{role}"')
     op.execute(ACTIVE_TENANTS_FN)
-    op.execute("REVOKE ALL ON FUNCTION relay_active_tenant_ids() FROM PUBLIC")
-    op.execute(f'GRANT EXECUTE ON FUNCTION relay_active_tenant_ids() TO "{role}"')
+    op.execute("REVOKE ALL ON FUNCTION apuris_active_tenant_ids() FROM PUBLIC")
+    op.execute(f'GRANT EXECUTE ON FUNCTION apuris_active_tenant_ids() TO "{role}"')
 
     permission = sa.table(
         "permission", sa.column("code", sa.String), sa.column("description", sa.String)
@@ -433,7 +433,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP FUNCTION IF EXISTS relay_active_tenant_ids()")
+    op.execute("DROP FUNCTION IF EXISTS apuris_active_tenant_ids()")
     op.execute(
         sa.text(
             "DELETE FROM role_permission WHERE permission_id IN "

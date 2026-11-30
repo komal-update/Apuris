@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Button, Checkbox, Input, Select, Textarea } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Button, Checkbox, Input, Select, Textarea } from "@apuris/ui";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 

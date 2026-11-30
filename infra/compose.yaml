@@ -1,18 +1,18 @@
-# Relay development stack. Paths are relative to the repo root (see /compose.yaml).
+# Apuris development stack. Paths are relative to the repo root (see /compose.yaml).
 # Values come from /.env (copy /.env.example); every variable has a dev default.
 
 x-backend-env: &backend-env
   ENV: dev
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_JSON: ${LOG_JSON:-true}
-  DATABASE_URL: postgresql+asyncpg://relay_app:${RELAY_APP_PASSWORD:-relay_app}@postgres:5432/relay
-  MIGRATION_DATABASE_URL: postgresql+psycopg://relay_owner:${RELAY_OWNER_PASSWORD:-relay_owner}@postgres:5432/relay
+  DATABASE_URL: postgresql+asyncpg://apuris_app:${APURIS_APP_PASSWORD:-apuris_app}@postgres:5432/apuris
+  MIGRATION_DATABASE_URL: postgresql+psycopg://apuris_owner:${APURIS_OWNER_PASSWORD:-apuris_owner}@postgres:5432/apuris
   REDIS_URL: redis://redis:6379/0
   S3_ENDPOINT_URL: http://minio:9000
   S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
-  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-relay}
-  S3_SECRET_KEY: ${S3_SECRET_KEY:-relay-dev-secret}
-  S3_BUCKET: ${S3_BUCKET:-relay-uploads}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-apuris}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-apuris-dev-secret}
+  S3_BUCKET: ${S3_BUCKET:-apuris-uploads}
   JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-0123456789abcdef}
   EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
   # The Vite dev servers proxy /api and add X-Forwarded-For with the browser's IP.
@@ -20,19 +20,19 @@ x-backend-env: &backend-env
   CONSOLE_BASE_URL: ${CONSOLE_BASE_URL:-http://localhost:5173}
   PORTAL_BASE_DOMAIN: ${PORTAL_BASE_DOMAIN:-localhost:5174}
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
-  RELAY_LLM_PROVIDER: ${RELAY_LLM_PROVIDER:-none}
-  RELAY_LLM_MODEL: ${RELAY_LLM_MODEL:-}
-  RELAY_LLM_API_KEY: ${RELAY_LLM_API_KEY:-}
-  RELAY_LLM_BASE_URL: ${RELAY_LLM_BASE_URL:-}
+  APURIS_LLM_PROVIDER: ${APURIS_LLM_PROVIDER:-none}
+  APURIS_LLM_MODEL: ${APURIS_LLM_MODEL:-}
+  APURIS_LLM_API_KEY: ${APURIS_LLM_API_KEY:-}
+  APURIS_LLM_BASE_URL: ${APURIS_LLM_BASE_URL:-}
   ML_SERVICE_URL: http://ml-service:8001
-  ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-relay-ml-development-token}
+  ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-apuris-ml-development-token}
 
 x-backend: &backend
   build:
     # The repo root, so the image can include the ml/ package next to backend/.
     context: .
     dockerfile: infra/docker/backend.Dockerfile
-  image: relay-backend:dev
+  image: apuris-backend:dev
   env_file:
     - path: .env
       required: false
@@ -44,13 +44,13 @@ x-backend: &backend
     - ./tests:/tests:ro
     - ./infra/seed:/seed
     # Sentence-transformers model cache (~470 MB, downloaded on first use).
-    - hfcache:/home/relay/.cache/huggingface
+    - hfcache:/home/apuris/.cache/huggingface
 
 x-web: &web
   build:
     context: .
     dockerfile: infra/docker/web.Dockerfile
-  image: relay-web:dev
+  image: apuris-web:dev
   environment:
     VITE_API_PROXY: http://backend:8000
     WEB_MODE: ${WEB_MODE:-dev}
@@ -71,8 +71,8 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      RELAY_OWNER_PASSWORD: ${RELAY_OWNER_PASSWORD:-relay_owner}
-      RELAY_APP_PASSWORD: ${RELAY_APP_PASSWORD:-relay_app}
+      APURIS_OWNER_PASSWORD: ${APURIS_OWNER_PASSWORD:-apuris_owner}
+      APURIS_APP_PASSWORD: ${APURIS_APP_PASSWORD:-apuris_app}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -81,7 +81,7 @@ services:
       - pgvector-data:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d relay"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d apuris"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -102,8 +102,8 @@ services:
     image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-relay}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-relay-dev-secret}
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-apuris}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-apuris-dev-secret}
     ports:
       - "${MINIO_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -174,8 +174,8 @@ services:
       - -c
       - >-
         if [ "$$WEB_MODE" = preview ];
-        then pnpm --filter @relay/console build && pnpm --filter @relay/console preview --host;
-        else pnpm --filter @relay/console dev; fi
+        then pnpm --filter @apuris/console build && pnpm --filter @apuris/console preview --host;
+        else pnpm --filter @apuris/console dev; fi
     ports:
       - "${CONSOLE_PORT:-5173}:5173"
     depends_on:
@@ -190,8 +190,8 @@ services:
       - -c
       - >-
         if [ "$$WEB_MODE" = preview ];
-        then pnpm --filter @relay/portal build && pnpm --filter @relay/portal preview --host;
-        else pnpm --filter @relay/portal dev; fi
+        then pnpm --filter @apuris/portal build && pnpm --filter @apuris/portal preview --host;
+        else pnpm --filter @apuris/portal dev; fi
     ports:
       - "${PORTAL_PORT:-5174}:5174"
     depends_on:

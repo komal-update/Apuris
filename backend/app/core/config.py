@@ -15,25 +15,25 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
 
-    # Runtime connection: the non-owner `relay_app` role, subject to row-level security.
-    database_url: str = "postgresql+asyncpg://relay_app:relay_app@localhost:5432/relay"
-    # Migrations and seeding: the `relay_owner` role that owns the tables.
+    # Runtime connection: the non-owner `apuris_app` role, subject to row-level security.
+    database_url: str = "postgresql+asyncpg://apuris_app:apuris_app@localhost:5432/apuris"
+    # Migrations and seeding: the `apuris_owner` role that owns the tables.
     migration_database_url: str = (
-        "postgresql+psycopg://relay_owner:relay_owner@localhost:5432/relay"
+        "postgresql+psycopg://apuris_owner:apuris_owner@localhost:5432/apuris"
     )
-    app_db_role: str = "relay_app"
+    app_db_role: str = "apuris_app"
     db_pool_size: int = 10
 
     redis_url: str = "redis://localhost:6379/0"
-    rq_queue: str = "relay-default"
+    rq_queue: str = "apuris-default"
 
     s3_endpoint_url: str = "http://localhost:9000"
     # Host the browser uses for presigned URLs; the signature covers the host, so it
     # must be the address the browser reaches MinIO at, not the in-cluster one.
     s3_public_endpoint_url: str = "http://localhost:9000"
-    s3_access_key: str = "relay"
-    s3_secret_key: SecretStr = SecretStr("relay-dev-secret")
-    s3_bucket: str = "relay-uploads"
+    s3_access_key: str = "apuris"
+    s3_secret_key: SecretStr = SecretStr("apuris-dev-secret")
+    s3_bucket: str = "apuris-uploads"
     s3_region: str = "us-east-1"
     # "memory" keeps objects in-process; only for tests.
     storage_backend: Literal["s3", "memory"] = "s3"
@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     # --- Email --------------------------------------------------------------------
     # "console" logs emails (development); "smtp" sends them; "memory" is for tests.
     email_backend: Literal["console", "smtp", "memory"] = "console"
-    email_from: str = "Relay <no-reply@relay.local>"
+    email_from: str = "Apuris <no-reply@apuris.local>"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None
@@ -101,7 +101,7 @@ class Settings(BaseSettings):
     # Stage M9 inference is a separate FastAPI service in compose. Local API tests
     # exercise the configured RuleRouter fallback when that optional service is absent.
     ml_service_url: str = "http://localhost:8001"
-    ml_service_token: SecretStr = SecretStr("relay-ml-development-token")
+    ml_service_token: SecretStr = SecretStr("apuris-ml-development-token")
 
     @property
     def sync_database_url(self) -> str:

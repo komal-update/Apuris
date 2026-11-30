@@ -13,11 +13,11 @@ from typing import Any
 import joblib  # type: ignore[import-untyped]
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from relay_ml.embed import get_embedder
-from relay_ml.routing.classifiers import EmbedLR, SupervisedClassifier
-from relay_ml.routing.zeroshot import DepartmentProfile, ZeroShot
-from relay_ml.sla import baseline_risk_score
-from relay_ml.text import redact
+from apuris_ml.embed import get_embedder
+from apuris_ml.routing.classifiers import EmbedLR, SupervisedClassifier
+from apuris_ml.routing.zeroshot import DepartmentProfile, ZeroShot
+from apuris_ml.sla import baseline_risk_score
+from apuris_ml.text import redact
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +33,7 @@ from app.models import (
 )
 from app.services import help_centre
 
-logger = logging.getLogger("relay.ml_service")
+logger = logging.getLogger("apuris.ml_service")
 DB = Depends(get_db)
 MODEL_CACHE: OrderedDict[str, Any] = OrderedDict()
 MODEL_CACHE_SIZE = 16
@@ -86,7 +86,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Relay ML Service", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Apuris ML Service", version="0.1.0", lifespan=lifespan)
 
 
 def _authorize(key: str | None, tenant_header: str | None, tenant_id: uuid.UUID) -> None:
@@ -200,8 +200,8 @@ async def healthz() -> dict[str, str]:
 @app.post("/sla-risk", response_model=SlaRiskOut)
 async def sla_risk(
     body: SlaRiskIn,
-    service_key: str | None = Header(default=None, alias="X-Relay-ML-Key"),
-    tenant_header: str | None = Header(default=None, alias="X-Relay-Tenant-ID"),
+    service_key: str | None = Header(default=None, alias="X-Apuris-ML-Key"),
+    tenant_header: str | None = Header(default=None, alias="X-Apuris-Tenant-ID"),
 ) -> SlaRiskOut:
     _authorize(service_key, tenant_header, body.tenant_id)
     if not 0 <= body.thresholds.get("medium", -1) < body.thresholds.get("high", 2) <= 1:
@@ -226,8 +226,8 @@ async def sla_risk(
 async def classify(
     body: ClassifyIn,
     db: AsyncSession = DB,
-    service_key: str | None = Header(default=None, alias="X-Relay-ML-Key"),
-    tenant_header: str | None = Header(default=None, alias="X-Relay-Tenant-ID"),
+    service_key: str | None = Header(default=None, alias="X-Apuris-ML-Key"),
+    tenant_header: str | None = Header(default=None, alias="X-Apuris-Tenant-ID"),
 ) -> ClassifyOut:
     _authorize(service_key, tenant_header, body.tenant_id)
     await bind_tenant(db, body.tenant_id)

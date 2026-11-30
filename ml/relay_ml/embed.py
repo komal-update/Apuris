@@ -16,7 +16,7 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
-logger = logging.getLogger("relay_ml.embed")
+logger = logging.getLogger("apuris_ml.embed")
 
 DIM = 384
 DEFAULT_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

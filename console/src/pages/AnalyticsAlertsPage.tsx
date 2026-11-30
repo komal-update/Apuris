@@ -1,5 +1,5 @@
-import { unwrap, type Schemas } from "@relay/api-client";
-import { Button, Card, useToast } from "@relay/ui";
+import { unwrap, type Schemas } from "@apuris/api-client";
+import { Button, Card, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";

@@ -33,7 +33,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             try:
                 embed_sync(["warm up"])
             except Exception:
-                logging.getLogger("relay.embeddings").exception("embedding_warmup_failed")
+                logging.getLogger("apuris.embeddings").exception("embedding_warmup_failed")
 
         asyncio.get_running_loop().run_in_executor(None, warm)
     yield
@@ -44,7 +44,7 @@ def create_app() -> FastAPI:
     configure_logging(settings.log_level, settings.log_json)
 
     app = FastAPI(
-        title="Relay API",
+        title="Apuris API",
         version="0.1.0",
         description="Multi-tenant customer-support platform. All /api/v1 routes are tenant-scoped.",
         generate_unique_id_function=_operation_id,

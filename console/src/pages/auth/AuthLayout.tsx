@@ -1,4 +1,4 @@
-import { Card } from "@relay/ui";
+import { Card } from "@apuris/ui";
 import type { ReactNode } from "react";
 
 import styles from "./Auth.module.css";
@@ -21,7 +21,7 @@ export function AuthLayout({
           <span className={styles.mark} aria-hidden="true">
             R
           </span>
-          Relay
+          Apuris
         </p>
         <Card title={title} description={description} headingLevel={1}>
           {children}

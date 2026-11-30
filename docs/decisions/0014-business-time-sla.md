@@ -10,7 +10,7 @@ and may be reopened.
 
 ## Decision
 
-Keep schedule arithmetic in the pure `relay_ml.sla` module. Walk elapsed time in UTC and
+Keep schedule arithmetic in the pure `apuris_ml.sla` module. Walk elapsed time in UTC and
 check each minute against the local schedule. Store active deadlines and pause state on
 `sla_timer`; preserve remaining business minutes on pause and increment a timer cycle on
 reopen. A transaction-scoped PostgreSQL advisory lock protects the minute breach detector.

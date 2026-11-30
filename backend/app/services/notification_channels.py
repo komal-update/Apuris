@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass
 from typing import Protocol
 
-logger = logging.getLogger("relay.notifications")
+logger = logging.getLogger("apuris.notifications")
 
 
 @dataclass(frozen=True)

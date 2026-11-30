@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from relay_ml.sla import business_minutes_between, holiday_dates
+from apuris_ml.sla import business_minutes_between, holiday_dates
 from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.orm import Session, aliased
 
@@ -167,7 +167,7 @@ def refresh_rollups(tenant_id_raw: str) -> dict[str, int]:
     with _session(tenant_id) as db:
         if not db.execute(
             text(
-                "SELECT pg_try_advisory_xact_lock(hashtext('relay-kpi-rollups'), hashtext(:tenant_id))"
+                "SELECT pg_try_advisory_xact_lock(hashtext('apuris-kpi-rollups'), hashtext(:tenant_id))"
             ),
             {"tenant_id": str(tenant_id)},
         ).scalar_one():
@@ -408,7 +408,7 @@ def evaluate_alerts(tenant_id_raw: str) -> int:
         now = datetime.now(UTC)
         if not db.execute(
             text(
-                "SELECT pg_try_advisory_xact_lock(hashtext('relay-kpi-alerts'), hashtext(:tenant_id))"
+                "SELECT pg_try_advisory_xact_lock(hashtext('apuris-kpi-alerts'), hashtext(:tenant_id))"
             ),
             {"tenant_id": str(tenant_id)},
         ).scalar_one():
@@ -487,7 +487,7 @@ def evaluate_alerts(tenant_id_raw: str) -> int:
                                 to=recipient,
                                 template="kpi_alert",
                                 payload={
-                                    "tenant_name": tenant.name if tenant else "Relay",
+                                    "tenant_name": tenant.name if tenant else "Apuris",
                                     "brand_color": "#4f46e5",
                                     "message": message,
                                 },

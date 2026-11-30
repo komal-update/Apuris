@@ -3,7 +3,7 @@
 **Status:** Accepted, 2026-11-28
 
 ## Context
-Relay has a Python API, two React apps that share components, and later an ML
+Apuris has a Python API, two React apps that share components, and later an ML
 package. Changes often cut across them, for example a new endpoint plus the screen
 that uses it.
 

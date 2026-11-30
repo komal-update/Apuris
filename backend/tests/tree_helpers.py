@@ -14,7 +14,7 @@ def _load_ml_fixtures():  # type: ignore[no-untyped-def]
     import importlib.util
 
     path = Path(__file__).resolve().parents[2] / "ml" / "tests" / "fixtures.py"
-    spec = importlib.util.spec_from_file_location("relay_ml_test_fixtures", path)
+    spec = importlib.util.spec_from_file_location("apuris_ml_test_fixtures", path)
     assert spec
     assert spec.loader
     module = importlib.util.module_from_spec(spec)

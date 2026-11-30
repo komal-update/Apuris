@@ -1,5 +1,5 @@
-import { unwrap, type Schemas } from "@relay/api-client";
-import { Badge, Button, Card, Checkbox, Input, Select, Table, useToast } from "@relay/ui";
+import { unwrap, type Schemas } from "@apuris/api-client";
+import { Badge, Button, Card, Checkbox, Input, Select, Table, useToast } from "@apuris/ui";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -98,7 +98,7 @@ export function TicketListPage() {
   );
   useEffect(() => {
     sessionStorage.setItem(
-      "relay.queue.ticketIds",
+      "apuris.queue.ticketIds",
       JSON.stringify(rows.map((ticket) => ticket.id)),
     );
   }, [rows]);

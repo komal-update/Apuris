@@ -9,9 +9,9 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion
 
-from relay_ml.embed import Embedder
-from relay_ml.routing.zeroshot import Classification, DepartmentProfile
-from relay_ml.text import redact
+from apuris_ml.embed import Embedder
+from apuris_ml.routing.zeroshot import Classification, DepartmentProfile
+from apuris_ml.text import redact
 
 
 class SupervisedClassifier(Protocol):

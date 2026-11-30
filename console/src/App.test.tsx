@@ -17,7 +17,7 @@ describe("routing and auth", () => {
     mockApi(signedOut);
     renderApp("/team");
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Sign in to Relay" }),
+      await screen.findByRole("heading", { level: 1, name: "Sign in to Apuris" }),
     ).toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe("login", () => {
       email: "owner@tunewave.test",
       password: "Passw0rd!",
     });
-    expect(localStorage.getItem("relay.workspace")).toBe("tunewave");
+    expect(localStorage.getItem("apuris.workspace")).toBe("tunewave");
     expect(session.getAccessToken()).toBe("access-1");
   });
 });
@@ -151,7 +151,7 @@ describe("accept invitation", () => {
     });
     renderApp("/accept-invite?token=tok-123");
     expect(
-      await screen.findByRole("heading", { name: "Join Tunewave on Relay" }),
+      await screen.findByRole("heading", { name: "Join Tunewave on Apuris" }),
     ).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Your name"), "Nia");
     await userEvent.type(screen.getByLabelText("Choose a password"), "Passw0rd!");

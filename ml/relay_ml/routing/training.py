@@ -8,9 +8,9 @@ from typing import Any, cast
 import numpy as np
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
 
-from relay_ml.embed import Embedder
-from relay_ml.routing.classifiers import EmbedLR, SupervisedClassifier, TfidfLR
-from relay_ml.routing.zeroshot import DepartmentProfile, ZeroShot
+from apuris_ml.embed import Embedder
+from apuris_ml.routing.classifiers import EmbedLR, SupervisedClassifier, TfidfLR
+from apuris_ml.routing.zeroshot import DepartmentProfile, ZeroShot
 
 MIN_LABELLED_FOR_SUPERVISED = 500
 TEST_FRACTION = 0.15

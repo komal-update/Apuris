@@ -1,6 +1,6 @@
 """Baseline: grant the runtime app role access to tables the owner role creates.
 
-The app role (APP_DB_ROLE, default relay_app) is created by infra/postgres/init. It
+The app role (APP_DB_ROLE, default apuris_app) is created by infra/postgres/init. It
 is not the table owner and has no BYPASSRLS, so row-level security applies to it.
 
 Revision ID: 0001

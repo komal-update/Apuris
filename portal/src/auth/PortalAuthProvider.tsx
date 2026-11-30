@@ -1,4 +1,4 @@
-import { unwrap } from "@relay/api-client";
+import { unwrap } from "@apuris/api-client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, session } from "../api";

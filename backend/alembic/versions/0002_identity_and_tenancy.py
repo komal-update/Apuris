@@ -426,7 +426,7 @@ TENANT_TABLES = [
 # branding). Runs as the owner, so RLS doesn't hide the row; it returns only fields
 # that are safe to show anyone who knows the slug.
 TENANT_BY_SLUG_FN = """
-CREATE OR REPLACE FUNCTION relay_tenant_by_slug(p_slug text)
+CREATE OR REPLACE FUNCTION apuris_tenant_by_slug(p_slug text)
 RETURNS TABLE (id uuid, name text, slug text, status text, brand_color text, logo_url text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT t.id, t.name::text, t.slug::text, t.status::text, t.brand_color::text,
@@ -440,14 +440,14 @@ def _security() -> None:
     role = get_settings().app_db_role
     op.execute(CURRENT_TENANT_FN)
     op.execute(TENANT_BY_SLUG_FN)
-    op.execute("REVOKE ALL ON FUNCTION relay_tenant_by_slug(text) FROM PUBLIC")
-    op.execute(f'GRANT EXECUTE ON FUNCTION relay_tenant_by_slug(text) TO "{role}"')
+    op.execute("REVOKE ALL ON FUNCTION apuris_tenant_by_slug(text) FROM PUBLIC")
+    op.execute(f'GRANT EXECUTE ON FUNCTION apuris_tenant_by_slug(text) TO "{role}"')
 
     # The tenant row itself is visible only inside its own tenant context.
     op.execute('ALTER TABLE "tenant" ENABLE ROW LEVEL SECURITY')
     op.execute(
         'CREATE POLICY tenant_isolation ON "tenant" '
-        "USING (id = relay_current_tenant()) WITH CHECK (id = relay_current_tenant())"
+        "USING (id = apuris_current_tenant()) WITH CHECK (id = apuris_current_tenant())"
     )
     for table in TENANT_TABLES:
         for statement in enable_tenant_rls(table):
@@ -472,7 +472,7 @@ def downgrade() -> None:
         for statement in disable_tenant_rls(table):
             op.execute(statement)
     op.execute('DROP POLICY IF EXISTS tenant_isolation ON "tenant"')
-    op.execute("DROP FUNCTION IF EXISTS relay_tenant_by_slug(text)")
+    op.execute("DROP FUNCTION IF EXISTS apuris_tenant_by_slug(text)")
     op.drop_index(op.f("ix_user_role_tenant_id"), table_name="user_role")
     op.drop_table("user_role")
     op.drop_index(op.f("ix_role_permission_tenant_id"), table_name="role_permission")

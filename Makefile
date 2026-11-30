@@ -1,4 +1,4 @@
-# Relay developer commands. Everything runs inside docker compose, so Docker is the
+# Apuris developer commands. Everything runs inside docker compose, so Docker is the
 # only requirement. See README.md for running the backend or apps directly.
 
 COMPOSE ?= docker compose
@@ -47,8 +47,8 @@ test-web: .env ## Frontend unit tests
 	$(WEB) pnpm -r test
 
 e2e: ## Playwright end-to-end tests (start the stack first with make up)
-	pnpm --filter @relay/e2e exec playwright install chromium
-	pnpm --filter @relay/e2e test:e2e
+	pnpm --filter @apuris/e2e exec playwright install chromium
+	pnpm --filter @apuris/e2e test:e2e
 
 lint: lint-backend lint-web ## Lint and type-check everything
 

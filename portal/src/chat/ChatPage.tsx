@@ -1,6 +1,6 @@
-import { brandStyle } from "@relay/ui";
+import { brandStyle } from "@apuris/ui";
 import { useQuery } from "@tanstack/react-query";
-import { unwrap } from "@relay/api-client";
+import { unwrap } from "@apuris/api-client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -35,7 +35,7 @@ export function WidgetPage() {
   useEffect(() => {
     if (window.parent === window || !key) return;
     const listen = (event: MessageEvent) => {
-      if (event.source !== window.parent || event.data?.type !== "relay-widget:init") return;
+      if (event.source !== window.parent || event.data?.type !== "apuris-widget:init") return;
       setEmbed(
         (current) =>
           current ?? {
@@ -46,7 +46,7 @@ export function WidgetPage() {
       );
     };
     window.addEventListener("message", listen);
-    window.parent.postMessage({ type: "relay-widget:ready" }, "*");
+    window.parent.postMessage({ type: "apuris-widget:ready" }, "*");
     return () => window.removeEventListener("message", listen);
   }, [key]);
   if (!embed || !tenant.data) return <p role="status">Connecting to support…</p>;

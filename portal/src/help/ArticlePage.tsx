@@ -1,4 +1,4 @@
-import { Markdown } from "@relay/ui";
+import { Markdown } from "@apuris/ui";
 import { Link, useParams } from "react-router-dom";
 
 import { Breadcrumbs } from "./Breadcrumbs";

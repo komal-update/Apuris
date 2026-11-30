@@ -41,10 +41,10 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.9.1
         version: 3.10.0(react-hook-form@7.92.0(@types/react@18.3.32)(react@18.3.1))
-      '@relay/api-client':
+      '@apuris/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
-      '@relay/ui':
+      '@apuris/ui':
         specifier: workspace:*
         version: link:../packages/ui
       '@tanstack/react-query':
@@ -182,10 +182,10 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.9.1
         version: 3.10.0(react-hook-form@7.92.0(@types/react@18.3.32)(react@18.3.1))
-      '@relay/api-client':
+      '@apuris/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
-      '@relay/ui':
+      '@apuris/ui':
         specifier: workspace:*
         version: link:../packages/ui
       '@tanstack/react-query':

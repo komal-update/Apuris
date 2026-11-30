@@ -59,7 +59,7 @@ async def signup(client: AsyncClient, slug: str | None = None, **overrides: str)
     resp = await client.post("/api/v1/auth/signup", json=body)
     assert resp.status_code == 201, resp.text
     data = resp.json()
-    cookie = resp.cookies.get("relay_refresh")
+    cookie = resp.cookies.get("apuris_refresh")
     client.cookies.clear()
     return Workspace(
         slug=slug,

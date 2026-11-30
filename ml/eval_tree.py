@@ -26,7 +26,7 @@ from typing import Any
 def _db_url() -> str:
     url = os.environ.get(
         "MIGRATION_DATABASE_URL",
-        "postgresql+psycopg://relay_owner:relay_owner@localhost:5432/relay",
+        "postgresql+psycopg://apuris_owner:apuris_owner@localhost:5432/apuris",
     )
     return url.replace("postgresql+psycopg://", "postgresql://", 1)
 
@@ -79,8 +79,8 @@ def from_database(slug: str, version_no: int | None) -> dict[str, Any]:
 
 def from_csv(path: Path, embedder_name: str) -> dict[str, Any]:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from relay_ml.embed import get_embedder
-    from relay_ml.pipeline import TicketRecord, generate_tree
+    from apuris_ml.embed import get_embedder
+    from apuris_ml.pipeline import TicketRecord, generate_tree
 
     with path.open(newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))

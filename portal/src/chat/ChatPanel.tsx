@@ -1,5 +1,5 @@
-import type { components } from "@relay/api-client";
-import { Button, Checkbox, Input, Markdown, Stepper, Textarea } from "@relay/ui";
+import type { components } from "@apuris/api-client";
+import { Button, Checkbox, Input, Markdown, Stepper, Textarea } from "@apuris/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -39,7 +39,7 @@ export function ChatPanel({
   const { slug } = useTenant();
   const { state, signIn } = usePortalAuth();
   const navigate = useNavigate();
-  const key = `relay-chat:${slug}:${embed?.origin ?? "portal"}${embed?.identity ? ":signed" : ""}`;
+  const key = `apuris-chat:${slug}:${embed?.origin ?? "portal"}${embed?.identity ? ":signed" : ""}`;
   const base = `/api/v1/portal/tenants/${slug}/chat/sessions`;
   const entry = issue ?? query;
   const [chat, setChat] = useState<Chat>();
@@ -274,7 +274,7 @@ export function ChatPanel({
               key={line.sequence}
               className={line.sender === "customer" ? styles.customer : styles.message}
             >
-              <span className="relay-visually-hidden">
+              <span className="apuris-visually-hidden">
                 {line.sender === "customer" ? "You" : "Assistant"}.{" "}
               </span>
               {line.step && <strong>Step {line.step}</strong>}

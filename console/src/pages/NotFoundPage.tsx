@@ -1,4 +1,4 @@
-import { EmptyState } from "@relay/ui";
+import { EmptyState } from "@apuris/ui";
 import { Link } from "react-router-dom";
 
 import styles from "./Page.module.css";

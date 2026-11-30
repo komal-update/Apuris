@@ -8,12 +8,12 @@ carry on: an article without an embedding is still saved and searchable by text.
 import asyncio
 import logging
 
-from relay_ml.embed import get_embedder
-from relay_ml.text import redact
+from apuris_ml.embed import get_embedder
+from apuris_ml.text import redact
 
 from app.core.config import get_settings
 
-logger = logging.getLogger("relay.embeddings")
+logger = logging.getLogger("apuris.embeddings")
 
 
 def embed_sync(texts: list[str]) -> list[list[float]]:

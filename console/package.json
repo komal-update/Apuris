@@ -1,5 +1,5 @@
 {
-  "name": "@relay/console",
+  "name": "@apuris/console",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
-    "@relay/api-client": "workspace:*",
-    "@relay/ui": "workspace:*",
+    "@apuris/api-client": "workspace:*",
+    "@apuris/ui": "workspace:*",
     "@tanstack/react-query": "^5.62.11",
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.1.0",

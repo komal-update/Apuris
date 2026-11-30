@@ -5,10 +5,10 @@ import { tenantSlugFromHost } from "./tenant";
 describe("tenantSlugFromHost", () => {
   it.each([
     ["tunewave.localhost", "tunewave"],
-    ["brightcart.relay.local", "brightcart"],
-    ["Tunewave.Relay.App", "tunewave"],
+    ["brightcart.apuris.local", "brightcart"],
+    ["Tunewave.Apuris.App", "tunewave"],
     ["localhost", null],
-    ["www.relay.app", null],
+    ["www.apuris.app", null],
     ["-bad.localhost", null],
   ])("%s -> %s", (host, expected) => {
     expect(tenantSlugFromHost(host)).toBe(expected);

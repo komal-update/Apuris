@@ -1,6 +1,6 @@
-import "@relay/ui/styles.css";
+import "@apuris/ui/styles.css";
 
-import { applyTheme, storedTheme } from "@relay/ui";
+import { applyTheme, storedTheme } from "@apuris/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

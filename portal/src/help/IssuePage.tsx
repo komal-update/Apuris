@@ -1,4 +1,4 @@
-import { Button, Markdown } from "@relay/ui";
+import { Button, Markdown } from "@apuris/ui";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 

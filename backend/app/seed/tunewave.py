@@ -5,7 +5,7 @@ exercise the import pipeline (mixed department spellings, a few empty tickets,
 unparseable dates, exact duplicates, priority values the importer doesn't know) and the
 issue-tree generator (Stage B): tickets are written about ~40 distinct customer issues,
 in several phrasings each, with some Hinglish, greetings, signatures, quoted replies,
-contact details and order references that `relay_ml.text.redact` must strip, a share
+contact details and order references that `apuris_ml.text.redact` must strip, a share
 of vague tickets that belong to no issue, and a few tickets filed under the wrong team.
 """
 

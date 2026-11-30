@@ -17,13 +17,13 @@ from typing import Any
 
 import numpy as np
 
-from relay_ml import naming
-from relay_ml.cluster import ClusterParams, Hierarchy, build_hierarchy
-from relay_ml.embed import Embedder, Matrix
-from relay_ml.llm import HeuristicLLM, LLMClient
-from relay_ml.text import clean_ticket, is_near_empty
+from apuris_ml import naming
+from apuris_ml.cluster import ClusterParams, Hierarchy, build_hierarchy
+from apuris_ml.embed import Embedder, Matrix
+from apuris_ml.llm import HeuristicLLM, LLMClient
+from apuris_ml.text import clean_ticket, is_near_empty
 
-logger = logging.getLogger("relay_ml.pipeline")
+logger = logging.getLogger("apuris_ml.pipeline")
 
 PLACEHOLDER_STEP = "Our team will help with this."
 SAMPLE_SIZE = 12

@@ -30,7 +30,7 @@ async def get(db: AsyncSession, article_id: uuid.UUID) -> KbArticle:
 
 
 async def _slug(db: AsyncSession, title: str, exclude: uuid.UUID | None = None) -> str:
-    from relay_ml.naming import slugify
+    from apuris_ml.naming import slugify
 
     rows = await db.execute(select(KbArticle.id, KbArticle.slug))
     taken = {slug for article_id, slug in rows if article_id != exclude}

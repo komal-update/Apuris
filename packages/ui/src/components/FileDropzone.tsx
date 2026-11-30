@@ -95,7 +95,7 @@ export function FileDropzone({
         <input
           id={id}
           type="file"
-          className="relay-visually-hidden"
+          className="apuris-visually-hidden"
           accept={accept}
           disabled={disabled}
           aria-describedby={shownError ? `${hintId} ${errorId}` : hintId}

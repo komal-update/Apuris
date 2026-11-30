@@ -1,5 +1,5 @@
-import { ApiError } from "@relay/api-client";
-import { Badge, Card, EmptyState } from "@relay/ui";
+import { ApiError } from "@apuris/api-client";
+import { Badge, Card, EmptyState } from "@apuris/ui";
 import { Link, useParams } from "react-router-dom";
 
 import { errorMessage } from "../../lib/forms";

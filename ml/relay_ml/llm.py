@@ -1,14 +1,14 @@
-"""LLM provider interface. Everything in Relay works with the LLM switched off.
+"""LLM provider interface. Everything in Apuris works with the LLM switched off.
 
 `get_llm()` reads the environment:
 
-* `RELAY_LLM_PROVIDER`: `none` (default), `anthropic` or `openai` (any OpenAI-compatible
+* `APURIS_LLM_PROVIDER`: `none` (default), `anthropic` or `openai` (any OpenAI-compatible
   chat-completions endpoint, e.g. a local vLLM or Ollama server).
-* `RELAY_LLM_MODEL`: model name. Defaults to `claude-opus-5-5` for Anthropic; required
+* `APURIS_LLM_MODEL`: model name. Defaults to `claude-opus-5-5` for Anthropic; required
   for `openai`.
-* `RELAY_LLM_API_KEY`: API key. For Anthropic, `ANTHROPIC_API_KEY` (or any credential
+* `APURIS_LLM_API_KEY`: API key. For Anthropic, `ANTHROPIC_API_KEY` (or any credential
   the SDK resolves) also works.
-* `RELAY_LLM_BASE_URL`: base URL for `openai` (e.g. `http://localhost:11434/v1`).
+* `APURIS_LLM_BASE_URL`: base URL for `openai` (e.g. `http://localhost:11434/v1`).
 
 The LLM only ever sees redacted ticket text from one cluster at a time. Any failure
 (network, refusal, unparseable output) returns None, and the caller keeps the
@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Protocol
 
-logger = logging.getLogger("relay_ml.llm")
+logger = logging.getLogger("apuris_ml.llm")
 
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 MAX_SAMPLES = 12
@@ -242,16 +242,16 @@ class OpenAICompatibleLLM(_ChatLLM):
 
 @lru_cache
 def get_llm() -> LLMClient:
-    provider = os.environ.get("RELAY_LLM_PROVIDER", "none").strip().lower()
-    model = os.environ.get("RELAY_LLM_MODEL", "").strip()
-    api_key = os.environ.get("RELAY_LLM_API_KEY") or None
+    provider = os.environ.get("APURIS_LLM_PROVIDER", "none").strip().lower()
+    model = os.environ.get("APURIS_LLM_MODEL", "").strip()
+    api_key = os.environ.get("APURIS_LLM_API_KEY") or None
     try:
         if provider == "anthropic":
             return AnthropicLLM(model or DEFAULT_ANTHROPIC_MODEL, api_key)
         if provider == "openai":
-            base_url = os.environ.get("RELAY_LLM_BASE_URL", "").strip()
+            base_url = os.environ.get("APURIS_LLM_BASE_URL", "").strip()
             if not (model and base_url):
-                raise ValueError("RELAY_LLM_MODEL and RELAY_LLM_BASE_URL are required")
+                raise ValueError("APURIS_LLM_MODEL and APURIS_LLM_BASE_URL are required")
             return OpenAICompatibleLLM(model, base_url, api_key)
     except (ImportError, ValueError) as exc:
         logger.warning("llm_disabled", extra={"provider": provider, "reason": str(exc)})

@@ -9,10 +9,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 import joblib  # type: ignore[import-untyped]
-from relay_ml.embed import get_embedder
-from relay_ml.routing.training import RoutingExample, train_best
-from relay_ml.routing.zeroshot import DepartmentProfile
-from relay_ml.text import redact
+from apuris_ml.embed import get_embedder
+from apuris_ml.routing.training import RoutingExample, train_best
+from apuris_ml.routing.zeroshot import DepartmentProfile
+from apuris_ml.text import redact
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,7 @@ from app.models import (
     Ticket,
 )
 
-logger = logging.getLogger("relay.jobs.routing")
+logger = logging.getLogger("apuris.jobs.routing")
 
 
 @contextmanager

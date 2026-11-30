@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { unwrap } from "@relay/api-client";
-import { Button, Input } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Button, Input } from "@apuris/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -43,10 +43,10 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in to Relay"
+      title="Sign in to Apuris"
       footer={
         <>
-          New to Relay? <Link to="/signup">Create a workspace</Link>
+          New to Apuris? <Link to="/signup">Create a workspace</Link>
         </>
       }
     >

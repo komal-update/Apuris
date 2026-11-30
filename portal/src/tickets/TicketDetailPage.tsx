@@ -1,4 +1,4 @@
-import { Badge, Button, Markdown, Textarea } from "@relay/ui";
+import { Badge, Button, Markdown, Textarea } from "@apuris/ui";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";

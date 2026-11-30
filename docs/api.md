@@ -68,7 +68,7 @@ exists always answer `202 {"status": "accepted"}`.
 | --- | --- | --- | --- |
 | POST | `/auth/signup` | public | Create a tenant, its default roles and its owner; signs in (`201`). `409 slug_taken`. |
 | POST | `/auth/login` | public | `{workspace, email, password}`. `401 invalid_credentials`, `403 account_deactivated`, `429 rate_limited`. |
-| POST | `/auth/refresh` | cookie | Rotate the `relay_refresh` cookie and return a new access token. |
+| POST | `/auth/refresh` | cookie | Rotate the `apuris_refresh` cookie and return a new access token. |
 | POST | `/auth/logout` | cookie | Revoke the session and clear the cookie (`204`). |
 | GET | `/auth/me` | staff | User, tenant, roles and permissions. |
 | POST | `/auth/password/forgot` | public | Email a reset link (`202`). |
@@ -108,7 +108,7 @@ httpOnly refresh cookie.
 | POST | `/portal/auth/login` | public | `{workspace, email, password}`. |
 | POST | `/portal/auth/otp/request` | public | Email a 6-digit code valid for 10 minutes (`202`). |
 | POST | `/portal/auth/otp/verify` | public | `{workspace, email, code}`. At most 5 attempts per code, counted atomically, plus per-IP and per-email rate limits. `401 invalid_code`, `429 rate_limited`. |
-| POST | `/portal/auth/refresh` | cookie | Rotate `relay_portal_refresh`. |
+| POST | `/portal/auth/refresh` | cookie | Rotate `apuris_portal_refresh`. |
 | POST | `/portal/auth/logout` | cookie | `204`. |
 | GET | `/portal/me` | customer | The signed-in customer and their tenant's branding. |
 
@@ -261,7 +261,7 @@ Attachment codes: `unsupported_file` (images and PDFs only), `file_too_large` (1
 ## TypeScript client
 
 ```ts
-import { createApiClient, createAuthSession, unwrap } from "@relay/api-client";
+import { createApiClient, createAuthSession, unwrap } from "@apuris/api-client";
 
 const session = createAuthSession({
   baseUrl: window.location.origin,
@@ -301,7 +301,7 @@ Configure exact HTTPS origins or loopback HTTP origins and copy the script from
 `frame-ancestors` policy to `/widget/frame`. Static hosting must apply the same
 policy to that route before serving the portal document.
 
-For a signed-in widget, set `data-relay-identity` before loading the script. The company
+For a signed-in widget, set `data-apuris-identity` before loading the script. The company
 backend signs an RS256 JWT with the private half of the configured RSA public key.
 Required claims are `iss` (tenant slug), `aud` (widget key), `sub` (stable external
 customer ID), `email`, `origin` (exact embedding origin), `iat` and `exp`. The
@@ -337,13 +337,13 @@ Routing settings are limited to workspace owners and admins (`onboarding:write`)
 | POST | `/routing/retrain` | Queue a per-tenant training job (`202`), returning its status and progress. |
 
 The private Compose service exposes `GET /healthz` and `POST /classify` on the internal
-network only. The backend authenticates with `X-Relay-ML-Key` and sends the matching
-`X-Relay-Tenant-ID`; a tenant header/body mismatch returns `403`. The request accepts
+network only. The backend authenticates with `X-Apuris-ML-Key` and sends the matching
+`X-Apuris-Tenant-ID`; a tenant header/body mismatch returns `403`. The request accepts
 `{tenant_id, text, issue_node_id?}`. The response contains the department, priority,
 confidence, model versions, contributing terms and similar resolved tickets. Artifacts
 are loaded lazily from MinIO; no model file is returned to the browser.
 
-Run training directly with `python -m relay_ml.routing.train --tenant <slug>`. The
+Run training directly with `python -m apuris_ml.routing.train --tenant <slug>`. The
 console's **Routing → Retrain routing** action submits the same worker job.
 
 ## Agent queue and workspace (M10)

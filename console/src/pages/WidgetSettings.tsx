@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Button, Card, Checkbox, Textarea, useToast } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Button, Card, Checkbox, Textarea, useToast } from "@apuris/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
@@ -28,7 +28,7 @@ function WidgetForm({ initial }: { initial: Settings }) {
   const [retain, setRetain] = useState(initial.retain_original);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const snippet = `<script src="${initial.iframe_url}/widget.js" data-relay-key="${initial.widget_key}" async></script>`;
+  const snippet = `<script src="${initial.iframe_url}/widget.js" data-apuris-key="${initial.widget_key}" async></script>`;
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);

@@ -8,7 +8,7 @@ make seed
 docker compose run --rm backend python /ml/eval_tree.py --tenant tunewave --markdown
 ```
 
-Settings: LLM off (`RELAY_LLM_PROVIDER=none`), default clustering parameters
+Settings: LLM off (`APURIS_LLM_PROVIDER=none`), default clustering parameters
 (`min_cluster_size = max(15, n/400) = 43`, 10–40 leaves, 4–8 categories, noise
 attachment at cosine ≥ 0.6), seed 42. Machine: 16-core laptop CPU, no GPU.
 

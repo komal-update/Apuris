@@ -25,7 +25,7 @@ class PublicTenant:
 async def find_by_slug(db: AsyncSession, slug: str) -> PublicTenant | None:
     """Resolve a workspace slug through the SECURITY DEFINER function (RLS-safe)."""
     row = (
-        await db.execute(text("SELECT * FROM relay_tenant_by_slug(:slug)"), {"slug": slug})
+        await db.execute(text("SELECT * FROM apuris_tenant_by_slug(:slug)"), {"slug": slug})
     ).first()
     return PublicTenant(**row._mapping) if row else None
 

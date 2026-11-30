@@ -42,7 +42,7 @@ export function Stepper({
                 {isComplete && !isCurrent ? "✓" : index + 1}
               </span>
               <span className={styles.label}>{step.label}</span>
-              <span className="relay-visually-hidden">
+              <span className="apuris-visually-hidden">
                 , step {index + 1} of {steps.length}, {status}
               </span>
             </>

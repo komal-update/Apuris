@@ -6,8 +6,8 @@ from typing import Protocol, cast
 import numpy as np
 from scipy.optimize import minimize_scalar
 
-from relay_ml.embed import Embedder
-from relay_ml.text import redact
+from apuris_ml.embed import Embedder
+from apuris_ml.text import redact
 
 
 @dataclass(frozen=True)

@@ -1,5 +1,5 @@
 /**
- * Typed client for the Relay API. `schema.d.ts` is generated from /docs/openapi.json
+ * Typed client for the Apuris API. `schema.d.ts` is generated from /docs/openapi.json
  * (`pnpm gen:api`); CI fails if it is stale.
  */
 import createClient, { type Middleware } from "openapi-fetch";

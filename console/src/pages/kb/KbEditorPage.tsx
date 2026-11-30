@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button, Card, Input, Markdown, Textarea, useToast } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Badge, Button, Card, Input, Markdown, Textarea, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";

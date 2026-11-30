@@ -19,7 +19,7 @@ PrincipalType = Literal["user", "customer"]
 _hasher = PasswordHasher()  # argon2id with the library's current recommended parameters
 # Verified against when the account doesn't exist, so timing doesn't reveal which emails
 # are registered.
-_DUMMY_HASH = _hasher.hash("relay-timing-equaliser")
+_DUMMY_HASH = _hasher.hash("apuris-timing-equaliser")
 _JWT_ALG = "HS256"
 
 
@@ -70,7 +70,7 @@ def issue_access_token(claims: AccessClaims) -> tuple[str, int]:
         "sid": str(claims.session_id),
         "iat": now,
         "exp": now + timedelta(seconds=ttl),
-        "iss": "relay",
+        "iss": "apuris",
     }
     token = jwt.encode(payload, settings.jwt_secret.get_secret_value(), algorithm=_JWT_ALG)
     return token, ttl
@@ -82,7 +82,7 @@ def decode_access_token(token: str) -> AccessClaims | None:
             token,
             get_settings().jwt_secret.get_secret_value(),
             algorithms=[_JWT_ALG],
-            issuer="relay",
+            issuer="apuris",
             options={"require": ["exp", "sub", "typ", "tid", "sid"]},
         )
         typ = payload["typ"]

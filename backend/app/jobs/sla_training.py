@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import joblib  # type: ignore[import-untyped]
-from relay_ml.sla import RISK_FEATURES, train_risk_models
+from apuris_ml.sla import RISK_FEATURES, train_risk_models
 from sqlalchemy import select
 
 from app.core.db import get_sync_sessionmaker

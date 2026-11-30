@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { unwrap } from "@relay/api-client";
-import { Button, Input, Select } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Button, Input, Select } from "@apuris/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -97,7 +97,7 @@ export function SignupPage() {
   return (
     <AuthLayout
       title="Create your workspace"
-      description="Set up Relay for your support team. You'll be the workspace owner."
+      description="Set up Apuris for your support team. You'll be the workspace owner."
       footer={
         <>
           Already have a workspace? <Link to="/login">Sign in</Link>

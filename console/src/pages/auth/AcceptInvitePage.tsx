@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { unwrap } from "@relay/api-client";
-import { Button, Input } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Button, Input } from "@apuris/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -73,7 +73,7 @@ export function AcceptInvitePage() {
   const invitation = preview.data;
   return (
     <AuthLayout
-      title={`Join ${invitation.tenant_name} on Relay`}
+      title={`Join ${invitation.tenant_name} on Apuris`}
       description={
         <>
           You've been invited as <strong>{invitation.role}</strong>. Your account will use{" "}

@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
 
-from relay_ml import naming
-from relay_ml.cluster import ClusterParams, build_hierarchy
-from relay_ml.embed import HashingEmbedder
-from relay_ml.llm import NodeText
-from relay_ml.pipeline import PLACEHOLDER_STEP, generate_tree
+from apuris_ml import naming
+from apuris_ml.cluster import ClusterParams, build_hierarchy
+from apuris_ml.embed import HashingEmbedder
+from apuris_ml.llm import NodeText
+from apuris_ml.pipeline import PLACEHOLDER_STEP, generate_tree
 from tests.fixtures import dataset
 
 EMBEDDER = HashingEmbedder()

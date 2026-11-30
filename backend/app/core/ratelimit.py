@@ -5,7 +5,7 @@ import logging
 from app.core.errors import RateLimitedError
 from app.core.redis import get_redis
 
-logger = logging.getLogger("relay.ratelimit")
+logger = logging.getLogger("apuris.ratelimit")
 
 
 async def hit(key: str, limit: int, window_seconds: int) -> int:

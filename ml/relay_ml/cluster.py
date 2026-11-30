@@ -25,9 +25,9 @@ from dataclasses import dataclass, field
 import numpy as np
 import numpy.typing as npt
 
-from relay_ml.embed import Matrix
+from apuris_ml.embed import Matrix
 
-logger = logging.getLogger("relay_ml.cluster")
+logger = logging.getLogger("apuris_ml.cluster")
 
 Labels = npt.NDArray[np.int64]
 

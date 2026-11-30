@@ -1,5 +1,5 @@
-import { ApiError, unwrap } from "@relay/api-client";
-import { applyTheme, brandStyle, storedTheme, type ThemePreference } from "@relay/ui";
+import { ApiError, unwrap } from "@apuris/api-client";
+import { applyTheme, brandStyle, storedTheme, type ThemePreference } from "@apuris/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Outlet } from "react-router-dom";

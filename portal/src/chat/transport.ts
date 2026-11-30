@@ -1,4 +1,4 @@
-import type { components } from "@relay/api-client";
+import type { components } from "@apuris/api-client";
 
 import { session } from "../api";
 

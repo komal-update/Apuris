@@ -56,7 +56,7 @@ from app.services import audit, onboarding, tenants
 from app.services.audit import Actor
 from app.services.permissions import DEFAULT_ROLES, PERMISSIONS
 
-logger = logging.getLogger("relay.auth")
+logger = logging.getLogger("apuris.auth")
 
 ROTATION_GRACE = timedelta(seconds=20)
 CLOSURE_CODE_NAMES = (
@@ -462,7 +462,7 @@ async def request_password_reset(
     await db.commit()
     return Email(
         to=user.email,
-        subject=f"Reset your {tenant.name} password on Relay",
+        subject=f"Reset your {tenant.name} password on Apuris",
         body=(
             f"Hi {user.full_name},\n\nSomeone asked to reset your password for the "
             f"{tenant.name} workspace. Use this link within "

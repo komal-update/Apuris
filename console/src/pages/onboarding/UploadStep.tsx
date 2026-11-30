@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button, Card, FileDropzone, useToast } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Badge, Button, Card, FileDropzone, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -54,7 +54,7 @@ export function UploadStep({ state, canEdit }: { state: OnboardingState; canEdit
     <div className={styles.stepBody}>
       <Card
         title="Upload your past tickets"
-        description="A CSV or Excel export from your current helpdesk. We'll read it and suggest how its columns map to Relay."
+        description="A CSV or Excel export from your current helpdesk. We'll read it and suggest how its columns map to Apuris."
       >
         <div className={styles.stepBody}>
           {canEdit && (
@@ -194,7 +194,7 @@ function TemplatePicker() {
       }}
     >
       <fieldset className={styles.templates}>
-        <legend className="relay-visually-hidden">Industry template</legend>
+        <legend className="apuris-visually-hidden">Industry template</legend>
         {templates.data.map((t) => (
           <label key={t.key} className={styles.template}>
             <span className={styles.templateHead}>

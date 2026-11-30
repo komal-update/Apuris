@@ -1,7 +1,7 @@
 /* global document, window, URL */
 (() => {
   const script = document.currentScript;
-  const key = script?.dataset.relayKey;
+  const key = script?.dataset.apurisKey;
   if (!script || !key) return;
   const portal = new URL(script.src).origin;
   const frame = document.createElement("iframe");
@@ -38,13 +38,13 @@
     if (
       event.origin !== portal ||
       event.source !== frame.contentWindow ||
-      event.data?.type !== "relay-widget:ready"
+      event.data?.type !== "apuris-widget:ready"
     )
       return;
     frame.contentWindow.postMessage(
       {
-        type: "relay-widget:init",
-        identity: script.dataset.relayIdentity,
+        type: "apuris-widget:init",
+        identity: script.dataset.apurisIdentity,
       },
       portal,
     );

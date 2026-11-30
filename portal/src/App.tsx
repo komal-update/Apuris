@@ -1,4 +1,4 @@
-import { ToastProvider } from "@relay/ui";
+import { ToastProvider } from "@apuris/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";

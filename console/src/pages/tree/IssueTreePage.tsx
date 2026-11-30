@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button, Card, EmptyState, Table, useToast } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Badge, Button, Card, EmptyState, Table, useToast } from "@apuris/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
@@ -142,7 +142,7 @@ export function IssueTreePage() {
         <Card>
           <EmptyState
             title="No issue tree yet"
-            description="Relay groups your past tickets into the issues customers actually have. With fewer than 300 tickets you'll start from your industry's template."
+            description="Apuris groups your past tickets into the issues customers actually have. With fewer than 300 tickets you'll start from your industry's template."
             action={
               canEdit && !running ? (
                 <Button onClick={() => generate.mutate()} loading={generate.isPending}>

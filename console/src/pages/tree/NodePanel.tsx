@@ -1,4 +1,4 @@
-import { unwrap } from "@relay/api-client";
+import { unwrap } from "@apuris/api-client";
 import {
   Badge,
   Button,
@@ -9,7 +9,7 @@ import {
   Select,
   Textarea,
   useToast,
-} from "@relay/ui";
+} from "@apuris/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 

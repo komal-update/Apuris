@@ -30,7 +30,7 @@ from app.services import departments as department_service
 from app.services.audit import Actor
 from app.services.ingest import normalise_department
 
-logger = logging.getLogger("relay.onboarding")
+logger = logging.getLogger("apuris.onboarding")
 
 STEPS = ("upload", "map", "validate", "departments", "sla")
 DONE = "done"

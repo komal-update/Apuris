@@ -8,7 +8,7 @@ from typing import Any
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-logger = logging.getLogger("relay.jobs")
+logger = logging.getLogger("apuris.jobs")
 
 # RQ kills a job that runs longer than this. Work still marked as running after it
 # (a crashed worker, say) is treated as abandoned and may be started again.

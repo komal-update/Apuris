@@ -1,7 +1,7 @@
 [project]
-name = "relay-backend"
+name = "apuris-backend"
 version = "0.1.0"
-description = "Relay multi-tenant customer-support platform: API and background workers"
+description = "Apuris multi-tenant customer-support platform: API and background workers"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi>=0.115",
@@ -22,7 +22,7 @@ dependencies = [
   "python-multipart>=0.0.9",
   "pgvector>=0.3.6",
   "markdown-it-py>=3.0",
-  "relay-ml[anthropic]",
+  "apuris-ml[anthropic]",
   # Pinned to the CPU build below; the CUDA wheels are several GB.
   "torch>=2.4",
   "openpyxl>=3.1",
@@ -48,7 +48,7 @@ dev = [
 package = false
 
 [tool.uv.sources]
-relay-ml = { path = "../ml", editable = true }
+apuris-ml = { path = "../ml", editable = true }
 torch = { index = "pytorch-cpu" }
 
 [[tool.uv.index]]

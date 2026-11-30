@@ -1,4 +1,4 @@
-import { Button, Textarea } from "@relay/ui";
+import { Button, Textarea } from "@apuris/ui";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 

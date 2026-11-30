@@ -1,4 +1,4 @@
-import type { Schemas } from "@relay/api-client";
+import type { Schemas } from "@apuris/api-client";
 
 /**
  * POST a file straight to object storage with a presigned policy, reporting progress.

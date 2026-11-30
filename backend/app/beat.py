@@ -22,7 +22,7 @@ from app.jobs.sla import run_sla_cycle
 from app.models import NotificationOutbox
 from app.services import chat, tickets
 
-logger = logging.getLogger("relay.beat")
+logger = logging.getLogger("apuris.beat")
 INTERVAL_SECONDS = 60
 
 
@@ -31,7 +31,7 @@ async def tick() -> None:
     score_sla = now.minute % 5 == 0
     refresh_dashboard = now.minute == 0
     async with get_sessionmaker()() as db:
-        rows = await db.execute(text("SELECT relay_active_tenant_ids()"))
+        rows = await db.execute(text("SELECT apuris_active_tenant_ids()"))
         tenant_ids: list[uuid.UUID] = [row[0] for row in rows]
     for tenant_id in tenant_ids:
         try:

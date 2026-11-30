@@ -4,12 +4,12 @@
 
 ## Context
 Each tenant's portal is addressed by subdomain (`<slug>.<base domain>`). The brief's
-example `tunewave.relay.local` needs `/etc/hosts` edits for every tenant.
+example `tunewave.apuris.local` needs `/etc/hosts` edits for every tenant.
 
 ## Decision
 In development, serve the portal at `<slug>.localhost:5174`. Browsers resolve
 `*.localhost` to loopback without configuration. The base domain is configurable for
-other environments (for example `*.relay.app`). The portal reads the slug from the
+other environments (for example `*.apuris.app`). The portal reads the slug from the
 first hostname label (`portal/src/tenant.ts`).
 
 ## Consequences

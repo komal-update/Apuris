@@ -16,18 +16,18 @@ os.environ.setdefault("LOG_JSON", "true")
 os.environ["EMAIL_BACKEND"] = "memory"
 # Deterministic stand-in for the sentence-transformers model: no download in tests.
 os.environ["EMBEDDING_MODEL"] = "hashing"
-os.environ.setdefault("RELAY_LLM_PROVIDER", "none")
+os.environ.setdefault("APURIS_LLM_PROVIDER", "none")
 # Jobs run in-process right after the request commits, so tests see their results.
 os.environ["JOBS_ASYNC"] = "false"
 os.environ["STORAGE_BACKEND"] = "memory"
 
 _BASE_APP_URL = os.environ.get(
-    "DATABASE_URL", "postgresql+asyncpg://relay_app:relay_app@localhost:5432/relay"
+    "DATABASE_URL", "postgresql+asyncpg://apuris_app:apuris_app@localhost:5432/apuris"
 )
 _BASE_OWNER_URL = os.environ.get(
-    "MIGRATION_DATABASE_URL", "postgresql+psycopg://relay_owner:relay_owner@localhost:5432/relay"
+    "MIGRATION_DATABASE_URL", "postgresql+psycopg://apuris_owner:apuris_owner@localhost:5432/apuris"
 )
-TEST_DB_NAME = f"relay_test_{uuid.uuid4().hex[:10]}"
+TEST_DB_NAME = f"apuris_test_{uuid.uuid4().hex[:10]}"
 
 
 def _with_db(url: str, name: str) -> str:

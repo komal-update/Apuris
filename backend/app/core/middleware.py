@@ -11,7 +11,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.core.errors import error_body
 from app.core.logging import request_id_ctx
 
-logger = logging.getLogger("relay.access")
+logger = logging.getLogger("apuris.access")
 
 REQUEST_ID_HEADER = "x-request-id"
 _VALID_INCOMING_ID = re.compile(r"^[A-Za-z0-9._-]{8,128}$")

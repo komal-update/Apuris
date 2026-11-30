@@ -13,8 +13,8 @@ limits, and that customers and staff can never use each other's endpoints.
   `auth_session` row is live and the user is active, so logout and deactivation take
   effect immediately rather than after 15 minutes.
 - **Refresh token**: `<tenant>.<session>.<secret>` in an httpOnly, Secure,
-  SameSite=Lax cookie. Staff cookie `relay_refresh` on path `/api/v1/auth`; customer
-  cookie `relay_portal_refresh` on path `/api/v1/portal/auth`. Only `sha256(secret)` is
+  SameSite=Lax cookie. Staff cookie `apuris_refresh` on path `/api/v1/auth`; customer
+  cookie `apuris_portal_refresh` on path `/api/v1/portal/auth`. Only `sha256(secret)` is
   stored. Every refresh rotates the secret. Presenting a superseded secret revokes the
   session (likely theft), except within 20 seconds of a rotation, when it returns an
   access token without changing the cookie. This covers two tabs refreshing at once.

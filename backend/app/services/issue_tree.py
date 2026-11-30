@@ -464,7 +464,7 @@ async def recount(db: AsyncSession, version_id: uuid.UUID) -> None:
 async def _unique_slug(
     db: AsyncSession, version_id: uuid.UUID, title: str, exclude: uuid.UUID | None = None
 ) -> str:
-    from relay_ml.naming import slugify
+    from apuris_ml.naming import slugify
 
     rows = await db.execute(
         select(IssueNode.id, IssueNode.slug).where(IssueNode.version_id == version_id)
@@ -807,7 +807,7 @@ async def split(
         )
         .values(issue_node_id=new.id)
     )
-    from relay_ml.pipeline import PLACEHOLDER_STEP
+    from apuris_ml.pipeline import PLACEHOLDER_STEP
 
     db.add(
         ResolutionStep(

@@ -1,4 +1,4 @@
-import { ToastProvider } from "@relay/ui";
+import { ToastProvider } from "@apuris/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";

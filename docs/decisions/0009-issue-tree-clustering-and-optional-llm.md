@@ -10,7 +10,7 @@ and work with no LLM at all. Tenants with little history still need a tree.
 
 ## Decision
 1. **Embeddings.** `paraphrase-multilingual-MiniLM-L12-v2` (384-d, sentence-transformers,
-   CPU), on subject + body after `relay_ml.text.clean_ticket()`, which strips quoted
+   CPU), on subject + body after `apuris_ml.text.clean_ticket()`, which strips quoted
    replies, signatures and greetings and runs `redact()` (emails, phones, URLs, card
    numbers, order IDs). Identical texts are embedded once. Vectors are stored in
    `historical_ticket.embedding` (pgvector) and reused on the next run.
@@ -32,10 +32,10 @@ and work with no LLM at all. Tenants with little history still need a tree.
    month"); its description is the first sentence of the most central ticket. A category
    takes the department most of its tickets went to (≥ 60%), otherwise its top keywords.
    Titles are unique within a tree.
-6. **LLM optional.** `relay_ml.llm.LLMClient` has two calls: `name_node` and
+6. **LLM optional.** `apuris_ml.llm.LLMClient` has two calls: `name_node` and
    `draft_steps`. `HeuristicLLM` (the default) returns nothing, so callers keep the
    heuristic output, and fix steps get the placeholder "Our team will help with this."
-   `RELAY_LLM_PROVIDER=anthropic` (official SDK, `claude-opus-5-5` by default, low effort,
+   `APURIS_LLM_PROVIDER=anthropic` (official SDK, `claude-opus-5-5` by default, low effort,
    server-side refusal fallback) or `openai` (any OpenAI-compatible endpoint) turns it
    on. The model only sees redacted samples from one cluster per call. Any error or
    refusal falls back to the heuristic. Every generated step is marked `needs_review`,

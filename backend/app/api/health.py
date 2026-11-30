@@ -16,7 +16,7 @@ from app.core.storage import get_s3
 from app.schemas.common import CheckStatus, ErrorResponse, HealthResponse, ReadinessResponse
 
 router = APIRouter(tags=["health"])
-logger = logging.getLogger("relay.health")
+logger = logging.getLogger("apuris.health")
 
 
 async def check_database() -> None:

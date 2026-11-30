@@ -27,7 +27,7 @@ from app.services import ingest
 from app.services.audit import Actor, record_sync
 from app.services.departments import backfill_sync
 
-logger = logging.getLogger("relay.jobs.onboarding")
+logger = logging.getLogger("apuris.jobs.onboarding")
 
 
 def rejected_key(upload: DatasetUpload) -> str:
@@ -43,7 +43,7 @@ def _tenant_session(tenant_id: str) -> Iterator[Session]:
 
 @contextmanager
 def _local_copy(file_key: str, suffix: str) -> Iterator[Path]:
-    with tempfile.TemporaryDirectory(prefix="relay-upload-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="apuris-upload-") as tmp:
         path = Path(tmp) / f"source{suffix}"
         with path.open("wb") as fh:
             get_object_store().download(file_key, fh)

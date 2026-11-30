@@ -104,8 +104,8 @@ class MLRouter:
                 response = await client.post(
                     f"{settings.ml_service_url.rstrip('/')}/classify",
                     headers={
-                        "X-Relay-ML-Key": settings.ml_service_token.get_secret_value(),
-                        "X-Relay-Tenant-ID": str(ticket.tenant_id),
+                        "X-Apuris-ML-Key": settings.ml_service_token.get_secret_value(),
+                        "X-Apuris-Tenant-ID": str(ticket.tenant_id),
                     },
                     json={
                         "tenant_id": str(ticket.tenant_id),

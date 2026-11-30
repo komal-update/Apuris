@@ -1,4 +1,4 @@
-"""Run a tenant routing fit directly: `python -m relay_ml.routing.train --tenant tunewave`."""
+"""Run a tenant routing fit directly: `python -m apuris_ml.routing.train --tenant tunewave`."""
 
 import argparse
 import uuid
@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, select
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train routing classifiers for one Relay tenant")
+    parser = argparse.ArgumentParser(description="Train routing classifiers for one Apuris tenant")
     parser.add_argument("--tenant", required=True, help="Workspace slug")
     args = parser.parse_args()
     settings = get_settings()

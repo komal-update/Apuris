@@ -38,7 +38,7 @@ flowchart LR
 | **console / portal** | React 18 + Vite apps. Talk to the API same-origin through the Vite proxy, which keeps auth cookies first-party. |
 | **packages/ui** | Design tokens (CSS variables) and base components shared by both apps. |
 | **packages/api-client** | TypeScript types generated from `docs/openapi.json` plus a thin `openapi-fetch` wrapper. |
-| **ml** (`relay_ml`) | Python package used by the API and worker: text cleaning and `redact()`, sentence-transformers embeddings, clustering, naming, the optional LLM client and the issue-tree pipeline. No database code. |
+| **ml** (`apuris_ml`) | Python package used by the API and worker: text cleaning and `redact()`, sentence-transformers embeddings, clustering, naming, the optional LLM client and the issue-tree pipeline. No database code. |
 | **PostgreSQL + pgvector** | `vector(384)` columns for ticket, KB and node-centroid embeddings. The extension is created by the bootstrap superuser (`infra/postgres/init`). |
 
 ## Request lifecycle
@@ -68,10 +68,10 @@ flowchart LR
 | Role | Used by | Privileges |
 | --- | --- | --- |
 | `postgres` | Container bootstrap only | Superuser |
-| `relay_owner` | Migrations, seeding, test-database setup | Owns the database and every table; `CREATEDB` |
-| `relay_app` | API and worker at runtime | `SELECT/INSERT/UPDATE/DELETE` through default privileges; **not** an owner, `NOBYPASSRLS` |
+| `apuris_owner` | Migrations, seeding, test-database setup | Owns the database and every table; `CREATEDB` |
+| `apuris_app` | API and worker at runtime | `SELECT/INSERT/UPDATE/DELETE` through default privileges; **not** an owner, `NOBYPASSRLS` |
 
-Because `relay_app` neither owns tables nor bypasses RLS, the row-level security
+Because `apuris_app` neither owns tables nor bypasses RLS, the row-level security
 policies always apply to application traffic (see [ADR 0006](decisions/0006-tenant-isolation-with-rls.md)).
 
 ## Tenancy and authentication
@@ -80,12 +80,12 @@ policies always apply to application traffic (see [ADR 0006](decisions/0006-tena
 sequenceDiagram
   participant B as Browser
   participant API as FastAPI
-  participant PG as Postgres (as relay_app)
+  participant PG as Postgres (as apuris_app)
   B->>API: POST /api/v1/auth/login {workspace, email, password}
-  API->>PG: SELECT * FROM relay_tenant_by_slug('tunewave')  (SECURITY DEFINER)
+  API->>PG: SELECT * FROM apuris_tenant_by_slug('tunewave')  (SECURITY DEFINER)
   API->>PG: BEGIN; set_config('app.tenant_id', tid, true)
   API->>PG: SELECT user WHERE email = … (ORM adds tenant_id = tid; RLS enforces it)
-  API-->>B: access token (JWT, 15 min) + Set-Cookie relay_refresh (httpOnly)
+  API-->>B: access token (JWT, 15 min) + Set-Cookie apuris_refresh (httpOnly)
   B->>API: GET /api/v1/team/members  Authorization: Bearer …
   API->>PG: BEGIN; set_config(tid); check auth_session live; query
 ```
@@ -485,7 +485,7 @@ Every new table has the tenant RLS policy. Permissions: `issue_tree:read`, `kb:r
 
 ### LLM (optional)
 
-Off unless `RELAY_LLM_PROVIDER` is `anthropic` or `openai`. See
+Off unless `APURIS_LLM_PROVIDER` is `anthropic` or `openai`. See
 [ADR 0009](decisions/0009-issue-tree-clustering-and-optional-llm.md).
 
 
@@ -500,14 +500,14 @@ flowchart LR
   V -->|GET .../help, /categories, /issues, /articles| H[help_centre service]
   V -->|GET .../help/search?q=| S[hybrid search]
   V -->|POST .../help/events| E[(help_event)]
-  H -->|relay_tenant_by_slug + bind tenant| PG[(Postgres, RLS)]
+  H -->|apuris_tenant_by_slug + bind tenant| PG[(Postgres, RLS)]
   S -->|embed query| M[MiniLM in the API process]
   S -->|tsvector GIN + pgvector HNSW| D[(search_document)]
   P[Publish tree] -->|rebuild issue docs| D
   K[KB save / publish / delete] -->|re-index article| D
 ```
 
-- **Tenant resolution**: the slug in the path goes through `relay_tenant_by_slug`
+- **Tenant resolution**: the slug in the path goes through `apuris_tenant_by_slug`
   (SECURITY DEFINER); unknown or suspended tenants are 404. The session is then bound
   to the tenant, so RLS applies to every query, as for signed-in requests.
 - **Visibility**: only the published version, and only nodes that are active with
@@ -704,7 +704,7 @@ erDiagram
 ```
 
 All seven tables have the tenant RLS policy. The app role can't UPDATE or DELETE
-`domain_event`. `relay_active_tenant_ids()` (SECURITY DEFINER) lets the beat list tenants
+`domain_event`. `apuris_active_tenant_ids()` (SECURITY DEFINER) lets the beat list tenants
 without a tenant context.
 
 ## Guided assistant (M7)
@@ -879,7 +879,7 @@ cycle so its snapshots keep independent labels. A public first agent reply and r
 stop their respective timers. Detection and snapshot insertion are transaction-safe and
 idempotent across workers.
 
-The current scorer is a shared, text-free logistic baseline. `relay_ml.sla` contains
+The current scorer is a shared, text-free logistic baseline. `apuris_ml.sla` contains
 chronological training support for calibrated logistic and histogram gradient-boosting
 models. Run `python -m app.jobs.sla_training <tenant-uuid>` after labelled replay data
 exists to compare and register the best tenant model. Snapshot rows store only numeric/categorical features and receive their eventual

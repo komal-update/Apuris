@@ -1323,7 +1323,7 @@ wheels = [
 ]
 
 [[package]]
-name = "relay-backend"
+name = "apuris-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
@@ -1344,7 +1344,7 @@ dependencies = [
     { name = "pyjwt" },
     { name = "python-multipart" },
     { name = "redis" },
-    { name = "relay-ml", extra = ["anthropic"] },
+    { name = "apuris-ml", extra = ["anthropic"] },
     { name = "rq" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
@@ -1386,7 +1386,7 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.8" },
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "redis", specifier = ">=5.0" },
-    { name = "relay-ml", extras = ["anthropic"], editable = "../ml" },
+    { name = "apuris-ml", extras = ["anthropic"], editable = "../ml" },
     { name = "rq", specifier = ">=1.16" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.30,<2.1" },
     { name = "torch", specifier = ">=2.4", index = "https://download.pytorch.org/whl/cpu" },
@@ -1409,7 +1409,7 @@ dev = [
 ]
 
 [[package]]
-name = "relay-ml"
+name = "apuris-ml"
 version = "0.1.0"
 source = { editable = "../ml" }
 dependencies = [

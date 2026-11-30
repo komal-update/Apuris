@@ -13,7 +13,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.storage import ensure_bucket
 
-logger = logging.getLogger("relay.bootstrap")
+logger = logging.getLogger("apuris.bootstrap")
 
 
 def _with_retries(label: str, fn: Callable[[], object], attempts: int = 30) -> None:

@@ -38,7 +38,7 @@ export function Field({
 
   return (
     <div className={styles.field}>
-      <label htmlFor={inputId} className={hideLabel ? "relay-visually-hidden" : styles.label}>
+      <label htmlFor={inputId} className={hideLabel ? "apuris-visually-hidden" : styles.label}>
         {label}
         {required && (
           <span className={styles.required} aria-hidden="true">

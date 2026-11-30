@@ -64,7 +64,7 @@ a:hover {
   border-radius: var(--radius-sm);
 }
 
-.relay-visually-hidden {
+.apuris-visually-hidden {
   position: absolute !important;
   width: 1px;
   height: 1px;

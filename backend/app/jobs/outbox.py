@@ -20,7 +20,7 @@ from app.core.tenancy import bind_tenant_sync
 from app.models import NotificationOutbox
 from app.services.notifications import render
 
-logger = logging.getLogger("relay.jobs.outbox")
+logger = logging.getLogger("apuris.jobs.outbox")
 
 MAX_ATTEMPTS = 5
 BATCH = 100
@@ -49,7 +49,7 @@ def deliver_outbox(tenant_id: str) -> int:
             row.attempts += 1
             try:
                 if row.channel == "slack":
-                    asyncio.run(_post_slack(row.to, str(row.payload.get("message", "Relay alert"))))
+                    asyncio.run(_post_slack(row.to, str(row.payload.get("message", "Apuris alert"))))
                 else:
                     email = render(row.template, {**row.payload, "to": row.to})
                     asyncio.run(get_email_backend().send(email))

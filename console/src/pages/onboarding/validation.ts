@@ -1,4 +1,4 @@
-import type { Schemas } from "@relay/api-client";
+import type { Schemas } from "@apuris/api-client";
 
 import { TARGET_LABELS, type MappingTarget } from "./data";
 

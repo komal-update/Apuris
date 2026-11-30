@@ -10,7 +10,7 @@ from typing import Protocol
 
 from app.core.config import get_settings
 
-logger = logging.getLogger("relay.email")
+logger = logging.getLogger("apuris.email")
 
 
 @dataclass(frozen=True)

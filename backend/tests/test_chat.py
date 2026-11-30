@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
-from relay_ml.llm import HeuristicLLM, SupportQuote
+from apuris_ml.llm import HeuristicLLM, SupportQuote
 from sqlalchemy import select, update
 
 from app.core.db import get_sessionmaker

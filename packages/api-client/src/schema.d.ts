@@ -5877,7 +5877,7 @@ export interface operations {
       header?: never;
       path?: never;
       cookie?: {
-        relay_refresh?: string | null;
+        apuris_refresh?: string | null;
       };
     };
     requestBody?: never;
@@ -6035,7 +6035,7 @@ export interface operations {
       header?: never;
       path?: never;
       cookie?: {
-        relay_refresh?: string | null;
+        apuris_refresh?: string | null;
       };
     };
     requestBody?: never;
@@ -8267,7 +8267,7 @@ export interface operations {
       header?: never;
       path?: never;
       cookie?: {
-        relay_portal_refresh?: string | null;
+        apuris_portal_refresh?: string | null;
       };
     };
     requestBody?: never;
@@ -8389,7 +8389,7 @@ export interface operations {
       header?: never;
       path?: never;
       cookie?: {
-        relay_portal_refresh?: string | null;
+        apuris_portal_refresh?: string | null;
       };
     };
     requestBody?: never;

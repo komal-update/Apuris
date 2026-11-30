@@ -88,7 +88,7 @@ async def _lock_membership(db: AsyncSession, actor: StaffIdentity) -> None:
     """
     await db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-        {"key": f"relay:membership:{actor.tenant.id}"},
+        {"key": f"apuris:membership:{actor.tenant.id}"},
     )
     await db.refresh(actor.user, ["is_active"])
     if not actor.user.is_active:
@@ -265,10 +265,10 @@ async def send_invitation_email(tenant: Tenant, inviter: User, email: str, link:
     await send_email(
         Email(
             to=email,
-            subject=f"{inviter.full_name} invited you to {tenant.name} on Relay",
+            subject=f"{inviter.full_name} invited you to {tenant.name} on Apuris",
             body=(
                 f"{inviter.full_name} invited you to join the {tenant.name} workspace on "
-                f"Relay.\n\nSet your password with this link (valid for {hours} hours):\n\n"
+                f"Apuris.\n\nSet your password with this link (valid for {hours} hours):\n\n"
                 f"{link}\n"
             ),
         )

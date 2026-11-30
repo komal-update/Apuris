@@ -1,5 +1,5 @@
-import { unwrap } from "@relay/api-client";
-import { Badge, Button, Card, Table, useToast } from "@relay/ui";
+import { unwrap } from "@apuris/api-client";
+import { Badge, Button, Card, Table, useToast } from "@apuris/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../api";

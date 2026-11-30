@@ -32,7 +32,7 @@ def test_composite_token_round_trip():
 
 
 async def test_console_email_backend_logs(caplog):
-    caplog.set_level("INFO", logger="relay.email")
+    caplog.set_level("INFO", logger="apuris.email")
     await email_module.ConsoleEmailBackend().send(email_module.Email("a@b.test", "Hi", "Body"))
     assert caplog.records[-1].msg == "email_sent"
 

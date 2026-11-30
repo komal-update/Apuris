@@ -42,7 +42,7 @@ from app.models import (
 from app.services.audit import Actor, record_sync
 from app.services.starter_trees import template_for
 
-logger = logging.getLogger("relay.jobs.issue_tree")
+logger = logging.getLogger("apuris.jobs.issue_tree")
 
 VECTOR_WRITE_BATCH = 2000
 
@@ -145,10 +145,10 @@ def _run(job_id: uuid.UUID, tenant_id: uuid.UUID, actor: Actor, progress: _Progr
 def _generate(
     job_id: uuid.UUID, tenant_id: uuid.UUID, actor: Actor, progress: _Progress
 ) -> uuid.UUID:
-    from relay_ml.cluster import ClusterParams
-    from relay_ml.embed import get_embedder
-    from relay_ml.llm import get_llm
-    from relay_ml.pipeline import TicketRecord, generate_tree
+    from apuris_ml.cluster import ClusterParams
+    from apuris_ml.embed import get_embedder
+    from apuris_ml.llm import get_llm
+    from apuris_ml.pipeline import TicketRecord, generate_tree
 
     settings = get_settings()
     progress("loading", 0)
@@ -446,7 +446,7 @@ def _node(
     icon: str | None = None,
     source: str = "generated",
 ) -> dict[str, Any]:
-    from relay_ml.naming import slugify
+    from apuris_ml.naming import slugify
 
     title = (title or "Untitled").strip()[:120]
     return {

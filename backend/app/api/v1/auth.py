@@ -26,7 +26,7 @@ from app.services.auth import IssuedTokens, StaffIdentity
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-STAFF_COOKIE = "relay_refresh"
+STAFF_COOKIE = "apuris_refresh"
 STAFF_COOKIE_PATH = "/api/v1/auth"
 
 
@@ -99,8 +99,8 @@ async def login(body: LoginRequest, db: DB, client: Client, response: Response) 
     response_model=TokenResponse,
     summary="Exchange the refresh cookie for a new access token (rotates the cookie)",
 )
-async def refresh(db: DB, response: Response, relay_refresh: RefreshCookie = None) -> TokenResponse:
-    tokens = await auth.refresh(db, relay_refresh, "user")
+async def refresh(db: DB, response: Response, apuris_refresh: RefreshCookie = None) -> TokenResponse:
+    tokens = await auth.refresh(db, apuris_refresh, "user")
     await db.commit()
     set_refresh_cookie(response, STAFF_COOKIE, STAFF_COOKIE_PATH, tokens.refresh_token)
     return TokenResponse(access_token=tokens.access_token, expires_in=tokens.expires_in)
@@ -109,8 +109,8 @@ async def refresh(db: DB, response: Response, relay_refresh: RefreshCookie = Non
 @router.post(
     "/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Revoke the current session"
 )
-async def logout(db: DB, response: Response, relay_refresh: RefreshCookie = None) -> Response:
-    await auth.logout(db, relay_refresh, "user")
+async def logout(db: DB, response: Response, apuris_refresh: RefreshCookie = None) -> Response:
+    await auth.logout(db, apuris_refresh, "user")
     await db.commit()
     response.status_code = status.HTTP_204_NO_CONTENT
     clear_refresh_cookie(response, STAFF_COOKIE, STAFF_COOKIE_PATH)

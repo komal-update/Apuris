@@ -134,7 +134,7 @@ test("widget accepts its configured origin and blocks another origin", async ({
     await page.route(`${origin}/chat-widget-demo`, (route) =>
       route.fulfill({
         contentType: "text/html",
-        body: `<!doctype html><title>Widget demo</title><script src="${portal}/widget.js" data-relay-key="${key}" async></script>`,
+        body: `<!doctype html><title>Widget demo</title><script src="${portal}/widget.js" data-apuris-key="${key}" async></script>`,
       }),
     );
   }

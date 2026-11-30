@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { unwrap } from "@relay/api-client";
+import { unwrap } from "@apuris/api-client";
 import {
   applyTheme,
   Button,
@@ -9,7 +9,7 @@ import {
   storedTheme,
   useToast,
   type ThemePreference,
-} from "@relay/ui";
+} from "@apuris/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";

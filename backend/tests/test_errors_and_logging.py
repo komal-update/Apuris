@@ -90,7 +90,7 @@ async def test_401_sets_www_authenticate(probe):
 
 
 async def test_unhandled_error_is_500_envelope_with_request_id(probe, caplog):
-    with caplog.at_level(logging.ERROR, logger="relay.access"):
+    with caplog.at_level(logging.ERROR, logger="apuris.access"):
         resp = await probe.get("/_probe/boom", headers={"X-Request-ID": "req-12345678"})
     assert resp.status_code == 500
     err = _envelope(resp)
@@ -114,7 +114,7 @@ async def test_invalid_incoming_request_id_is_replaced(probe):
 
 
 async def test_access_log_line_has_request_fields(probe, caplog):
-    with caplog.at_level(logging.INFO, logger="relay.access"):
+    with caplog.at_level(logging.INFO, logger="apuris.access"):
         await probe.get("/nope", headers={"X-Request-ID": "trace-0001"})
     record = next(r for r in caplog.records if r.message == "request")
     assert record.status == 404

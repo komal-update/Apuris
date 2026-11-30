@@ -12,7 +12,7 @@ This repository is a monorepo:
 | `portal/`       | Web app for end customers, served per tenant at `<slug>.localhost` |
 | `packages/ui`   | Design tokens and shared React components                          |
 | `packages/api-client` | TypeScript client generated from the OpenAPI schema          |
-| `ml/`           | `relay_ml`: text cleaning, embeddings, clustering, issue-tree generator |
+| `ml/`           | `apuris_ml`: text cleaning, embeddings, clustering, issue-tree generator |
 | `e2e/`          | Playwright end-to-end tests                                        |
 | `infra/`        | Compose file, Dockerfiles, Postgres init, seed data                |
 | `docs/`         | Architecture, API notes, ADRs, `openapi.json`                      |
@@ -22,7 +22,7 @@ This repository is a monorepo:
 You need **Docker** with Compose v2.24 or newer, and `make`. Nothing else.
 
 ```sh
-git clone <this repo> relay && cd relay
+git clone <this repo> apuris && cd apuris
 make dev          # copies .env.example to .env, builds images, starts everything
 ```
 
@@ -35,7 +35,7 @@ logs settle:
 | http://tunewave.localhost:5174 | Portal for the "tunewave" tenant          |
 | http://localhost:8000/docs     | API reference (Swagger UI)                |
 | http://localhost:8000/readyz   | Readiness: database, Redis, object storage |
-| http://localhost:9001          | MinIO console (user `relay`, password from `.env`) |
+| http://localhost:9001          | MinIO console (user `apuris`, password from `.env`) |
 
 `*.localhost` resolves to your machine in every modern browser, so no `/etc/hosts`
 changes are needed.
@@ -115,7 +115,7 @@ demonstrates startup routing without labelled ticket history.
 The reproducible routing experiments are in
 [docs/eval/stage-c-routing.md](docs/eval/stage-c-routing.md). Run them with
 `docker compose run --rm backend python /ml/eval_routing.py --chat-csv /seed/tunewave_chat_routing_eval.csv`; retrain a tenant with
-`docker compose run --rm backend python -m relay_ml.routing.train --tenant tunewave`.
+`docker compose run --rm backend python -m apuris_ml.routing.train --tenant tunewave`.
 
 ## Everyday commands
 
@@ -151,7 +151,7 @@ uv run pytest --cov                    # add -m "not services" if Redis/MinIO ar
 # Frontend (Node 22, pnpm 9)
 corepack enable
 pnpm install
-pnpm --filter @relay/console dev
+pnpm --filter @apuris/console dev
 pnpm test
 ```
 

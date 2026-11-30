@@ -1,5 +1,5 @@
-import { unwrap, type Schemas } from "@relay/api-client";
-import { Button, Card, Checkbox, Input, Select, useToast } from "@relay/ui";
+import { unwrap, type Schemas } from "@apuris/api-client";
+import { Button, Card, Checkbox, Input, Select, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -167,7 +167,7 @@ function SlaForm({
         description="How quickly your team should reply to and resolve tickets of each priority."
       >
         <table className={styles.slaTable}>
-          <caption className="relay-visually-hidden">SLA targets by priority</caption>
+          <caption className="apuris-visually-hidden">SLA targets by priority</caption>
           <thead>
             <tr>
               <th scope="col">Priority</th>

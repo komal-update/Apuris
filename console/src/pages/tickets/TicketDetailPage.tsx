@@ -1,4 +1,4 @@
-import { unwrap, type Schemas } from "@relay/api-client";
+import { unwrap, type Schemas } from "@apuris/api-client";
 import {
   Badge,
   Button,
@@ -9,7 +9,7 @@ import {
   Select,
   Textarea,
   useToast,
-} from "@relay/ui";
+} from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -145,13 +145,13 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
       const target = event.target as HTMLElement;
       if (target.matches("input, textarea, select, [contenteditable=true]")) return;
       if (event.key === "r") document.getElementById("reply-composer")?.focus();
-      if (event.key === "n") window.dispatchEvent(new Event("relay:new-note"));
+      if (event.key === "n") window.dispatchEvent(new Event("apuris:new-note"));
       if (event.key === "a" && t.assignee?.id !== me.user.id) {
         document.getElementById("assign-to-me")?.click();
       }
       if (event.key === "e") document.getElementById("closure-code")?.focus();
       if (event.key === "j" || event.key === "k") {
-        const ids = JSON.parse(sessionStorage.getItem("relay.queue.ticketIds") ?? "[]") as string[];
+        const ids = JSON.parse(sessionStorage.getItem("apuris.queue.ticketIds") ?? "[]") as string[];
         const current = ids.indexOf(t.id);
         const next = current + (event.key === "j" ? 1 : -1);
         if (current >= 0 && ids[next]) navigate(`/tickets/${ids[next]}`);
@@ -520,8 +520,8 @@ function ReplyForm({
       setInternal(true);
       document.getElementById("reply-composer")?.focus();
     };
-    window.addEventListener("relay:new-note", startNote);
-    return () => window.removeEventListener("relay:new-note", startNote);
+    window.addEventListener("apuris:new-note", startNote);
+    return () => window.removeEventListener("apuris:new-note", startNote);
   }, []);
   const send = useMutation({
     mutationFn: async () => {

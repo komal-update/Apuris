@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, Stepper } from "@relay/ui";
+import { Button, Card, EmptyState, Stepper } from "@apuris/ui";
 
 import { useCan } from "../../auth/useAuth";
 import { errorMessage } from "../../lib/forms";

@@ -93,10 +93,10 @@ from app.services import (
 from app.services.audit import Actor
 from app.services.auth import ClientInfo, SignupInput
 
-logger = logging.getLogger("relay.seed")
+logger = logging.getLogger("apuris.seed")
 
 PASSWORD = "Passw0rd!"  # noqa: S105 - documented demo password for fictional accounts
-SEED_CLIENT = ClientInfo(ip=None, user_agent="relay-seed")
+SEED_CLIENT = ClientInfo(ip=None, user_agent="apuris-seed")
 TEAM_NAMES = (
     ("Meera Iyer", "agent"),
     ("Kabir Shah", "agent"),
@@ -176,8 +176,8 @@ async def ensure_customer(
 
 def seed_dir() -> Path:
     """infra/seed in the repo, mounted at /seed in docker compose."""
-    if os.environ.get("RELAY_SEED_DIR"):
-        return Path(os.environ["RELAY_SEED_DIR"])
+    if os.environ.get("APURIS_SEED_DIR"):
+        return Path(os.environ["APURIS_SEED_DIR"])
     mounted = Path("/seed")
     if mounted.is_dir():
         return mounted

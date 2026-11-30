@@ -78,7 +78,7 @@ async def test_customers_and_staff_cannot_cross_over(client, portal):
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "customer_only"
     # A customer's refresh cookie is not a staff refresh cookie.
-    client.cookies.set("relay_refresh", resp.cookies.get("relay_portal_refresh") or "x")
+    client.cookies.set("apuris_refresh", resp.cookies.get("apuris_portal_refresh") or "x")
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
     # Customer emails can't log in to the console either.
     resp = await client.post(

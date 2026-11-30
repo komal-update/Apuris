@@ -1,4 +1,4 @@
-import { unwrap, type Schemas } from "@relay/api-client";
+import { unwrap, type Schemas } from "@apuris/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -98,7 +98,7 @@ export function useSearch(query: string, limit = 5) {
   });
 }
 
-const SESSION_KEY = "relay.helpSession";
+const SESSION_KEY = "apuris.helpSession";
 
 /** A random ID per browser session, so one visit's events can be grouped anonymously. */
 export function helpSessionId(): string {

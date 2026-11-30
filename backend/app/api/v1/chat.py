@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request, Response
 from fastapi.responses import StreamingResponse
-from relay_ml.text import redact
+from apuris_ml.text import redact
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 

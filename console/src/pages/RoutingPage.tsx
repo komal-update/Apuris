@@ -1,5 +1,5 @@
-import { unwrap, type Schemas } from "@relay/api-client";
-import { Button, Card, Checkbox, Input, useToast } from "@relay/ui";
+import { unwrap, type Schemas } from "@apuris/api-client";
+import { Button, Card, Checkbox, Input, useToast } from "@apuris/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -48,7 +48,7 @@ export function RoutingPage() {
       <header className={styles.header}>
         <div>
           <h1>Routing</h1>
-          <p>Choose how Relay predicts the team and priority for new tickets.</p>
+          <p>Choose how Apuris predicts the team and priority for new tickets.</p>
         </div>
       </header>
       <Card

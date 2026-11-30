@@ -1,6 +1,6 @@
 /** Which fix steps a visitor said didn't help, per issue (this browser session only). */
 
-const TRIED_KEY = (issue: string) => `relay.tried.${issue}`;
+const TRIED_KEY = (issue: string) => `apuris.tried.${issue}`;
 
 /** Steps this visitor said didn't fix the issue (pre-ticked on the ticket form). */
 export function triedSteps(issueSlug: string): number[] {

@@ -2,7 +2,7 @@
 
 import random
 
-from relay_ml.pipeline import TicketRecord
+from apuris_ml.pipeline import TicketRecord
 
 # (department, subjects, bodies). Departments are deliberately not 100% pure: 20% of
 # each issue's tickets are filed under the next department in the list.

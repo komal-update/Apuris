@@ -17,7 +17,7 @@ def get_queue() -> Queue:
 def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
-    logging.getLogger("relay.worker").info("worker_starting", extra={"queue": settings.rq_queue})
+    logging.getLogger("apuris.worker").info("worker_starting", extra={"queue": settings.rq_queue})
     connection = Redis.from_url(settings.redis_url)
     Worker([settings.rq_queue], connection=connection).work(with_scheduler=False)
 

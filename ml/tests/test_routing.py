@@ -3,9 +3,9 @@ from datetime import UTC, datetime, timedelta
 
 import joblib
 
-from relay_ml.embed import HashingEmbedder
-from relay_ml.routing.classifiers import EmbedLR, TfidfLR
-from relay_ml.routing.training import (
+from apuris_ml.embed import HashingEmbedder
+from apuris_ml.routing.classifiers import EmbedLR, TfidfLR
+from apuris_ml.routing.training import (
     RoutingExample,
     _metrics,
     choose_strategy,
@@ -13,7 +13,7 @@ from relay_ml.routing.training import (
     split_by_time,
     train_best,
 )
-from relay_ml.routing.zeroshot import DepartmentProfile
+from apuris_ml.routing.zeroshot import DepartmentProfile
 
 
 def test_cold_start_strategy_threshold():

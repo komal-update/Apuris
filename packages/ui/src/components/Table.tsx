@@ -30,7 +30,7 @@ export function Table<T>({
   return (
     <div className={styles.wrapper}>
       <table className={styles.table}>
-        <caption className={hideCaption ? "relay-visually-hidden" : styles.caption}>
+        <caption className={hideCaption ? "apuris-visually-hidden" : styles.caption}>
           {caption}
         </caption>
         <thead>

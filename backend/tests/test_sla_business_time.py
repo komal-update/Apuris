@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 
 import pytest
-from relay_ml.sla import add_business_minutes, business_minutes_between
+from apuris_ml.sla import add_business_minutes, business_minutes_between
 
 
 @pytest.mark.parametrize(

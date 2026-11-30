@@ -4,8 +4,8 @@ Playwright tests that drive the console against the full stack.
 
 ```sh
 docker compose up -d --build       # from the repo root; wait until http://localhost:8000/readyz is ok
-pnpm --filter @relay/e2e exec playwright install chromium
-pnpm --filter @relay/e2e test:e2e  # E2E_BASE_URL defaults to http://localhost:5173
+pnpm --filter @apuris/e2e exec playwright install chromium
+pnpm --filter @apuris/e2e test:e2e  # E2E_BASE_URL defaults to http://localhost:5173
 ```
 
 1. `onboarding-csv`: sign up, then upload `fixtures/sample_tickets.csv` (fictional),
@@ -37,7 +37,7 @@ Run it against a production build of the portal (with the stack up and seeded):
 
 ```sh
 docker compose run --rm -d --name portal-preview -p 4174:4174 portal \
-  sh -c "pnpm --filter @relay/portal build && cd portal && npx vite preview --port 4174 --host"
+  sh -c "pnpm --filter @apuris/portal build && cd portal && npx vite preview --port 4174 --host"
 docker run --rm --network host -v $PWD:/repo -w /repo/e2e \
   mcr.microsoft.com/playwright:v1.49.1-noble node scripts/portal-perf.mjs
 docker rm -f portal-preview

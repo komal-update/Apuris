@@ -54,7 +54,7 @@ async def live_token(staff: Read) -> LiveTokenOut:
     now = datetime.now(UTC)
     token = jwt.encode(
         {
-            "aud": "relay-live",
+            "aud": "apuris-live",
             "tid": str(staff.tenant.id),
             "uid": str(staff.user.id),
             "sid": str(staff.session_id),
@@ -74,7 +74,7 @@ async def live(websocket: WebSocket, token: str) -> None:
             token,
             get_settings().jwt_secret.get_secret_value(),
             algorithms=["HS256"],
-            audience="relay-live",
+            audience="apuris-live",
         )
         tenant_id = uuid.UUID(payload["tid"])
         user_id = uuid.UUID(payload["uid"])
@@ -92,7 +92,7 @@ async def live(websocket: WebSocket, token: str) -> None:
         user_name = user.full_name
     await websocket.accept()
     redis = get_redis()
-    channel = f"relay:live:{tenant_id}"
+    channel = f"apuris:live:{tenant_id}"
     pubsub = redis.pubsub()
     await pubsub.subscribe(channel)
     cursor = datetime.now(UTC)

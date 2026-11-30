@@ -13,7 +13,7 @@ import {
   Textarea,
   useToast,
   type ThemePreference,
-} from "@relay/ui";
+} from "@apuris/ui";
 import { useState } from "react";
 
 import styles from "./UiGallery.module.css";

@@ -4,8 +4,8 @@ import asyncio
 import re
 from collections.abc import Sequence
 
-from relay_ml.llm import get_llm
-from relay_ml.text import redact
+from apuris_ml.llm import get_llm
+from apuris_ml.text import redact
 
 _INJECTION = re.compile(
     r"ignore (?:all |the |your |previous )*(?:instructions|rules|prompts)|"
