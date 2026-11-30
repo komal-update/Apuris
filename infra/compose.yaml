@@ -5,14 +5,15 @@ x-backend-env: &backend-env
   ENV: dev
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_JSON: ${LOG_JSON:-true}
-  DATABASE_URL: postgresql+asyncpg://apuris_app:${APURIS_APP_PASSWORD:-apuris_app}@postgres:5432/apuris
-  MIGRATION_DATABASE_URL: postgresql+psycopg://apuris_owner:${APURIS_OWNER_PASSWORD:-apuris_owner}@postgres:5432/apuris
+  DATABASE_URL: postgresql+asyncpg://apuris_app:${APURIS_APP_PASSWORD:-${RELAY_APP_PASSWORD:-apuris_app}}@postgres:5432/${APURIS_DB_NAME:-${RELAY_DB_NAME:-apuris}}
+  MIGRATION_DATABASE_URL: postgresql+psycopg://apuris_owner:${APURIS_OWNER_PASSWORD:-${RELAY_OWNER_PASSWORD:-apuris_owner}}@postgres:5432/${APURIS_DB_NAME:-${RELAY_DB_NAME:-apuris}}
   REDIS_URL: redis://redis:6379/0
   S3_ENDPOINT_URL: http://minio:9000
   S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-apuris}
   S3_SECRET_KEY: ${S3_SECRET_KEY:-apuris-dev-secret}
-  S3_BUCKET: ${S3_BUCKET:-apuris-uploads}
+  # Keep the bucket name stable so existing uploaded files remain addressable.
+  S3_BUCKET: ${S3_BUCKET:-relay-uploads}
   JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-0123456789abcdef}
   EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
   # The Vite dev servers proxy /api and add X-Forwarded-For with the browser's IP.
@@ -20,12 +21,12 @@ x-backend-env: &backend-env
   CONSOLE_BASE_URL: ${CONSOLE_BASE_URL:-http://localhost:5173}
   PORTAL_BASE_DOMAIN: ${PORTAL_BASE_DOMAIN:-localhost:5174}
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
-  APURIS_LLM_PROVIDER: ${APURIS_LLM_PROVIDER:-none}
-  APURIS_LLM_MODEL: ${APURIS_LLM_MODEL:-}
-  APURIS_LLM_API_KEY: ${APURIS_LLM_API_KEY:-}
-  APURIS_LLM_BASE_URL: ${APURIS_LLM_BASE_URL:-}
-  ML_SERVICE_URL: http://ml-service:8001
-  ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-apuris-ml-development-token}
+  APURIS_LLM_PROVIDER: ${APURIS_LLM_PROVIDER:-${RELAY_LLM_PROVIDER:-none}}
+  APURIS_LLM_MODEL: ${APURIS_LLM_MODEL:-${RELAY_LLM_MODEL:-}}
+  APURIS_LLM_API_KEY: ${APURIS_LLM_API_KEY:-${RELAY_LLM_API_KEY:-}}
+  APURIS_LLM_BASE_URL: ${APURIS_LLM_BASE_URL:-${RELAY_LLM_BASE_URL:-}}
+  APURIS_ML_SERVICE_URL: http://ml-service:8001
+  APURIS_ML_SERVICE_TOKEN: ${APURIS_ML_SERVICE_TOKEN:-${ML_SERVICE_TOKEN:-apuris-ml-development-token}}
 
 x-backend: &backend
   build:
@@ -57,12 +58,12 @@ x-web: &web
   volumes:
     - .:/repo
     # Keep the image's installed dependencies instead of the host's.
-    - /repo/node_modules
-    - /repo/console/node_modules
-    - /repo/portal/node_modules
-    - /repo/packages/ui/node_modules
-    - /repo/packages/api-client/node_modules
-    - /repo/e2e/node_modules
+    - apuris-node-modules:/repo/node_modules
+    - apuris-console-node-modules:/repo/console/node_modules
+    - apuris-portal-node-modules:/repo/portal/node_modules
+    - apuris-ui-node-modules:/repo/packages/ui/node_modules
+    - apuris-api-client-node-modules:/repo/packages/api-client/node_modules
+    - apuris-e2e-node-modules:/repo/e2e/node_modules
 
 services:
   postgres:
@@ -71,8 +72,9 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      APURIS_OWNER_PASSWORD: ${APURIS_OWNER_PASSWORD:-apuris_owner}
-      APURIS_APP_PASSWORD: ${APURIS_APP_PASSWORD:-apuris_app}
+      APURIS_DB_NAME: ${APURIS_DB_NAME:-${RELAY_DB_NAME:-apuris}}
+      APURIS_OWNER_PASSWORD: ${APURIS_OWNER_PASSWORD:-${RELAY_OWNER_PASSWORD:-apuris_owner}}
+      APURIS_APP_PASSWORD: ${APURIS_APP_PASSWORD:-${RELAY_APP_PASSWORD:-apuris_app}}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -81,7 +83,7 @@ services:
       - pgvector-data:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d apuris"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -114,6 +116,9 @@ services:
   migrate:
     <<: *backend
     command: ["python", "scripts/bootstrap.py"]
+    environment:
+      <<: *backend-env
+      APURIS_POSTGRES_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres
     depends_on:
       postgres:
         condition: service_healthy
@@ -198,6 +203,19 @@ services:
       - backend
 
 volumes:
+  # Explicit legacy volume names keep Docker's project-directory rename from creating
+  # empty volumes beside the existing database, object store, and model cache.
   pgvector-data:
+    name: apuris_pgvector-data
   miniodata:
+    name: apuris_miniodata
   hfcache:
+    name: apuris_hfcache
+  # Fresh dependency volumes avoid carrying @relay workspace links into the renamed
+  # @apuris packages. Docker seeds empty volumes from the image's installed modules.
+  apuris-node-modules:
+  apuris-console-node-modules:
+  apuris-portal-node-modules:
+  apuris-ui-node-modules:
+  apuris-api-client-node-modules:
+  apuris-e2e-node-modules:

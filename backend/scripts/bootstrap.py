@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.project_rename import migrate_legacy_postgres_identifiers
 from app.core.storage import ensure_bucket
 
 logger = logging.getLogger("apuris.bootstrap")
@@ -31,6 +32,7 @@ def _with_retries(label: str, fn: Callable[[], object], attempts: int = 30) -> N
 def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
+    migrate_legacy_postgres_identifiers(settings)
     _with_retries("bucket", ensure_bucket)
     backend_dir = Path(__file__).resolve().parents[1]
     subprocess.run(

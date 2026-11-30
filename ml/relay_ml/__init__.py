@@ -1,4 +1,29 @@
-"""Apuris machine learning: text cleaning, embeddings, clustering and the issue-tree
-generator. Used by the backend worker and API; has no database or web dependencies."""
+"""Compatibility imports for models serialized before the Apuris rename.
 
-__version__ = "0.1.0"
+Pickled routing classifiers refer to their original ``relay_ml.*`` module paths. Keep
+those paths importable so existing model artifacts continue to load after deployment.
+"""
+
+import importlib
+import sys
+
+_MODULES = (
+    "cluster",
+    "embed",
+    "llm",
+    "naming",
+    "pipeline",
+    "sla",
+    "text",
+    "routing",
+    "routing.classifiers",
+    "routing.train",
+    "routing.training",
+    "routing.zeroshot",
+)
+
+for _name in _MODULES:
+    _module = importlib.import_module(f"apuris_ml.{_name}")
+    sys.modules[f"{__name__}.{_name}"] = _module
+    if "." not in _name:
+        setattr(sys.modules[__name__], _name, _module)

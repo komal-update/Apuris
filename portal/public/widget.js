@@ -1,7 +1,8 @@
 /* global document, window, URL */
 (() => {
   const script = document.currentScript;
-  const key = script?.dataset.apurisKey;
+  const key = script?.dataset.apurisKey ?? script?.dataset.relayKey;
+  const identity = script?.dataset.apurisIdentity ?? script?.dataset.relayIdentity;
   if (!script || !key) return;
   const portal = new URL(script.src).origin;
   const frame = document.createElement("iframe");
@@ -34,17 +35,20 @@
     frame.hidden = !frame.hidden;
     toggle.setAttribute("aria-expanded", String(!frame.hidden));
   });
+  let initialized = false;
   window.addEventListener("message", (event) => {
     if (
       event.origin !== portal ||
       event.source !== frame.contentWindow ||
-      event.data?.type !== "apuris-widget:ready"
+      !["apuris-widget:ready", "relay-widget:ready"].includes(event.data?.type) ||
+      initialized
     )
       return;
+    initialized = true;
     frame.contentWindow.postMessage(
       {
-        type: "apuris-widget:init",
-        identity: script.dataset.apurisIdentity,
+        type: event.data.type === "relay-widget:ready" ? "relay-widget:init" : "apuris-widget:init",
+        identity,
       },
       portal,
     );

@@ -31,8 +31,10 @@ from app.services.tenants import PublicTenant
 router = APIRouter(prefix="/portal", tags=["portal"])
 
 PORTAL_COOKIE = "apuris_portal_refresh"
+LEGACY_PORTAL_COOKIE = "relay_portal_refresh"
 PORTAL_COOKIE_PATH = "/api/v1/portal/auth"
 PortalCookie = Annotated[str | None, Cookie(alias=PORTAL_COOKIE)]
+LegacyPortalCookie = Annotated[str | None, Cookie(alias=LEGACY_PORTAL_COOKIE)]
 
 
 def _branding(tenant: PublicTenant) -> PortalBranding:
@@ -45,6 +47,7 @@ def _response(
     response: Response, customer: Customer, tenant: PublicTenant, tokens: IssuedTokens
 ) -> CustomerAuthResponse:
     set_refresh_cookie(response, PORTAL_COOKIE, PORTAL_COOKIE_PATH, tokens.refresh_token)
+    clear_refresh_cookie(response, LEGACY_PORTAL_COOKIE, PORTAL_COOKIE_PATH)
     return CustomerAuthResponse(
         customer=CustomerOut.model_validate(customer),
         tenant=_branding(tenant),
@@ -106,11 +109,15 @@ async def verify_customer_otp(
 
 @router.post("/auth/refresh", response_model=TokenResponse, summary="Refresh a customer session")
 async def customer_refresh(
-    db: DB, response: Response, apuris_portal_refresh: PortalCookie = None
+    db: DB,
+    response: Response,
+    apuris_portal_refresh: PortalCookie = None,
+    relay_portal_refresh: LegacyPortalCookie = None,
 ) -> TokenResponse:
-    tokens = await auth.refresh(db, apuris_portal_refresh, "customer")
+    tokens = await auth.refresh(db, apuris_portal_refresh or relay_portal_refresh, "customer")
     await db.commit()
     set_refresh_cookie(response, PORTAL_COOKIE, PORTAL_COOKIE_PATH, tokens.refresh_token)
+    clear_refresh_cookie(response, LEGACY_PORTAL_COOKIE, PORTAL_COOKIE_PATH)
     return TokenResponse(access_token=tokens.access_token, expires_in=tokens.expires_in)
 
 
@@ -118,12 +125,16 @@ async def customer_refresh(
     "/auth/logout", status_code=status.HTTP_204_NO_CONTENT, summary="End a customer session"
 )
 async def customer_logout(
-    db: DB, response: Response, apuris_portal_refresh: PortalCookie = None
+    db: DB,
+    response: Response,
+    apuris_portal_refresh: PortalCookie = None,
+    relay_portal_refresh: LegacyPortalCookie = None,
 ) -> Response:
-    await auth.logout(db, apuris_portal_refresh, "customer")
+    await auth.logout(db, apuris_portal_refresh or relay_portal_refresh, "customer")
     await db.commit()
     response.status_code = status.HTTP_204_NO_CONTENT
     clear_refresh_cookie(response, PORTAL_COOKIE, PORTAL_COOKIE_PATH)
+    clear_refresh_cookie(response, LEGACY_PORTAL_COOKIE, PORTAL_COOKIE_PATH)
     return response
 
 

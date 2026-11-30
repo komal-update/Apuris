@@ -39,7 +39,7 @@ export function ChatPanel({
   const { slug } = useTenant();
   const { state, signIn } = usePortalAuth();
   const navigate = useNavigate();
-  const key = `apuris-chat:${slug}:${embed?.origin ?? "portal"}${embed?.identity ? ":signed" : ""}`;
+  const key = `relay-chat:${slug}:${embed?.origin ?? "portal"}${embed?.identity ? ":signed" : ""}`;
   const base = `/api/v1/portal/tenants/${slug}/chat/sessions`;
   const entry = issue ?? query;
   const [chat, setChat] = useState<Chat>();

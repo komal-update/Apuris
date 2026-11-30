@@ -35,7 +35,7 @@ logs settle:
 | http://tunewave.localhost:5174 | Portal for the "tunewave" tenant          |
 | http://localhost:8000/docs     | API reference (Swagger UI)                |
 | http://localhost:8000/readyz   | Readiness: database, Redis, object storage |
-| http://localhost:9001          | MinIO console (user `apuris`, password from `.env`) |
+| http://localhost:9001          | MinIO console (credentials from `.env`)            |
 
 `*.localhost` resolves to your machine in every modern browser, so no `/etc/hosts`
 changes are needed.
@@ -59,8 +59,26 @@ leaves Brightcart on zero-shot routing. Customer emails are written to the `work
 
 > **Upgrading from Stage A:** Postgres now runs on the pgvector image with a new data
 > volume (`pgvector-data`), so run `make seed` again after `make up`. The old `pgdata`
-> volume is left untouched; delete it with `docker volume rm apuris_pgdata` when you
-> no longer need it.
+> volume is left untouched. The existing `apuris_pgvector-data`, `apuris_miniodata`, and
+> `apuris_hfcache` volume names are pinned so Compose does not create empty replacements.
+
+### Upgrading an existing Relay installation
+
+Stop the existing Compose services before starting Apuris, without removing their volumes:
+
+```sh
+docker compose down
+make up
+```
+
+The one-shot migration renames the `relay` database and its roles in place, then Alembic
+renames the PostgreSQL helper functions. It keeps the existing Postgres volume, MinIO
+volume, upload bucket, and model cache. Keep the existing `POSTGRES_PASSWORD` and Relay
+role passwords in `.env`; the new Apuris environment names accept those values during
+the transition, and the migration aligns renamed role passwords with the configured
+Apuris values. For direct host bootstrap with a custom Postgres admin password, set
+`APURIS_POSTGRES_ADMIN_URL`. If old database connections remain, migration stops safely;
+stop the old services and run `make up` again.
 
 Evaluate the generated tree with
 `docker compose run --rm backend python /ml/eval_tree.py --tenant tunewave`

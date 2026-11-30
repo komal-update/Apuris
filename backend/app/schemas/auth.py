@@ -14,7 +14,19 @@ if get_settings().env != "prod" and "test" in email_validator.SPECIAL_USE_DOMAIN
     email_validator.SPECIAL_USE_DOMAIN_NAMES.remove("test")
 
 RESERVED_SLUGS = frozenset(
-    {"www", "api", "app", "admin", "console", "portal", "apuris", "mail", "static", "help"}
+    {
+        "www",
+        "api",
+        "app",
+        "admin",
+        "console",
+        "portal",
+        "apuris",
+        "relay",
+        "mail",
+        "static",
+        "help",
+    }
 )
 _SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 

@@ -98,7 +98,7 @@ export function useSearch(query: string, limit = 5) {
   });
 }
 
-const SESSION_KEY = "apuris.helpSession";
+const SESSION_KEY = "relay.helpSession";
 
 /** A random ID per browser session, so one visit's events can be grouped anonymously. */
 export function helpSessionId(): string {

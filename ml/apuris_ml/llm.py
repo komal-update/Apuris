@@ -30,6 +30,12 @@ DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 MAX_SAMPLES = 12
 
 
+def _setting(name: str, default: str = "") -> str:
+    """Read the Apuris variable, falling back to its Relay name during upgrades."""
+    legacy_name = name.replace("APURIS_", "RELAY_", 1)
+    return os.environ.get(name, os.environ.get(legacy_name, default))
+
+
 @dataclass(frozen=True)
 class NodeText:
     title: str
@@ -242,14 +248,14 @@ class OpenAICompatibleLLM(_ChatLLM):
 
 @lru_cache
 def get_llm() -> LLMClient:
-    provider = os.environ.get("APURIS_LLM_PROVIDER", "none").strip().lower()
-    model = os.environ.get("APURIS_LLM_MODEL", "").strip()
-    api_key = os.environ.get("APURIS_LLM_API_KEY") or None
+    provider = _setting("APURIS_LLM_PROVIDER", "none").strip().lower()
+    model = _setting("APURIS_LLM_MODEL").strip()
+    api_key = _setting("APURIS_LLM_API_KEY") or None
     try:
         if provider == "anthropic":
             return AnthropicLLM(model or DEFAULT_ANTHROPIC_MODEL, api_key)
         if provider == "openai":
-            base_url = os.environ.get("APURIS_LLM_BASE_URL", "").strip()
+            base_url = _setting("APURIS_LLM_BASE_URL").strip()
             if not (model and base_url):
                 raise ValueError("APURIS_LLM_MODEL and APURIS_LLM_BASE_URL are required")
             return OpenAICompatibleLLM(model, base_url, api_key)

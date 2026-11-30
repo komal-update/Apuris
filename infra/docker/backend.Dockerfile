@@ -18,6 +18,7 @@ WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
 COPY ml/pyproject.toml ml/README.md /ml/
 COPY ml/apuris_ml /ml/apuris_ml
+COPY ml/relay_ml /ml/relay_ml
 RUN uv sync --frozen --no-install-project
 
 COPY backend/ .

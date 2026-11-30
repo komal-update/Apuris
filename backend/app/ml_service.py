@@ -202,8 +202,14 @@ async def sla_risk(
     body: SlaRiskIn,
     service_key: str | None = Header(default=None, alias="X-Apuris-ML-Key"),
     tenant_header: str | None = Header(default=None, alias="X-Apuris-Tenant-ID"),
+    legacy_service_key: str | None = Header(default=None, alias="X-Relay-ML-Key"),
+    legacy_tenant_header: str | None = Header(default=None, alias="X-Relay-Tenant-ID"),
 ) -> SlaRiskOut:
-    _authorize(service_key, tenant_header, body.tenant_id)
+    _authorize(
+        service_key or legacy_service_key,
+        tenant_header or legacy_tenant_header,
+        body.tenant_id,
+    )
     if not 0 <= body.thresholds.get("medium", -1) < body.thresholds.get("high", 2) <= 1:
         raise HTTPException(status_code=422, detail="invalid risk thresholds")
     probability = baseline_risk_score(body.features)
@@ -228,8 +234,14 @@ async def classify(
     db: AsyncSession = DB,
     service_key: str | None = Header(default=None, alias="X-Apuris-ML-Key"),
     tenant_header: str | None = Header(default=None, alias="X-Apuris-Tenant-ID"),
+    legacy_service_key: str | None = Header(default=None, alias="X-Relay-ML-Key"),
+    legacy_tenant_header: str | None = Header(default=None, alias="X-Relay-Tenant-ID"),
 ) -> ClassifyOut:
-    _authorize(service_key, tenant_header, body.tenant_id)
+    _authorize(
+        service_key or legacy_service_key,
+        tenant_header or legacy_tenant_header,
+        body.tenant_id,
+    )
     await bind_tenant(db, body.tenant_id)
     _department_model, department_version, classifier = await _live_model(
         db, body.tenant_id, "department"

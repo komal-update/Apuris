@@ -82,7 +82,8 @@ def decode_access_token(token: str) -> AccessClaims | None:
             token,
             get_settings().jwt_secret.get_secret_value(),
             algorithms=[_JWT_ALG],
-            issuer="apuris",
+            # Existing access tokens remain valid until they expire during the rename.
+            issuer=["apuris", "relay"],
             options={"require": ["exp", "sub", "typ", "tid", "sid"]},
         )
         typ = payload["typ"]

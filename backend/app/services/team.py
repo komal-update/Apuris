@@ -88,7 +88,7 @@ async def _lock_membership(db: AsyncSession, actor: StaffIdentity) -> None:
     """
     await db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-        {"key": f"apuris:membership:{actor.tenant.id}"},
+        {"key": f"relay:membership:{actor.tenant.id}"},
     )
     await db.refresh(actor.user, ["is_active"])
     if not actor.user.is_active:

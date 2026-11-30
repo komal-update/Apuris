@@ -1,4 +1,5 @@
 # `docker compose up` from the repo root. Services are defined in infra/compose.yaml.
+name: apuris
 include:
   - path: infra/compose.yaml
     project_directory: .

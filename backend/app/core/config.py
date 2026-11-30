@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,11 +21,19 @@ class Settings(BaseSettings):
     migration_database_url: str = (
         "postgresql+psycopg://apuris_owner:apuris_owner@localhost:5432/apuris"
     )
-    app_db_role: str = "apuris_app"
+    app_db_role: str = Field(
+        default="apuris_app",
+        validation_alias=AliasChoices("APURIS_APP_DB_ROLE", "APP_DB_ROLE"),
+    )
+    postgres_admin_url: SecretStr = Field(
+        default=SecretStr("postgresql+psycopg://postgres:postgres@localhost:5432/postgres"),
+        validation_alias=AliasChoices("APURIS_POSTGRES_ADMIN_URL", "POSTGRES_ADMIN_URL"),
+    )
     db_pool_size: int = 10
 
     redis_url: str = "redis://localhost:6379/0"
-    rq_queue: str = "apuris-default"
+    # Keep the queue name stable across the rename so pending jobs remain visible.
+    rq_queue: str = "relay-default"
 
     s3_endpoint_url: str = "http://localhost:9000"
     # Host the browser uses for presigned URLs; the signature covers the host, so it
@@ -33,7 +41,8 @@ class Settings(BaseSettings):
     s3_public_endpoint_url: str = "http://localhost:9000"
     s3_access_key: str = "apuris"
     s3_secret_key: SecretStr = SecretStr("apuris-dev-secret")
-    s3_bucket: str = "apuris-uploads"
+    # Existing installations keep uploaded objects in this bucket; do not rename it.
+    s3_bucket: str = "relay-uploads"
     s3_region: str = "us-east-1"
     # "memory" keeps objects in-process; only for tests.
     storage_backend: Literal["s3", "memory"] = "s3"
@@ -100,8 +109,14 @@ class Settings(BaseSettings):
 
     # Stage M9 inference is a separate FastAPI service in compose. Local API tests
     # exercise the configured RuleRouter fallback when that optional service is absent.
-    ml_service_url: str = "http://localhost:8001"
-    ml_service_token: SecretStr = SecretStr("apuris-ml-development-token")
+    ml_service_url: str = Field(
+        default="http://localhost:8001",
+        validation_alias=AliasChoices("APURIS_ML_SERVICE_URL", "ML_SERVICE_URL"),
+    )
+    ml_service_token: SecretStr = Field(
+        default=SecretStr("apuris-ml-development-token"),
+        validation_alias=AliasChoices("APURIS_ML_SERVICE_TOKEN", "ML_SERVICE_TOKEN"),
+    )
 
     @property
     def sync_database_url(self) -> str:
@@ -127,6 +142,16 @@ class Settings(BaseSettings):
     def _no_dev_secret_in_prod(self) -> "Settings":
         if self.env == "prod" and self.jwt_secret.get_secret_value().startswith("dev-only"):
             raise ValueError("Set JWT_SECRET in production")
+        return self
+
+    @model_validator(mode="after")
+    def _default_app_role_from_database_url(self) -> "Settings":
+        # An existing .env may still connect as relay_app. Keep that direct-host setup
+        # working until its database URLs are updated; Compose supplies Apuris URLs.
+        if "app_db_role" not in self.model_fields_set:
+            from sqlalchemy.engine import make_url
+
+            self.app_db_role = make_url(self.database_url).username or "apuris_app"
         return self
 
     @field_validator("cors_origins", mode="before")

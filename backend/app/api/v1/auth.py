@@ -27,6 +27,7 @@ from app.services.auth import IssuedTokens, StaffIdentity
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 STAFF_COOKIE = "apuris_refresh"
+LEGACY_STAFF_COOKIE = "relay_refresh"
 STAFF_COOKIE_PATH = "/api/v1/auth"
 
 
@@ -65,6 +66,7 @@ def _auth_response(
     response: Response, identity: StaffIdentity, tokens: IssuedTokens
 ) -> AuthResponse:
     set_refresh_cookie(response, STAFF_COOKIE, STAFF_COOKIE_PATH, tokens.refresh_token)
+    clear_refresh_cookie(response, LEGACY_STAFF_COOKIE, STAFF_COOKIE_PATH)
     return AuthResponse(
         **me_response(identity).model_dump(),
         access_token=tokens.access_token,
@@ -73,6 +75,7 @@ def _auth_response(
 
 
 RefreshCookie = Annotated[str | None, Cookie(alias=STAFF_COOKIE)]
+LegacyRefreshCookie = Annotated[str | None, Cookie(alias=LEGACY_STAFF_COOKIE)]
 
 
 @router.post(
@@ -99,21 +102,33 @@ async def login(body: LoginRequest, db: DB, client: Client, response: Response) 
     response_model=TokenResponse,
     summary="Exchange the refresh cookie for a new access token (rotates the cookie)",
 )
-async def refresh(db: DB, response: Response, apuris_refresh: RefreshCookie = None) -> TokenResponse:
-    tokens = await auth.refresh(db, apuris_refresh, "user")
+async def refresh(
+    db: DB,
+    response: Response,
+    apuris_refresh: RefreshCookie = None,
+    relay_refresh: LegacyRefreshCookie = None,
+) -> TokenResponse:
+    tokens = await auth.refresh(db, apuris_refresh or relay_refresh, "user")
     await db.commit()
     set_refresh_cookie(response, STAFF_COOKIE, STAFF_COOKIE_PATH, tokens.refresh_token)
+    clear_refresh_cookie(response, LEGACY_STAFF_COOKIE, STAFF_COOKIE_PATH)
     return TokenResponse(access_token=tokens.access_token, expires_in=tokens.expires_in)
 
 
 @router.post(
     "/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Revoke the current session"
 )
-async def logout(db: DB, response: Response, apuris_refresh: RefreshCookie = None) -> Response:
-    await auth.logout(db, apuris_refresh, "user")
+async def logout(
+    db: DB,
+    response: Response,
+    apuris_refresh: RefreshCookie = None,
+    relay_refresh: LegacyRefreshCookie = None,
+) -> Response:
+    await auth.logout(db, apuris_refresh or relay_refresh, "user")
     await db.commit()
     response.status_code = status.HTTP_204_NO_CONTENT
     clear_refresh_cookie(response, STAFF_COOKIE, STAFF_COOKIE_PATH)
+    clear_refresh_cookie(response, LEGACY_STAFF_COOKIE, STAFF_COOKIE_PATH)
     return response
 
 

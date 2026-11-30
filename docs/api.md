@@ -80,6 +80,10 @@ Login, refresh and invitation responses (`AuthResponse`) contain `access_token`,
 `expires_in` (seconds), `user`, `tenant`, `roles` and `permissions`, and set the
 httpOnly refresh cookie.
 
+During the Relay-to-Apuris upgrade, refresh endpoints also accept the previous
+`relay_refresh` and `relay_portal_refresh` cookies. A successful refresh issues the new
+cookie name, and logout clears both names.
+
 #### Team (`/api/v1/team`)
 
 | Method | Path | Permission | Description |
@@ -300,6 +304,8 @@ Configure exact HTTPS origins or loopback HTTP origins and copy the script from
 **Console → Settings → Chat and widget**. The portal applies the backend's dynamic
 `frame-ancestors` policy to `/widget/frame`. Static hosting must apply the same
 policy to that route before serving the portal document.
+The upgraded widget loader also accepts existing `data-relay-key` and
+`data-relay-identity` snippets and the previous `relay-widget:*` message names.
 
 For a signed-in widget, set `data-apuris-identity` before loading the script. The company
 backend signs an RS256 JWT with the private half of the configured RSA public key.
@@ -338,7 +344,8 @@ Routing settings are limited to workspace owners and admins (`onboarding:write`)
 
 The private Compose service exposes `GET /healthz` and `POST /classify` on the internal
 network only. The backend authenticates with `X-Apuris-ML-Key` and sends the matching
-`X-Apuris-Tenant-ID`; a tenant header/body mismatch returns `403`. The request accepts
+`X-Apuris-Tenant-ID`; during upgrades it also accepts `X-Relay-ML-Key` and
+`X-Relay-Tenant-ID`. A tenant header/body mismatch returns `403`. The request accepts
 `{tenant_id, text, issue_node_id?}`. The response contains the department, priority,
 confidence, model versions, contributing terms and similar resolved tickets. Artifacts
 are loaded lazily from MinIO; no model file is returned to the browser.

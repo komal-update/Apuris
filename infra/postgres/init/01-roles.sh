@@ -6,7 +6,9 @@
 # Also installs the pgvector extension (needs the pgvector/pgvector image).
 set -euo pipefail
 
-: "${APURIS_DB_NAME:=apuris}"
+: "${APURIS_DB_NAME:=${RELAY_DB_NAME:-apuris}}"
+: "${APURIS_OWNER_PASSWORD:=${RELAY_OWNER_PASSWORD:-}}"
+: "${APURIS_APP_PASSWORD:=${RELAY_APP_PASSWORD:-}}"
 : "${APURIS_OWNER_PASSWORD:?APURIS_OWNER_PASSWORD is required}"
 : "${APURIS_APP_PASSWORD:?APURIS_APP_PASSWORD is required}"
 

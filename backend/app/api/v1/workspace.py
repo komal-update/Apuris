@@ -74,7 +74,7 @@ async def live(websocket: WebSocket, token: str) -> None:
             token,
             get_settings().jwt_secret.get_secret_value(),
             algorithms=["HS256"],
-            audience="apuris-live",
+            audience=["apuris-live", "relay-live"],
         )
         tenant_id = uuid.UUID(payload["tid"])
         user_id = uuid.UUID(payload["uid"])
@@ -92,7 +92,8 @@ async def live(websocket: WebSocket, token: str) -> None:
         user_name = user.full_name
     await websocket.accept()
     redis = get_redis()
-    channel = f"apuris:live:{tenant_id}"
+    # Keep the Redis channel stable while old and new API instances may overlap.
+    channel = f"relay:live:{tenant_id}"
     pubsub = redis.pubsub()
     await pubsub.subscribe(channel)
     cursor = datetime.now(UTC)

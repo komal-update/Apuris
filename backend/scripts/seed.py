@@ -176,8 +176,9 @@ async def ensure_customer(
 
 def seed_dir() -> Path:
     """infra/seed in the repo, mounted at /seed in docker compose."""
-    if os.environ.get("APURIS_SEED_DIR"):
-        return Path(os.environ["APURIS_SEED_DIR"])
+    configured = os.environ.get("APURIS_SEED_DIR") or os.environ.get("RELAY_SEED_DIR")
+    if configured:
+        return Path(configured)
     mounted = Path("/seed")
     if mounted.is_dir():
         return mounted

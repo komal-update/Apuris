@@ -83,7 +83,7 @@ describe("login", () => {
       email: "owner@tunewave.test",
       password: "Passw0rd!",
     });
-    expect(localStorage.getItem("apuris.workspace")).toBe("tunewave");
+    expect(localStorage.getItem("relay.workspace")).toBe("tunewave");
     expect(session.getAccessToken()).toBe("access-1");
   });
 });

@@ -35,7 +35,11 @@ export function WidgetPage() {
   useEffect(() => {
     if (window.parent === window || !key) return;
     const listen = (event: MessageEvent) => {
-      if (event.source !== window.parent || event.data?.type !== "apuris-widget:init") return;
+      if (
+        event.source !== window.parent ||
+        !["apuris-widget:init", "relay-widget:init"].includes(event.data?.type)
+      )
+        return;
       setEmbed(
         (current) =>
           current ?? {
@@ -47,6 +51,7 @@ export function WidgetPage() {
     };
     window.addEventListener("message", listen);
     window.parent.postMessage({ type: "apuris-widget:ready" }, "*");
+    window.parent.postMessage({ type: "relay-widget:ready" }, "*");
     return () => window.removeEventListener("message", listen);
   }, [key]);
   if (!embed || !tenant.data) return <p role="status">Connecting to support…</p>;

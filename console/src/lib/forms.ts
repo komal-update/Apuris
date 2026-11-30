@@ -30,7 +30,7 @@ export function errorMessage(error: unknown): string {
     : "Something went wrong.";
 }
 
-const WORKSPACE_KEY = "apuris.workspace";
+const WORKSPACE_KEY = "relay.workspace";
 
 export function rememberedWorkspace(): string {
   try {

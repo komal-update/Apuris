@@ -9549,6 +9549,22 @@
               ],
               "title": "Apuris Refresh"
             }
+          },
+          {
+            "in": "cookie",
+            "name": "relay_refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relay Refresh"
+            }
           }
         ],
         "responses": {
@@ -9741,6 +9757,22 @@
                 }
               ],
               "title": "Apuris Refresh"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "relay_refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relay Refresh"
             }
           }
         ],
@@ -12833,6 +12865,22 @@
               ],
               "title": "Apuris Portal Refresh"
             }
+          },
+          {
+            "in": "cookie",
+            "name": "relay_portal_refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relay Portal Refresh"
+            }
           }
         ],
         "responses": {
@@ -12986,6 +13034,22 @@
                 }
               ],
               "title": "Apuris Portal Refresh"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "relay_portal_refresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relay Portal Refresh"
             }
           }
         ],

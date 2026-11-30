@@ -98,7 +98,7 @@ export function TicketListPage() {
   );
   useEffect(() => {
     sessionStorage.setItem(
-      "apuris.queue.ticketIds",
+      "relay.queue.ticketIds",
       JSON.stringify(rows.map((ticket) => ticket.id)),
     );
   }, [rows]);

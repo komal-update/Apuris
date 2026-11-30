@@ -151,7 +151,7 @@ function TicketView({ ticket: t }: { ticket: Ticket }) {
       }
       if (event.key === "e") document.getElementById("closure-code")?.focus();
       if (event.key === "j" || event.key === "k") {
-        const ids = JSON.parse(sessionStorage.getItem("apuris.queue.ticketIds") ?? "[]") as string[];
+        const ids = JSON.parse(sessionStorage.getItem("relay.queue.ticketIds") ?? "[]") as string[];
         const current = ids.indexOf(t.id);
         const next = current + (event.key === "j" ? 1 : -1);
         if (current >= 0 && ids[next]) navigate(`/tickets/${ids[next]}`);

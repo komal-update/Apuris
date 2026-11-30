@@ -167,7 +167,7 @@ def refresh_rollups(tenant_id_raw: str) -> dict[str, int]:
     with _session(tenant_id) as db:
         if not db.execute(
             text(
-                "SELECT pg_try_advisory_xact_lock(hashtext('apuris-kpi-rollups'), hashtext(:tenant_id))"
+                "SELECT pg_try_advisory_xact_lock(hashtext('relay-kpi-rollups'), hashtext(:tenant_id))"
             ),
             {"tenant_id": str(tenant_id)},
         ).scalar_one():
@@ -408,7 +408,7 @@ def evaluate_alerts(tenant_id_raw: str) -> int:
         now = datetime.now(UTC)
         if not db.execute(
             text(
-                "SELECT pg_try_advisory_xact_lock(hashtext('apuris-kpi-alerts'), hashtext(:tenant_id))"
+                "SELECT pg_try_advisory_xact_lock(hashtext('relay-kpi-alerts'), hashtext(:tenant_id))"
             ),
             {"tenant_id": str(tenant_id)},
         ).scalar_one():
